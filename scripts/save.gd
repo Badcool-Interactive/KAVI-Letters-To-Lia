@@ -46,6 +46,7 @@ var data := {
 	"sparks": 0,
 	"story_done": false,
 	"tutorial_done": false,
+	"seen_version": "",       # 0.8.44.2: "What's new" shows once per update
 	"story_chapter": 0,
 	"runs": 0,
 	"runs_since_rescue": 0,
@@ -59,12 +60,13 @@ var data := {
 		"kind_mode": false,
 		"assist_hover": false,
 		"slow_speed": false,
+		"play_reminder": 0,       # 0.8.44.2: minutes (0 = off), like a phone's app timer
 		"reduced_motion": false,
 		"shake": true,
 		"pointer": "kavi",
 		"sound_style": "modern",
 		"vibration": true,
-		"maint_runs": false,      # 0.8.44 Maintenance Lab (dev): stations in runs
+		"maint_stations": true,   # 0.8.44.2: relays and towers are part of Story & Endless
 		"maint_rest": "button",
 		"maint_rest_s": 6.0,
 		"maint_level": 1,

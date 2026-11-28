@@ -53,14 +53,16 @@ func _wrong_count() -> int:
 func layout(r: Rect2) -> void:
 	super.layout(r)
 	var n := target.size()
-	_tag = Rect2(r.get_center().x - 260.0, r.position.y - 8.0, 520.0, 84.0)
 	var dw := minf((r.size.x - 260.0) / n, 150.0)
 	var dh := minf(r.size.y - 240.0, 300.0)
+	# 0.8.44.2: centre the tag + drums block in a tall (full-screen) panel
+	var oy := r.position.y + maxf((r.size.y - (dh + 250.0)) * 0.5, 0.0)
+	_tag = Rect2(r.get_center().x - 260.0, oy - 8.0 + (16.0 if oy > r.position.y else 0.0), 520.0, 84.0)
 	var x0 := r.position.x + (r.size.x - 240.0 - dw * n) * 0.5
 	_drums.clear()
 	for i in n:
-		_drums.append(Rect2(x0 + dw * i + 10.0, r.position.y + 150.0, dw - 20.0, dh))
-	_send = Rect2(r.end.x - 220.0, r.position.y + 150.0 + dh * 0.5 - 70.0, 200.0, 140.0)
+		_drums.append(Rect2(x0 + dw * i + 10.0, oy + 150.0 + (16.0 if oy > r.position.y else 0.0), dw - 20.0, dh))
+	_send = Rect2(r.end.x - 220.0, (_drums[0] as Rect2).get_center().y - 70.0, 200.0, 140.0)
 
 func tick(dt: float) -> void:
 	super.tick(dt)

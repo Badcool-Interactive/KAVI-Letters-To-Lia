@@ -1,4 +1,42 @@
 # Changelog
+## 0.8.44.2 (2026-11-28) · Relays and towers join the game, a faster Endless, a play-time reminder
+
+Owner playtest feedback on 0.8.44.
+
+- **Stations are now part of Story and Endless** (on by default; never in the Daily run).
+  - **Story:** a relay midway through each stretch, and the country's tower on its last stretch.
+  - **Endless:** a relay every other stretch and a tower every 4th stretch.
+- **Towers open zones (Endless):** each restored tower starts the next Zone and adds a Signal score bonus for the rest of the run (x1.25, x1.5, …) plus one step of difficulty. The HUD shows the Zone and the Signal bonus.
+- **Full-screen repair panel:**
+  - the camera zooms in on the cabinet and the device grows out of it to fill the screen;
+  - the world behind is hidden and the frame rate is capped at 30, so the phone gets a real rest (power and heat);
+  - the world comes back for the "power restored" moment.
+- **Pause during a repair:** a bright pause button in the device header, never under a dim. Clicks on the panel are ignored while paused.
+- **Bug fix (owner report):** a station could be skipped by staying in the air (jumping, sliding, hovering), and in the Lab no new one then appeared, so the road went on forever. Now a station can't be missed:
+  - Kavi is caught at the cabinet even mid-air and floats down while braking;
+  - a capture test flies over a tower while hovering to prove it.
+- **Endless gets hard sooner:**
+  - shorter stretches (42 s, was 55 s) and a steeper speed ramp (+46 px/s per level, up to 1100);
+  - every obstacle type by the 2nd stretch; combos from the 2nd stretch;
+  - a shorter break between stretches (5 s, was 7 s).
+- **Adaptive heat:** a flawless stretch makes the next one a level harder ("Flawless! The wind picks up"), a stretch with 2 or more hits eases it back. The Daily run ignores heat so its scores stay comparable.
+- **Story is livelier:** chapter speeds 520 / 575 / 630 / 690 (were 500 / 540 / 580 / 620), with slightly denser obstacles.
+- **Best-chase:** once you're within 75 % of your best, the HUD counts down "N to beat your best".
+- **What's new after an update:** returning players see a one-time "New in KAVI 0.8.44.2" card, with a button for the updated tutorial.
+- **Tutorial:** it now ends with a relay repair (a small power panel).
+- **Play-time reminder** (Settings › Accessibility): Off, 15, 20, 30, 45 or 60 minutes. Like a phone's app timer, a gentle note appears at the next calm moment (a break, a finished repair, the menu), never mid-jump.
+- **Ads (stub only, no real SDK):** an opt-in "Double my Stamps with a short ad" button on the results screen.
+  - It shares the 3-a-day cap and never appears in the CrazyGames build.
+  - "Run again" keeps the focus, so a quick restart never meets an ad.
+  - The policy change is proposed in `studio/docs/decisions/ADR-0004-ad-placement.md`.
+- **More life in the world sounds:** songbirds, crickets, frogs and a distant owl (synthesized) join the gulls, woodpeckers and bells, a bit more often.
+- **Sound beats:** a whoosh when the wind picks up, a chime on each new Zone.
+- **Version** 0.8.44.2 (Android code 55). The in-game updater now understands four-part versions. Note: installs on 0.8.43 can only read three-part numbers.
+- **Tests:** 471 checks. New:
+  - the Endless ramp stays beatable at every level 0–13;
+  - updater version comparisons;
+  - the mid-air station catch (capture).
+
 ## 0.8.44 (2026-11-28) · Maintenance Phase I: relays, towers and three repair mini-games (dev Lab)
 
 A second kind of play, mechanics first, no story yet: Kavi stops at broken communication relays, repairs them on a little service panel and sends the signal on. **Off by default:** normal Story, Endless and Daily play exactly as before. Try it in **Settings › Maintenance Lab** (dev only).

@@ -626,6 +626,10 @@ func _new_world(b: int) -> void:
 	kite.reset_scarf()
 	tw.reset()
 	score = 0.0
+	heat = 0
+	seg_hits = 0
+	zone = 1
+	signal_mult = 1.0
 	stamps_run = 0
 	perfects_run = 0
 	toasts.clear()
@@ -681,6 +685,11 @@ func start_tutorial() -> void:
 	sim.kind_mode = false
 	dist_start = sim.x
 	seg_end = Tutorial.build(track)
+	# 0.8.44.2: the last lesson is a relay repair (a small power panel)
+	maint.lab_task = ""
+	maint.add_station(seg_end + 700.0, "relay", ["power"])
+	seg_end += 2200.0
+	track.end_x = seg_end
 	_enter_run()
 	ui.show_tutorial_skip()
 	_show_card("Welcome, courier", "%s runs on his own. You make the moves." % HERO, 0.2)
@@ -711,13 +720,13 @@ func menu_tutorial() -> void:
 	start_tutorial()
 
 func _story_params(ch: int, stg: String, rt: String) -> Dictionary:
-	var base_v: float = [500.0, 540.0, 580.0, 620.0][ch] * speed_mult()
+	var base_v: float = [520.0, 575.0, 630.0, 690.0][ch] * speed_mult()   # 0.8.44.2: a bit livelier
 	# 0.8.40: runaway carts from chapter 1, pigeons + parcel towers from 2
 	var types: Array = [[HURDLE, BEAM, GAP, CART], [HURDLE, BEAM, GAP, WIDE_GAP, GATE, BLOOM, CART, FLOCK, TOWER],
 		[HURDLE, BEAM, GAP, WIDE_GAP, GATE, BLOOM, BELL, CART, FLOCK, TOWER], [HURDLE, BEAM, GAP, WIDE_GAP, GATE, BLOOM, BELL, CART, FLOCK, TOWER]][ch]
 	if ch == 0 and stg == "route":
 		types = [HURDLE, BEAM, GAP, WIDE_GAP, CART]
-	var p = {"v": base_v, "secs": 50.0, "diff": [0.1, 0.25, 0.35, 0.45][ch], "types": types, "combos": ch >= 2}
+	var p = {"v": base_v, "secs": 50.0, "diff": [0.15, 0.32, 0.45, 0.58][ch], "types": types, "combos": ch >= 2}
 	if stg == "route":
 		if rt == "wild":
 			p.v = base_v * 1.1
@@ -768,21 +777,53 @@ func _daily_key() -> String:
 	var d = Time.get_date_dict_from_system(true)
 	return "%04d-%02d-%02d" % [d.year, d.month, d.day]
 
+## 0.8.44.2 (owner: "takes way too long before it gets any hard"): shorter
+## stretches, a steeper ramp, every obstacle by stretch 2, and `heat`: a
+## flawless stretch pushes the next one a level harder, a rough one eases off.
+## The Daily run ignores heat so its scores stay comparable.
 func _endless_params(n: int, rt: String) -> Dictionary:
-	var v = minf(540.0 + 34.0 * n, 960.0) * speed_mult()
+	var lvl := n + (0 if mode == "daily" else heat)
+	var v = minf(560.0 + 46.0 * lvl, 1100.0) * speed_mult()
 	var types: Array = [HURDLE, BEAM, GAP, CART]
 	if "--newobs" in OS.get_cmdline_user_args():
 		return {"v": v, "secs": 55.0, "diff": 0.5, "types": [CART, FLOCK, TOWER, HURDLE], "combos": false}
-	if n >= 1: types += [WIDE_GAP, GATE, FLOCK]
-	if n >= 2: types += [BLOOM, TOWER]
-	if n >= 3: types += [BELL]
-	var p = {"v": v, "secs": 55.0, "diff": minf(0.1 + 0.13 * n, 0.95), "types": types, "combos": n >= 2}
+	if lvl >= 1: types += [WIDE_GAP, GATE, FLOCK, BLOOM, TOWER]
+	if lvl >= 2: types += [BELL]
+	var p = {"v": v, "secs": 42.0, "diff": minf(0.2 + 0.16 * lvl, 0.95), "types": types, "combos": lvl >= 1}
 	if rt == "wild":
-		p.v += 40.0
-		p.secs = 42.0
+		p.v += 50.0
+		p.secs = 34.0
 		p.diff = minf(p.diff + 0.25, 1.0)
 		p.combos = true
 	return p
+
+## Adaptive heat (endless): judged at the end of each stretch.
+var heat := 0
+var seg_hits := 0
+var zone := 1                 # endless: +1 per restored tower
+var signal_mult := 1.0        # endless: score bonus from restored towers
+
+func _judge_heat() -> void:
+	if mode != "endless":
+		return
+	if seg_hits == 0 and heat < 5:
+		heat += 1
+		synth.play("whoosh", 1.2, -4.0)
+		_toast("Flawless! The wind picks up", get_viewport_rect().size * Vector2(0.5, 0.3), Color(0.6, 1.0, 0.9), 40)
+	elif seg_hits >= 2 and heat > 0:
+		heat -= 1
+	seg_hits = 0
+
+## A tower restored in Endless opens a new zone: a score bonus for the rest
+## of the run (repairs are worth doing) and a clear "it gets harder" beat.
+func tower_zone_up() -> void:
+	if mode != "endless":
+		return
+	zone += 1
+	signal_mult = 1.0 + 0.25 * (zone - 1)
+	heat = mini(heat + 1, 5)
+	synth.play("tier", 0.9, -2.0)
+	_toast("ZONE %d  ·  Signal x%s" % [zone, str(snappedf(signal_mult, 0.01))], get_viewport_rect().size * Vector2(0.5, 0.2), Color(0.55, 1.0, 0.85), 52)
 
 func _begin_endless_segment() -> void:
 	var p = _endless_params(seg_idx, route)
@@ -826,6 +867,7 @@ func _segment_finished() -> void:
 			else:
 				_enter_recovery(false)
 	else:
+		_judge_heat()
 		seg_idx += 1
 		_enter_recovery(true)
 
@@ -855,7 +897,7 @@ func _enter_recovery(then_junction: bool) -> void:
 	state_t = 0.0
 	sim.frozen = true
 	activity = ACTIVITIES[randi() % ACTIVITIES.size()].duplicate()
-	activity.dur = 10.0 if mode == "story" else 7.0
+	activity.dur = 10.0 if mode == "story" else 5.0
 	activity.junction = then_junction
 	activity.next_chapter = (mode == "story" and stage == "route")
 	npc_x = sim.x + 300.0
@@ -1073,10 +1115,34 @@ func leave_maint() -> void:
 
 ## Towers: ease the camera out to show the whole mast lighting up (not with
 ## Reduced motion, where the view stays put).
+## 0.8.44.2 (owner): while the full-screen repair panel is up, the world is
+## hidden and the frame rate is capped: the device rests and cools a little.
+var _world_rest := false
+var _fps_before := 0
+var _glow_before := true
+
+func set_world_rest(on: bool) -> void:
+	if on == _world_rest:
+		return
+	_world_rest = on
+	for n in [world_view, track_view, station_view, cast_base, cast_add, kite, fx, fg]:
+		if is_instance_valid(n):
+			n.visible = not on
+	if on:
+		_fps_before = Engine.max_fps
+		Engine.max_fps = 30
+		if env:
+			_glow_before = env.glow_enabled
+			env.glow_enabled = false
+	else:
+		Engine.max_fps = _fps_before
+		if env:
+			env.glow_enabled = _glow_before
+
 func maint_camera(wide: bool) -> void:
 	_maint_wide = wide and not save.data.settings.reduced_motion
 	if state == "maint" or wide:
-		zoom_target = 0.62 if _maint_wide else 1.12
+		zoom_target = 0.62 if _maint_wide else (1.12 if wide or maint.panel.want <= 0.0 or save.data.settings.reduced_motion else 1.7)
 
 func _update_maint_pose() -> void:
 	match maint.phase:
@@ -1200,6 +1266,7 @@ func _on_fail() -> void:
 	else:
 		tw.mistake()
 		hearts -= 1
+		seg_hits += 1
 		_toast("%d heart%s left" % [hearts, "" if hearts == 1 else "s"] if hearts > 0 else "Out of hearts", _kite_screen() + Vector2(0, -170), Color(1.0, 0.55, 0.65), 44)
 	shake = 14.0 if save.data.settings.shake else 0.0
 	synth.play("fail")
@@ -1499,7 +1566,7 @@ func _physics_process(dt: float) -> void:
 			score += 10.0 * tw.tier()
 			synth.pickup_note(t)
 			fx.burst(Vector2(m.x, m.y), pal.mote, 8, 220, 0.4, 4)
-	score += sim.cur_speed() * dt / PX_PER_M * (1.5 if route == "wild" and mode != "story" else 1.0)
+	score += sim.cur_speed() * dt / PX_PER_M * (1.5 if route == "wild" and mode != "story" else 1.0) * signal_mult
 	_run_moments()
 	if sim.x > seg_end:
 		_segment_finished()
@@ -1704,7 +1771,8 @@ func _process(delta: float) -> void:
 		pal = Art.blend_biome(pal_from, Art.biome(biome), pal_k)
 	if state != "paused":
 		maint.update(real_dt)
-	maint.panel.modulate.a = 0.0 if state == "paused" else 1.0
+	_update_play_reminder(real_dt)
+	maint.panel.modulate.a = 0.55 if state == "paused" else 1.0
 	_update_hints(real_dt)
 	_update_kite_view(real_dt)
 	_update_camera(real_dt)
@@ -1829,7 +1897,9 @@ func _update_camera(dt: float) -> void:
 	target.y = -size.y * (0.80 - 0.5) / zoom + follow_y
 	if state == "maint" or (state == "paused" and paused_from == "maint"):
 		# Kavi on the left, the device panel on the right; wide on a tower
-		target.x = sim.x + size.x * (0.28 if maint.panel.want > 0.0 else 0.14) / zoom
+		target.x = sim.x + size.x * 0.14 / zoom
+		if maint.panel.want > 0.0 and not maint.active.is_empty():
+			target.x = (sim.x + float(maint.active.x)) * 0.5   # zoom in on the cabinet
 		if _maint_wide and not maint.active.is_empty():
 			target.x = maint.active.x + 150.0 - size.x * 0.05 / zoom
 	if state == "recovery" or state == "finale":
@@ -2281,7 +2351,12 @@ func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 	else:
 		_text(ci, str(int(score)), Vector2(sz.x * 0.5, top + 64), 60, Color(1, 0.98, 0.94), HORIZONTAL_ALIGNMENT_CENTER, 8)
 		var key = "best_daily" if mode == "daily" else "best_endless"
-		_text(ci, "best %d  ·  %s%s" % [int(save.data[key]), pal.name, "  ·  WILD x1.5" if route == "wild" else ""], Vector2(sz.x * 0.5, top + 100), 24, Color(1, 1, 1, 0.6))
+		_text(ci, "best %d  ·  %s%s%s" % [int(save.data[key]), pal.name, "  ·  WILD x1.5" if route == "wild" else "",
+			("  ·  ZONE %d  ·  SIGNAL x%s" % [zone, str(snappedf(signal_mult, 0.01))]) if zone > 1 else ""], Vector2(sz.x * 0.5, top + 100), 24, Color(1, 1, 1, 0.6))
+		# best-chase: how far to the best, once it's within reach
+		var best_v := int(save.data[key])
+		if best_v > 0 and score > best_v * 0.75 and score < best_v:
+			_text(ci, "%d to beat your best" % (best_v - int(score)), Vector2(sz.x * 0.5, top + 132), 26, Color(1.0, 0.85, 0.45, 0.6 + 0.3 * sin(t * 5.0)))
 	# stamps
 	var sp = Vector2(sz.x - 200, top + 56)
 	Art.glow(ci, sp, 22, Color(pal.mote, 0.6), 3)
@@ -2302,6 +2377,8 @@ func _seg_start_estimate() -> float:
 func pause_hit(p: Vector2) -> bool:
 	if get_meta("deck_active", false):
 		return false
+	if maint.panel.visible and maint.panel.k > 0.5:
+		return maint.panel.pause_hit(p)
 	var sz = get_viewport_rect().size
 	var top = sz.y * 0.09 * lb + 26.0
 	return p.distance_to(Vector2(sz.x - 64, top + 50)) < 50.0
@@ -2439,6 +2516,20 @@ func watch_ad_for_spark() -> void:
 		save.save()
 		ui.show_title()
 		_toast("+1 Spark", Vector2(get_viewport_rect().size.x * 0.5, 300), Color(1, 0.85, 0.4), 56))
+
+## 0.8.44.2 (owner): opt-in rewarded ad on the results screen, never mid-run.
+func watch_ad_double() -> void:
+	if not ads.can_show() or last_result.get("doubled", false):
+		return
+	var extra := int(last_result.get("stamps", 0))
+	ui.show_ad_placeholder()
+	ads.show_rewarded(self, func():
+		save.data.stamps = int(save.data.stamps) + extra
+		save.save()
+		last_result.doubled = true
+		last_result.banked = extra * 2
+		ui.show_results(last_result)
+		_toast("+%d Stamps" % extra, Vector2(get_viewport_rect().size.x * 0.5, 300), Color(1, 0.85, 0.4), 56))
 
 # ------------------------------------------------------------------ capture director
 func _setup_capture() -> void:
@@ -2625,13 +2716,18 @@ func _setup_capture() -> void:
 	if "--maintstory" in OS.get_cmdline_user_args():
 		# stations inside a real Story run on autopilot: a relay mid-stretch, then on
 		save.data.tutorial_done = true
-		save.data.settings.maint_runs = true
+		save.data.settings.maint_stations = true
 		save.data.settings.maint_rest = "auto"
 		save.data.settings.maint_rest_s = 1.0
 		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "maint_bot", "v": true}, {"do": "story", "ch": 0}, {"do": "maint_report"},
 			{"until": "maint_task", "max": 90.0}, {"do": "wait", "s": 0.3}, {"shot": "s-0-panel"}, {"do": "maint_report"},
 			{"until": "maint_end", "max": 30.0}, {"do": "wait", "s": 3.0}, {"shot": "s-1-after"}, {"do": "maint_report"},
 			{"until_state": "recovery", "max": 90.0}, {"do": "maint_report"}, {"do": "quit"}]
+		return
+	if "--whatsnew" in OS.get_cmdline_user_args():
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "ui", "f": "show_whats_new"}, {"do": "wait", "s": 1.2}, {"shot": "w-0-whatsnew"},
+			{"do": "page", "p": "access"}, {"do": "wait", "s": 1.0}, {"shot": "w-1-access"}, {"do": "quit"}]
 		return
 	if "--maintpause" in OS.get_cmdline_user_args():
 		save.data.tutorial_done = true
@@ -3051,6 +3147,23 @@ func _capture_tick(dt: float) -> void:
 			var back_ok: bool = state == "maint" and maint.phase == "task"
 			menu_retry()
 			print("maint pause test: paused=%s resumed_into_task=%s after_restart state=%s phase='%s' stations=%d" % [paused_ok, back_ok, state, maint.phase, maint.stations.size()])
+			# 0.8.44.2 owner bug: fly over a station mid-air; it must still catch Kavi
+			go_title()
+			start_lab("tower", "")
+			var st0: Dictionary = maint.stations[0]
+			var caught := false
+			while sim.x < float(st0.x) + 400.0:
+				sim.x += 24.0
+				sim.y = -320.0
+				sim.on_ground = false
+				sim.hovering = true
+				maint.check_run()
+				if state == "maint":
+					caught = true
+					break
+			for i in 30:
+				maint.update(0.05)
+			print("maint skip test: caught_midair=%s at_x=%.0f station_x=%.0f landed_y=%.0f grounded=%s world_rest=%s" % [caught, sim.x, float(st0.x), sim.y, sim.on_ground, _world_rest])
 		"ui":
 			ui.call(st.f)
 		"page":
@@ -3902,9 +4015,49 @@ func _finish_intro() -> void:
 			lf.close()
 	print("intro: game ready after %.2f s (video %s)" % [_load_t, "skipped" if _intro_skip else "watched"])
 	if _after_load == "tutorial":
+		save.data.seen_version = _version()
 		start_tutorial()
 	else:
 		go_title()
+		_maybe_whats_new()
+
+## Play-time reminder (0.8.44.2, owner): counts real play time and, once the
+## chosen minutes pass, says so at the next calm moment (a break scene, a
+## finished repair, the menu), never in the middle of a jump.
+var play_s := 0.0
+var _remind_due := false
+
+func _update_play_reminder(dt: float) -> void:
+	var mins := int(save.data.settings.get("play_reminder", 0))
+	if mins <= 0 or capture_dir != "":
+		return
+	if state in ["run", "maint", "recovery", "junction", "fail"]:
+		play_s += dt
+	if play_s >= mins * 60.0:
+		play_s = 0.0
+		_remind_due = true
+	var calm: bool = state in ["recovery", "title"] or (state == "maint" and maint.phase == "rest")
+	if _remind_due and calm:
+		_remind_due = false
+		_play_minutes += mins
+		synth.play("ui", 0.8, -4.0)
+		_show_card("%d minutes of play" % _play_minutes, "A good moment to stretch, blink and sip some water.", 0.0)
+		card.life = 5.0
+
+var _play_minutes := 0
+
+func _version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", ""))
+
+## 0.8.44.2 (owner): after an update, returning players are told what's new
+## (once per version) and offered the updated tutorial.
+func _maybe_whats_new() -> void:
+	if capture_dir != "" or save.data.get("seen_version", "") == _version():
+		return
+	save.data.seen_version = _version()
+	save.save()
+	if save.data.tutorial_done:
+		ui.show_whats_new()
 
 ## First-launch Auto uses the frames where the scene is drawn during the fade.
 ## Later launches use the level Auto learned in play.

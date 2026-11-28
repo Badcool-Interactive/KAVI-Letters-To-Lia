@@ -30,6 +30,8 @@ func _initialize() -> void:
 	test_maint_pointer_paths()
 	test_maint_keys()
 	test_maint_zone()
+	test_endless_ramp_fair()
+	test_version_numbers()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
 
@@ -373,6 +375,25 @@ func test_maint_keys() -> void:
 		check(c.done, "cables: keys only")
 
 ## Stations keep a clear, solid road around them, so Kavi can always stop.
+func test_version_numbers() -> void:
+	var U = load("res://scripts/updates.gd")
+	check(U._version_number("v0.8.44.2") > U._version_number("v0.8.44"), "updater: 0.8.44.2 is newer than 0.8.44")
+	check(U._version_number("0.8.44") > U._version_number("0.8.43"), "updater: three-part versions still compare")
+	check(U._version_number("v0.8.45") > U._version_number("0.8.44.9"), "updater: 0.8.45 is newer than 0.8.44.9")
+	check(U._version_number("0.8") == -1 and U._version_number("1.2.x") == -1, "updater: bad tags are rejected")
+
+## 0.8.44.2: the steeper Endless ramp (up to 1100 px/s, diff 0.95) stays fair.
+func test_endless_ramp_fair() -> void:
+	var bad := 0
+	for lvl in 14:
+		for seed_i in 6:
+			var v := minf(560.0 + 46.0 * lvl, 1100.0)
+			var tr = Track.new()
+			var end: float = tr.gen_segment(0.0, 42.0, v, minf(0.2 + 0.16 * lvl, 0.95), all_types(), lvl * 1000 + seed_i, false, lvl >= 1)
+			if tr.bot_run(tr.obs, 0.0, end, v) >= 0:
+				bad += 1
+	check(bad == 0, "endless ramp: every level 0-13 is beatable by the bot (%d unfair)" % bad)
+
 func test_maint_zone() -> void:
 	for seed_i in 40:
 		var tr = Track.new()

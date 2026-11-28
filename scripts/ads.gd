@@ -1,7 +1,9 @@
 extends RefCounted
 ## Rewarded-ad service. STUB ONLY: no ad SDK is integrated.
 ## Studio plan §9: voluntary rewarded ads only (max 3/day), never during
-## gameplay, story or after a failure. Before wiring a real SDK: Families
+## gameplay or story. 0.8.44.2 (owner direction, ADR-0004 proposed): one more
+## opt-in slot on the Endless results screen ("double my Stamps"); "Run
+## again" stays the default so quick restarts never meet an ad. Before wiring a real SDK: Families
 ## Policy, COPPA/GDPR age handling, certified SDK list and a legal review.
 ## A real provider must implement the same three methods.
 

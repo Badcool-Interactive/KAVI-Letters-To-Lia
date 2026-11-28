@@ -37,13 +37,13 @@ static func lab_visible() -> bool:
 
 ## Pacing and difficulty. Lab rows edit the saved copies of these keys.
 const DEFAULTS := {
-	"maint_runs": false,      # stations inside Story and Endless runs
+	"maint_stations": true,   # stations inside Story and Endless runs (0.8.44.2: on)
 	"maint_rest": "button",   # "button": wait for Continue; "auto": go on by itself
 	"maint_rest_s": 6.0,      # auto-continue delay
 	"maint_level": 1,         # 0 easy, 1 normal, 2 big panels
 	"maint_heal": true,       # a repaired relay gives back one heart (checkpoint role)
 	"maint_at": 0.55,         # where in a stretch the relay stands (0..1)
-	"maint_tower_every": 3,   # Endless: every Nth stretch gets a tower instead
+	"maint_tower_every": 4,   # Endless: every Nth stretch gets a tower instead
 }
 const LEVELS := [
 	{"power": {"switches": 3}, "cables": {"cables": 3}, "address": {"digits": 2, "top": 5}},
@@ -81,6 +81,7 @@ var _sid := 0
 var _last_task := ""
 var _v0 := 0.0
 var _x0 := 0.0
+var _y0 := 0.0
 var _stop_x := 0.0
 var _warned := {}
 var _cleared_hint := false
@@ -103,7 +104,7 @@ func active_now() -> bool:
 func enabled() -> bool:
 	if main.mode == "lab":
 		return true
-	return bool(cfg("maint_runs")) and main.mode in ["story", "endless"]
+	return bool(cfg("maint_stations")) and main.mode in ["story", "endless"]
 
 func reset() -> void:
 	stations.clear()
@@ -156,15 +157,21 @@ func _pick_tasks(kind: String) -> Array:
 	return [pick]
 
 ## Called after a stretch is generated (story / endless): maybe add a station.
+## Story: a relay mid-way through each stretch, the country's tower on its
+## last stretch. Endless (0.8.44.2): a relay every other stretch and a tower
+## every Nth, which opens the next zone (main.tower_zone_up).
 func plan_segment(x0: float, x1: float) -> void:
 	if not enabled() or main.mode == "lab" or x1 - x0 < 6000.0:
 		return
 	var kind := "relay"
+	var every := int(cfg("maint_tower_every"))
 	if main.mode == "story" and main.stage == "route":
 		kind = "tower"
-	elif main.mode == "endless" and int(cfg("maint_tower_every")) > 0 \
-			and main.seg_idx % int(cfg("maint_tower_every")) == int(cfg("maint_tower_every")) - 1:
-		kind = "tower"
+	elif main.mode == "endless":
+		if every > 0 and main.seg_idx % every == every - 1:
+			kind = "tower"
+		elif main.seg_idx % 2 == 0:
+			return
 	add_station(lerpf(x0, x1, clampf(float(cfg("maint_at")), 0.25, 0.8)), kind)
 
 # ------------------------------------------------------------------ the flow
@@ -182,16 +189,22 @@ func check_run() -> void:
 			_warned[st.id] = true
 			main.hint = "Tower offline ahead" if st.kind == "tower" else "Relay offline ahead"
 			main.hint_t = 2.0
-		if s.x >= stop_x - lead and s.on_ground and not s.dead:
+		if s.dead:
+			continue
+		# 0.8.44.2 (owner bug): a station can't be skipped any more. Kavi
+		# normally stops once he's on the ground in the lead zone; if he's
+		# still in the air (jump, hover, swoop) at the cabinet, he's caught
+		# there and set down. Passed it somehow (a big frame step): he's
+		# walked back.
+		if s.x >= stop_x - lead and (s.on_ground or s.x >= stop_x - 30.0):
 			_begin(st, stop_x)
 			return
-		if s.x > stop_x + 40.0:
-			st.state = "missed"      # flew past it mid-jump: leave it be
 
 func _begin(st: Dictionary, stop_x: float) -> void:
 	active = st
 	st.state = "repairing"
 	_x0 = main.sim.x
+	_y0 = main.sim.y          # caught mid-air: he floats down while braking
 	_stop_x = stop_x
 	_v0 = maxf(main.sim.cur_speed(), 200.0)
 	task_i = 0
@@ -233,6 +246,7 @@ func update(dt: float) -> void:
 			var dur := maxf(2.0 * dist / _v0, 0.4)
 			var u := clampf(phase_t / dur, 0.0, 1.0)
 			s.x = _x0 + dist * (1.0 - (1.0 - u) * (1.0 - u))
+			s.y = _y0 * (1.0 - clampf(phase_t / 0.35, 0.0, 1.0))
 			if u >= 1.0:
 				_set_phase("open")
 				main.synth.play("switch", 0.7, -6.0)
@@ -241,7 +255,7 @@ func update(dt: float) -> void:
 				_start_task()
 		"task":
 			task.tick(dt)
-			if bot:
+			if bot or main.autopilot:
 				_bot_t += dt
 				if _bot_t > 0.45:
 					_bot_t = 0.0
@@ -271,7 +285,7 @@ func update(dt: float) -> void:
 				main.note_capture_event("maint_rest")
 		"rest":
 			var auto: bool = str(cfg("maint_rest")) == "auto"
-			if (auto and phase_t > float(cfg("maint_rest_s"))) or (bot and phase_t > 1.2):
+			if (auto and phase_t > float(cfg("maint_rest_s"))) or ((bot or main.autopilot) and phase_t > 1.2):
 				leave()
 		"leave":
 			var acc := 1.3
@@ -294,6 +308,7 @@ func _start_task() -> void:
 	task.setup(params, randi())
 	task.sound.connect(func(n, pt, v): main.synth.play(n, pt, v))
 	panel.show_task(task, active, task_i)
+	main.maint_camera(false)
 	_bot_t = 0.0
 	_set_phase("task")
 	task_started.emit(_info({"task": name}))
@@ -308,9 +323,11 @@ func _restore() -> void:
 	if active.kind == "tower":
 		main.maint_camera(true)
 		tower_restored.emit(_info())
+		main.tower_zone_up()
 		region_completed.emit(_info())
 		main._toast("Power restored", main._world_to_screen(Vector2(active.x, -560.0)), Color(1.0, 0.9, 0.6), 54)
 	else:
+		main.maint_camera(false)
 		relay_repaired.emit(_info())
 		main._toast("Power restored", main._world_to_screen(Vector2(active.x, -330.0)), Color(1.0, 0.9, 0.6), 46)
 	if bool(cfg("maint_heal")) and main.hearts < main.MAX_HEARTS and main.mode != "lab":

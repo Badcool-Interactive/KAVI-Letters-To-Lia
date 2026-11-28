@@ -73,7 +73,10 @@ func _completed(result: int, code: int, headers: PackedStringArray, body: Packed
 
 static func _version_number(tag: String) -> int:
 	var parts := tag.trim_prefix("v").split(".")
-	if parts.size() != 3:
+	# 0.8.44.2 (owner): four-part versions; "0.8.44" counts as "0.8.44.0"
+	if parts.size() == 3:
+		parts.append("0")
+	if parts.size() != 4:
 		return -1
 	var number := 0
 	for part in parts:

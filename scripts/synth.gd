@@ -150,9 +150,10 @@ func _update_world(dt: float) -> void:
 	# own, at random times, pitches and volumes, so the world never repeats.
 	_evt_t -= dt
 	if _evt_t <= 0.0:
-		_evt_t = randf_range(5.0, 12.0)
+		_evt_t = randf_range(4.0, 9.0)
 		if base > 0.05 and _amb_b >= 0 and style != "og":
-			var pool: Array = [["gull", "gull", "wave"], ["woodpecker", "cuckoo"], ["splash", "churchbell", "splash"], ["cowbell", "eagle", "cowbell"]][_amb_b % 4]
+			var pool: Array = [["gull", "gull", "wave", "songbird"], ["woodpecker", "cuckoo", "songbird", "songbird", "owl", "crickets"],
+				["splash", "churchbell", "frog", "frog", "songbird"], ["cowbell", "eagle", "cowbell", "songbird", "crickets"]][_amb_b % 4]
 			var name: String = pool[randi() % pool.size()]
 			for p in _pool:
 				if not p.playing:
@@ -342,6 +343,11 @@ func _build_sfx() -> void:
 	sfx.churchbell = _wav(_bell_tone(294.0, 3.0, 0.35))
 	sfx.cowbell = _wav(_cowbell(1.6))
 	sfx.eagle = _wav(_cries(2500.0, 1500.0, 1, 0.7, 0.18))
+	# 0.8.44.2 (owner: "small amount of animal sounds"): more life in the loops
+	sfx.songbird = _wav(_songbird())
+	sfx.crickets = _wav(_crickets(1.3))
+	sfx.frog = _wav(_frog())
+	sfx.owl = _wav(_owl())
 	# 0.8.44 maintenance: tactile clicks, a soft "not that one", power hum,
 	# restoration chimes and the signal leaving for the horizon
 	sfx.switch = _wav(_mech_click(0.11, 1700.0, 140.0, 0.34))
@@ -483,6 +489,63 @@ static func _knocks(f: float, count: int, step: float, amp: float) -> PackedFloa
 			var t := float(i) / RATE
 			# woody "tok": a soft attack, mostly tone, very little noise (0.8.41)
 			b[off + i] += (sin(TAU * f * t) * 0.9 + sin(TAU * f * 1.6 * t) * 0.25 + randf_range(-1, 1) * 0.06) * minf(t / 0.002, 1.0) * exp(-t * 75.0) * amp * g
+	return b
+
+## A little songbird phrase: 5-8 quick chirps, each sweeping up or down.
+static func _songbird() -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(1.0 * RATE))
+	var at := 0
+	for c in randi_range(5, 8):
+		var f0 := randf_range(2600.0, 4200.0)
+		var f1 := f0 * randf_range(0.7, 1.4)
+		var d := randf_range(0.045, 0.09)
+		var ch := _chirp(d, f0, f1, 0.16, 0.0)
+		for i in ch.size():
+			if at + i < b.size():
+				b[at + i] += ch[i]
+		at += int((d + randf_range(0.02, 0.06)) * RATE)
+	return b
+
+## Crickets: bursts of three quick 4.3 kHz pulses, a few times a second.
+static func _crickets(dur: float) -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(dur * RATE))
+	for i in b.size():
+		var t := float(i) / RATE
+		var burst := fmod(t, 0.33)
+		if burst < 0.1:
+			var pulse := maxf(sin(burst * TAU * 30.0), 0.0)
+			var fade := sin(PI * t / dur)
+			b[i] = sin(TAU * 4300.0 * t) * pulse * pulse * 0.10 * fade
+	return b
+
+## A frog: two low, buzzy croaks.
+static func _frog() -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(0.75 * RATE))
+	for k in 2:
+		var off := int(k * 0.36 * RATE)
+		for i in int(0.24 * RATE):
+			var t := float(i) / RATE
+			var env := sin(PI * t / 0.24)
+			var buzz := 0.5 + 0.5 * signf(sin(TAU * 38.0 * t))
+			var f := 170.0 - 30.0 * t / 0.24 + k * 12.0
+			b[off + i] += (sin(TAU * f * t) + 0.4 * sin(TAU * f * 2.0 * t)) * buzz * env * 0.22
+	return b
+
+## An owl far away: "hoo... hoo-hoo".
+static func _owl() -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(1.6 * RATE))
+	for k in [[0.0, 0.42], [0.75, 0.22], [1.05, 0.38]]:
+		var off := int(k[0] * RATE)
+		var d: float = k[1]
+		for i in int(d * RATE):
+			var t := float(i) / RATE
+			var env := sin(PI * t / d)
+			var f := 390.0 - 40.0 * t / d
+			b[off + i] += (sin(TAU * f * t) + randf_range(-0.05, 0.05)) * env * env * 0.2
 	return b
 
 static func _two_note(f0: float, f1: float, dur: float, amp: float) -> PackedFloat32Array:

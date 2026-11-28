@@ -845,7 +845,8 @@ var _help: Label
 const Maint = preload("res://scripts/maint.gd")
 const HELP := {
 	"Maintenance Lab": "Dev only: try the new relay and tower repairs without a long run.",
-	"Stations in Story & Endless": "Dev only: put relays (and a tower at the end of each country) into real runs. The daily run never gets them.",
+	"Stations in Story & Endless": "Relays and towers in real runs (on by default). The daily run never gets them.",
+	"Play-time reminder": "Like a phone's app timer: a gentle note after this much play, at the next calm moment.",
 	"After a repair": "Wait for Continue, or carry on by itself after a few seconds.",
 	"Panel size": "How many switches, cables and number drums each repair has.",
 	"Repairs give a heart": "A repaired relay gives back one lost heart, like a checkpoint.",
@@ -1030,7 +1031,7 @@ func _page_maint(animate := true) -> void:
 	_cycle_row(v, "After a repair", "maint_rest", ["button", "auto"], ["Continue", "Auto"], 30)
 	_cycle_row(v, "Lab country", "maint_lab_country", [0, 1, 2, 3], [Art.biome(0).name, Art.biome(1).name, Art.biome(2).name, Art.biome(3).name], 30)
 	_toggle_row(v, "Repairs give a heart", "maint_heal", 30)
-	_toggle_row(v, "Stations in Story & Endless", "maint_runs", 30)
+	_toggle_row(v, "Stations in Story & Endless", "maint_stations", 30)
 	_help_area(v)
 	_gap(v, 4)
 	_item(v, "Back", show_settings, 32)
@@ -1099,6 +1100,7 @@ func _page_access(animate := true) -> void:
 	_toggle_row(v, "Relaxed speed (82%)", "slow_speed")
 	_toggle_row(v, "Reduced motion", "reduced_motion")
 	_toggle_row(v, "Camera shake", "shake")
+	_cycle_row(v, "Play-time reminder", "play_reminder", [0, 15, 20, 30, 45, 60], ["Off", "15 min", "20 min", "30 min", "45 min", "60 min"])
 	_help_area(v)
 	_gap(v, 6)
 	_item(v, "Back", show_settings, 34)
@@ -1362,6 +1364,10 @@ func show_results(r: Dictionary) -> void:
 		_small(v, "So close! Only %d points from your best." % (int(r.best) - int(r.score)), 28, Color(0.65, 1.0, 0.85))
 	_gap(v, 14)
 	var b := _item(v, "Run again", main.menu_retry, 48)
+	# 0.8.44.2: the one ad slot, between runs and only if the player wants it.
+	# "Run again" keeps the focus, so a quick restart never meets an ad.
+	if main.ads.can_show() and not OS.has_feature("portal") and int(r.stamps) > 0 and not r.get("doubled", false):
+		_item(v, "Double my Stamps (+%d) with a short ad" % int(r.stamps), main.watch_ad_double, 28)
 	_item(v, "Main menu", main.go_title, 40)
 	b.grab_focus.call_deferred()
 
@@ -1392,6 +1398,23 @@ func confirm_tutorial() -> void:
 	var yes := _item(v, "Yes, start the tutorial", main.menu_tutorial, 40)
 	var no := _item(v, "No, back to the menu", show_title, 40)
 	no.grab_focus.call_deferred()
+
+## 0.8.44.2: shown once after an update (main._maybe_whats_new).
+func show_whats_new() -> void:
+	main.menu_dim = true
+	var v := _column(0.22)
+	_heading(v, "New in KAVI %s" % main._version(), 54)
+	for line in [
+		"Relays and towers: Kavi stops to fix the signal network. Restore power, plug in cables, set the address. No timer, no rush.",
+		"Endless: every tower you fix opens a new Zone with a bigger Signal score bonus.",
+		"Endless gets harder sooner, and adapts: play flawless and the wind picks up.",
+		"Play-time reminder: Settings › Accessibility can nudge you after 15, 30 or 60 minutes.",
+	]:
+		_small(v, "•  " + line, 26, Color(1, 1, 1, 0.8))
+	_gap(v, 14)
+	var go := _item(v, "Got it, let's run", show_title, 40)
+	_item(v, "Try the new tutorial", main.menu_tutorial, 32)
+	go.grab_focus.call_deferred()
 
 func confirm_quit() -> void:
 	main.menu_dim = true
