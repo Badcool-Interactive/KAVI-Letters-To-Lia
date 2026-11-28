@@ -46,7 +46,7 @@ func _flip(i: int, want := -1) -> void:
 		return
 	var to: bool = (not on[i]) if want < 0 else want == 1
 	if to == on[i]:
-		_snd("tick", 0.8, -10.0)
+		_snd("tick", 0.8, -3.0)
 		return
 	on[i] = to
 	_snd("switch", 1.0 if to else 0.85, -3.0)

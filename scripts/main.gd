@@ -1706,7 +1706,7 @@ func _process(delta: float) -> void:
 	portal_sdk.set_playing(not loading and state in ["run", "recovery", "rescue", "junction", "maint"])
 	# 0.8.40: the melody layer joins as Tailwind climbs (x2 half, x3+ full)
 	synth.set_lead(clampf((tw.tier() - 1) / 2.0, 0.0, 1.0) if state in ["run", "recovery", "rescue", "junction"] else 0.0)
-	synth.world_level = {"scenic": 1.0, "title": 0.55, "recovery": 0.9, "maint": 0.95, "finale": 0.7, "paused": 0.25}.get(state, 0.6)
+	synth.world_level = {"scenic": 1.0, "title": 0.55, "recovery": 0.9, "maint": (0.3 if maint.panel.full() else 0.95), "finale": 0.7, "paused": 0.25}.get(state, 0.6)
 	_fg_debug_tick(real_dt)
 	_perf_tick(real_dt)
 	_quick_bench_tick(real_dt)
@@ -1930,7 +1930,7 @@ func _update_views(dt: float) -> void:
 	world_view.cam_y = cam.position.y + size.y * (0.80 - 0.5) / zoom
 	world_view.t = t
 	world_view.hero_x = _kite_screen().x
-	world_view.interactive = (state == "title" and not (garage_open or menu_dim)) or state == "scenic"
+	world_view.interactive = (state == "title" and not (garage_open or menu_dim)) or state in ["scenic", "run", "recovery"]
 	world_view.sun_shift = -0.30 * get_viewport_rect().size.x if state == "title" else 0.0
 	world_view.calm = move_toward(world_view.calm, 1.0 if state in ["recovery", "finale", "title", "scenic"] else 0.0, dt)
 	world_view.stagger = _stagger_on()
@@ -2425,6 +2425,11 @@ func _input(event: InputEvent) -> void:
 	if state == "junction" and _junction_input(event):
 		get_viewport().set_input_as_handled()
 		return
+	# 0.8.44.2 (owner): balloons, planes, ships and birds react in runs too.
+	# The click/tap is not swallowed, so on a phone the move still happens.
+	if state in ["run", "recovery"] and event is InputEventMouseButton and event.pressed \
+			and event.button_index == MOUSE_BUTTON_LEFT and not pause_hit(event.position):
+		_sky_poke(event.position)
 	# Mouse click on the pause button (desktop/web). Touch screens send an
 	# emulated mouse click too; that one is skipped so a tap pauses only once.
 	if state in ["run", "recovery", "junction", "maint"] and event is InputEventMouseButton and event.pressed \
@@ -2731,7 +2736,8 @@ func _setup_capture() -> void:
 		return
 	if "--maintpause" in OS.get_cmdline_user_args():
 		save.data.tutorial_done = true
-		cap_steps = [{"do": "wait", "s": 2.5}, {"do": "maint_pause_test"}, {"do": "wait", "s": 1.5}, {"do": "quit"}]
+		cap_steps = [{"do": "wait", "s": 2.5}, {"do": "maint_pause_test"}, {"do": "wait", "s": 1.5},
+			{"do": "endless"}, {"do": "wait", "s": 4.0}, {"do": "sky_test"}, {"do": "wait", "s": 1.0}, {"do": "quit"}]
 		return
 	if "--maintdeck" in OS.get_cmdline_user_args():
 		# the handheld deck: D-pad and A drive the panel (keys path through the shell)
@@ -3131,6 +3137,19 @@ func _capture_tick(dt: float) -> void:
 			maint.bot = st.v
 		"maint_report":
 			print("maint: state=%s phase='%s' hearts=%d dead=%s frozen=%s x=%.0f" % [state, maint.phase, hearts, sim.dead, sim.frozen, sim.x])
+		"sky_test":
+			# 0.8.44.2: a click on something in the sky reacts mid-run
+			var hits: Array = world_view._hits_air + world_view._hits_sea
+			var sc0: float = score
+			var kind := ""
+			if not hits.is_empty():
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = true
+				ev.position = (hits[0].rect as Rect2).get_center()
+				kind = hits[0].kind
+				_input(ev)
+			print("sky test: state=%s targets=%d poked=%s score_bonus=%.0f" % [state, hits.size(), kind, score - sc0])
 		"maint_pause_test":
 			# pause in the middle of a panel, resume, restart: no stuck state
 			start_lab("relay", "power")
@@ -3537,9 +3556,15 @@ func _sky_poke(pos: Vector2) -> bool:
 	_sky_react(kind, pos, false)
 	return true
 
+var _sky_bonus_t := -99.0
+
 ## Sounds and a little speech pop for each thing in the sky or on the sea.
 func _sky_react(kind: String, pos: Vector2, quiet: bool) -> void:
 	var vol := -8.0 if quiet else 0.0
+	if state == "run" and not quiet and t - _sky_bonus_t > 4.0:
+		_sky_bonus_t = t     # a little bonus, not a farm: once every 4 s
+		score += 50.0
+		_toast("+50", pos + Vector2(0, 30), Color(1.0, 0.9, 0.55), 30)
 	match kind:
 		"balloon":
 			synth.play("mote", 0.9 + randf() * 0.2, vol)
@@ -4048,6 +4073,11 @@ var _play_minutes := 0
 
 func _version() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", ""))
+
+## Players see three numbers (0.8.44); the fourth marks a quiet build.
+func version_public() -> String:
+	var parts := _version().split(".")
+	return ".".join(parts.slice(0, 3))
 
 ## 0.8.44.2 (owner): after an update, returning players are told what's new
 ## (once per version) and offered the updated tutorial.

@@ -77,9 +77,9 @@ func _turn(i: int, d: int) -> void:
 	spin[i] = int(spin[i]) + d
 	var nv := posmod(int(spin[i]), _top() + 1)
 	val[i] = nv
-	_snd("tick", 0.9 + 0.05 * nv, -6.0)
+	_snd("tick", 0.9 + 0.05 * nv, 2.0)
 	if val[i] == target[i]:
-		_snd("plug", 1.4, -12.0)
+		_snd("plug", 1.4, -3.0)
 
 func _press_send() -> void:
 	if done:

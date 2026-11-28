@@ -73,10 +73,12 @@ func _completed(result: int, code: int, headers: PackedStringArray, body: Packed
 
 static func _version_number(tag: String) -> int:
 	var parts := tag.trim_prefix("v").split(".")
-	# 0.8.44.2 (owner): four-part versions; "0.8.44" counts as "0.8.44.0"
-	if parts.size() == 3:
-		parts.append("0")
-	if parts.size() != 4:
+	# 0.8.44.2 (owner): a fourth number marks a quiet in-between build
+	# (0.8.44.2). Only the first three count, so players are offered an
+	# update when the third (or second) number changes, not for every build.
+	if parts.size() == 4:
+		parts = parts.slice(0, 3)
+	if parts.size() != 3:
 		return -1
 	var number := 0
 	for part in parts:

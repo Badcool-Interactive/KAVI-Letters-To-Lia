@@ -377,9 +377,10 @@ func test_maint_keys() -> void:
 ## Stations keep a clear, solid road around them, so Kavi can always stop.
 func test_version_numbers() -> void:
 	var U = load("res://scripts/updates.gd")
-	check(U._version_number("v0.8.44.2") > U._version_number("v0.8.44"), "updater: 0.8.44.2 is newer than 0.8.44")
+	check(U._version_number("v0.8.44.2") == U._version_number("v0.8.44"), "updater: a fourth number never triggers an update")
 	check(U._version_number("0.8.44") > U._version_number("0.8.43"), "updater: three-part versions still compare")
 	check(U._version_number("v0.8.45") > U._version_number("0.8.44.9"), "updater: 0.8.45 is newer than 0.8.44.9")
+	check(U._version_number("0.8.44.2") > U._version_number("0.8.43"), "updater: 0.8.44.2 is newer than 0.8.43")
 	check(U._version_number("0.8") == -1 and U._version_number("1.2.x") == -1, "updater: bad tags are rejected")
 
 ## 0.8.44.2: the steeper Endless ramp (up to 1100 px/s, diff 0.95) stays fair.

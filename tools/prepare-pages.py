@@ -9,7 +9,9 @@ import sys
 
 export = Path(sys.argv[1])
 project = Path(sys.argv[2])
-version = re.search(r'^config/version="([0-9]+\.[0-9]+\.[0-9]+)"$', project.read_text(), re.M)
+# 0.8.44.2: a fourth number is a quiet build; the site's version.json only
+# carries the first three, so web players are told about real updates only.
+version = re.search(r'^config/version="([0-9]+\.[0-9]+\.[0-9]+)((?:\.[0-9]+)?)"$', project.read_text(), re.M)
 if version is None:
     raise SystemExit("Could not find the KAVI version in project.godot")
 
@@ -21,7 +23,7 @@ if match is None:
 
 config = json.loads(match.group(1))
 pack = "index.pck"
-versioned_pack = f"index-v{version[1]}.pck"
+versioned_pack = f"index-v{version[1]}{version[2]}.pck"   # full version: fresh cache per build
 config["mainPack"] = versioned_pack
 config["fileSizes"][versioned_pack] = (export / pack).stat().st_size
 shutil.copyfile(export / pack, export / versioned_pack)

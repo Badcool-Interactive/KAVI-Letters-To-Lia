@@ -31,11 +31,21 @@ Owner playtest feedback on 0.8.44.
   - The policy change is proposed in `studio/docs/decisions/ADR-0004-ad-placement.md`.
 - **More life in the world sounds:** songbirds, crickets, frogs and a distant owl (synthesized) join the gulls, woodpeckers and bells, a bit more often.
 - **Sound beats:** a whoosh when the wind picks up, a chime on each new Zone.
-- **Version** 0.8.44.2 (Android code 55). The in-game updater now understands four-part versions. Note: installs on 0.8.43 can only read three-part numbers.
+- **Version** 0.8.44.2 (Android code 55): a *quiet build*.
+  - The in-game updater and the website's `version.json` compare only the first three numbers, so players are offered an update only when the 3rd (or 2nd) number changes.
+  - Builds like 0.8.44.2 are for GitHub testers.
+  - Publish them as GitHub **pre-releases** so `releases/latest`, and with it 0.8.43's updater, never sees a four-part tag.
+- **Second playtest pass:**
+  - **Continue after a repair** is obvious now: the scene dims, the button glows and breathes, and a line says what to press. It sits on the right, clear of Kavi; centred on narrow screens.
+  - **The panel background** is the open cabinet: breakers on DIN rails with blinking LEDs, cable looms, vents, bolts and a hazard stripe. It grows out of the real cabinet as the panel opens.
+  - **Repair clicks are louder** (the drum clicks most of all), and the world sounds drop to 30 % while the panel is open.
+  - **Sky toys in runs:**
+    - balloons, planes, ships and birds react to clicks and taps mid-run too, for +50 (at most once every 4 s);
+    - the tap isn't swallowed, so on a phone the move still happens.
 - **Tests:** 471 checks. New:
   - the Endless ramp stays beatable at every level 0–13;
   - updater version comparisons;
-  - the mid-air station catch (capture).
+  - the mid-air station catch and a mid-run balloon tap (captures).
 
 ## 0.8.44 (2026-11-28) · Maintenance Phase I: relays, towers and three repair mini-games (dev Lab)
 

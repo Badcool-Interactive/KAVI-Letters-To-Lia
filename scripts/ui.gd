@@ -1043,15 +1043,61 @@ func _page_maint(animate := true) -> void:
 ## After a repair: one big, thumb-friendly Continue at the bottom (0.8.44).
 func show_maint_continue() -> void:
 	_clear()
+	var vs := get_viewport().get_visible_rect().size
+	var ax := 0.5 if vs.x / vs.y < 1.35 else 0.78   # right side, clear of Kavi
 	var c := Control.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# 0.8.44.2 (owner: nothing told you to press it): the scene dims a little
+	# and the button glows and breathes, with a line saying what to do
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.01, 0.04, 0.0)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	create_tween().tween_property(dim, "color:a", 0.42, 0.6)
+	var say := Label.new()
+	say.text = ("Tap Continue to keep running" if main.input_mode == "touch"
+		else "Space, Enter or A to keep running")
+	say.add_theme_font_size_override("font_size", 30)
+	say.add_theme_color_override("font_color", Color(1, 0.96, 0.88, 0.9))
+	say.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	say.anchor_left = ax
+	say.anchor_right = ax
+	say.anchor_top = 1.0
+	say.anchor_bottom = 1.0
+	say.offset_left = -330
+	say.offset_right = 330
+	say.offset_top = -310
+	say.offset_bottom = -264
+	c.add_child(say)
+	_shadow(say)
+	var glow := Panel.new()
+	var gs := StyleBoxFlat.new()
+	gs.bg_color = Color(0.45, 1.0, 0.82, 0.0)
+	gs.set_corner_radius_all(48)
+	gs.shadow_color = Color(0.45, 1.0, 0.82, 0.55)
+	gs.shadow_size = 28
+	glow.add_theme_stylebox_override("panel", gs)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.anchor_left = ax
+	glow.anchor_right = ax
+	glow.anchor_top = 1.0
+	glow.anchor_bottom = 1.0
+	glow.offset_left = -186
+	glow.offset_right = 186
+	glow.offset_top = -246
+	glow.offset_bottom = -164
+	c.add_child(glow)
+	var gt := glow.create_tween().set_loops()
+	gt.tween_property(glow, "modulate:a", 0.35, 0.7).set_trans(Tween.TRANS_SINE)
+	gt.tween_property(glow, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE)
 	var b := Button.new()
 	b.text = "Continue  >"
 	b.add_theme_font_size_override("font_size", 40)
-	b.anchor_left = 0.5
-	b.anchor_right = 0.5
+	b.anchor_left = ax
+	b.anchor_right = ax
 	b.anchor_top = 1.0
 	b.anchor_bottom = 1.0
 	b.offset_left = -190
@@ -1061,6 +1107,10 @@ func show_maint_continue() -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(main.maint.leave)
 	c.add_child(b)
+	b.pivot_offset = Vector2(190, 45)
+	var bt := b.create_tween().set_loops()
+	bt.tween_property(b, "scale", Vector2(1.06, 1.06), 0.7).set_trans(Tween.TRANS_SINE)
+	bt.tween_property(b, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
 	_box = c
 	_appear(c)
 
@@ -1403,7 +1453,7 @@ func confirm_tutorial() -> void:
 func show_whats_new() -> void:
 	main.menu_dim = true
 	var v := _column(0.22)
-	_heading(v, "New in KAVI %s" % main._version(), 54)
+	_heading(v, "New in KAVI %s" % main.version_public(), 54)
 	for line in [
 		"Relays and towers: Kavi stops to fix the signal network. Restore power, plug in cables, set the address. No timer, no rush.",
 		"Endless: every tower you fix opens a new Zone with a bigger Signal score bonus.",

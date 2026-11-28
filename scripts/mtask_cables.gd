@@ -123,7 +123,7 @@ func pointer(pos: Vector2, kind: String) -> void:
 				dragging = true
 				drag_pos = pos
 				down_pos = pos
-				_snd("tick", 1.3, -8.0)
+				_snd("tick", 1.3, -1.0)
 				return
 			var j := _socket_at(pos)
 			if held >= 0 and j >= 0:
@@ -180,7 +180,7 @@ func activate() -> void:
 			cursor = free[0]
 		held = cursor
 		side = 1
-		_snd("tick", 1.3, -8.0)
+		_snd("tick", 1.3, -1.0)
 	else:
 		_try(held, cursor2)
 		side = 0

@@ -117,6 +117,65 @@ func pause_center() -> Vector2:
 func pause_hit(p: Vector2) -> bool:
 	return visible and k > 0.5 and p.distance_to(pause_center()) < 52.0
 
+## The open cabinet: metal back plate, DIN rails with breakers and LEDs,
+## cable looms down both sides, vents, bolts and a hazard stripe. Drawn at full
+## screen size; the caller scales it while it opens. Mostly seen at the sides.
+func _cabinet_inside(sz: Vector2, a: float) -> void:
+	var plate := Color(0.16, 0.18, 0.23, a)
+	draw_rect(Rect2(Vector2.ZERO, sz), plate)
+	# soft vignette toward the edges
+	for i in 6:
+		var g := 40.0 * i
+		draw_rect(Rect2(Vector2(g, g), sz - Vector2(g, g) * 2.0), Color(1, 1, 1, 0.012 * a), false, 40.0)
+	# frame
+	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.08, 0.09, 0.12, a), false, 28.0)
+	# vents along the top
+	var vx := 120.0
+	while vx < sz.x - 140.0:
+		draw_rect(Rect2(vx, 22.0, 46.0, 9.0), Color(0.04, 0.05, 0.07, a))
+		vx += 66.0
+	# DIN rails with breakers (left and right columns show around the device)
+	for ry in [sz.y * 0.22, sz.y * 0.52, sz.y * 0.80]:
+		draw_rect(Rect2(30.0, ry - 10.0, sz.x - 60.0, 20.0), Color(0.55, 0.58, 0.64, a))
+		draw_rect(Rect2(30.0, ry - 3.0, sz.x - 60.0, 6.0), Color(0.40, 0.43, 0.50, a))
+		var bx := 54.0
+		var n := 0
+		while bx < sz.x - 90.0:
+			var on := (n * 7 + int(ry)) % 5 != 0
+			var br := Rect2(bx, ry - 62.0, 40.0, 124.0)
+			draw_rect(br, Color(0.86, 0.84, 0.78, a))
+			draw_rect(Rect2(bx + 12.0, ry - 22.0 if on else ry + 2.0, 16.0, 20.0), Color(0.12, 0.13, 0.17, a))
+			var led := Color(0.45, 1.0, 0.82, a) if on else Color(1.0, 0.62, 0.28, a * (0.5 + 0.5 * sin(t * 4.0 + n)))
+			draw_circle(Vector2(bx + 20.0, ry - 44.0), 4.0, led)
+			bx += 46.0
+			n += 1
+	# cable looms running down both sides
+	var cols := [Color(1.0, 0.55, 0.30), Color(0.40, 0.80, 1.0), Color(1.0, 0.85, 0.30), Color(0.75, 0.55, 1.0), Color(0.50, 1.0, 0.60)]
+	for side in [0, 1]:
+		for j in 5:
+			var x0 := (70.0 + j * 16.0) if side == 0 else (sz.x - 70.0 - j * 16.0)
+			var pts := PackedVector2Array()
+			for q in 13:
+				var y := sz.y * q / 12.0
+				pts.append(Vector2(x0 + sin(q * 0.9 + j) * 10.0, y))
+			draw_polyline(pts, Color(0, 0, 0, 0.4 * a), 13.0, Art.AA)
+			draw_polyline(pts, Color(cols[j], 0.85 * a), 9.0, Art.AA)
+		# cable ties
+		for q in 6:
+			var ty := sz.y * (0.1 + q * 0.16)
+			var tx := 102.0 if side == 0 else sz.x - 102.0
+			draw_rect(Rect2(tx - 50.0, ty - 5.0, 100.0, 10.0), Color(0.08, 0.08, 0.1, a))
+	# hazard stripe along the bottom
+	var hx := 0.0
+	draw_rect(Rect2(0, sz.y - 34.0, sz.x, 34.0), Color(0.95, 0.75, 0.2, a))
+	while hx < sz.x:
+		draw_colored_polygon(PackedVector2Array([Vector2(hx, sz.y), Vector2(hx + 34.0, sz.y - 34.0), Vector2(hx + 64.0, sz.y - 34.0), Vector2(hx + 30.0, sz.y)]), Color(0.08, 0.08, 0.1, a))
+		hx += 68.0
+	# corner bolts
+	for c in [Vector2(46, 60), Vector2(sz.x - 46, 60), Vector2(46, sz.y - 70), Vector2(sz.x - 46, sz.y - 70)]:
+		draw_circle(c, 14.0, Color(0.62, 0.66, 0.74, a))
+		draw_line(c - Vector2(7, 0), c + Vector2(7, 0), Color(0.3, 0.32, 0.38, a), 3.0)
+
 func _txt(s: String, pos: Vector2, size: int, col: Color, f: Font = null, align := HORIZONTAL_ALIGNMENT_CENTER, w := 2000.0) -> void:
 	var fo: Font = f if f != null else font
 	var x := pos.x - w * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (pos.x if align == HORIZONTAL_ALIGNMENT_LEFT else pos.x - w)
@@ -126,15 +185,14 @@ func _draw() -> void:
 	if task == null or k <= 0.0:
 		return
 	var sz := get_viewport_rect().size
-	# the room behind the device: dark, with a faint circuit grid
-	var bk := smoothstep(0.15, 1.0, k)
-	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.025, 0.035, 0.065, bk))
-	var gc := Color(MTask.OK, 0.035 * bk)
-	var gx := fmod(t * 6.0, 80.0)
-	for i in int(sz.x / 80.0) + 2:
-		draw_line(Vector2(i * 80.0 - gx, 0), Vector2(i * 80.0 - gx, sz.y), gc, 1.0)
-	for j in int(sz.y / 80.0) + 1:
-		draw_line(Vector2(0, j * 80.0), Vector2(sz.x, j * 80.0), gc, 1.0)
+	# 0.8.44.2 (owner: "it's just black"): the inside of the cabinet, opening
+	# out of the real cabinet until it fills the screen behind the device
+	var e := 1.0 - pow(1.0 - k, 3.0)
+	var cab := Rect2(_from - Vector2(60, 90), Vector2(120, 180))
+	var r := Rect2(cab.position.lerp(Vector2.ZERO, e), cab.size.lerp(sz, e))
+	draw_set_transform(r.position, 0.0, r.size / sz)
+	_cabinet_inside(sz, smoothstep(0.0, 0.35, k))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var sc0 := _scale()
 	draw_set_transform(_offset(), 0.0, Vector2(sc0, sc0))
 	var d := _dev
