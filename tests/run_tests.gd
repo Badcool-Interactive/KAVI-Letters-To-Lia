@@ -7,6 +7,7 @@ const Sim = preload("res://scripts/sim.gd")
 const Tailwind = preload("res://scripts/tailwind.gd")
 const Save = preload("res://scripts/save.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
+const Maint = preload("res://scripts/maint.gd")
 
 var failures := 0
 var checks := 0
@@ -25,6 +26,10 @@ func _initialize() -> void:
 	test_tailwind()
 	test_save_roundtrip()
 	test_no_auto_slide()
+	test_maint_tasks()
+	test_maint_pointer_paths()
+	test_maint_keys()
+	test_maint_zone()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
 
@@ -251,3 +256,138 @@ func test_no_auto_slide() -> void:
 		if s2.dead:
 			break
 	check(not s2.dead, "holding down slides under the sign")
+
+# ------------------------------------------------------------------ maintenance (0.8.44)
+func _task(name: String, lvl: int, seed_v: int):
+	var tk = Maint.TASKS[name].new()
+	tk.setup(Maint.LEVELS[lvl][name].duplicate(), seed_v)
+	tk.layout(Rect2(0, 0, 1060, 470))
+	return tk
+
+## Every random puzzle starts unsolved, survives random wrong moves, and is
+## then always solvable (no state can block progress).
+func test_maint_tasks() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var bad := 0
+	var n := 0
+	for name in Maint.TASKS:
+		for lvl in 3:
+			for seed_i in 60:
+				n += 1
+				var tk = _task(name, lvl, seed_i * 131 + lvl)
+				if tk.done:
+					bad += 1
+					continue
+				for j in 40:          # random fiddling: keys, taps, drags
+					match rng.randi() % 4:
+						0: tk.nav(Vector2i(rng.randi_range(-1, 1), rng.randi_range(-1, 1)))
+						1: tk.activate()
+						2: tk.pointer(Vector2(rng.randf() * 1060, rng.randf() * 470), "down")
+						3: tk.pointer(Vector2(rng.randf() * 1060, rng.randf() * 470), "up")
+					tk.tick(0.05)
+				var steps := 0
+				while not tk.done and steps < 80:
+					tk.solve_step()
+					tk.tick(0.05)
+					steps += 1
+				if not tk.done:
+					bad += 1
+					print("FAIL: %s level %d seed %d not solvable" % [name, lvl, seed_i])
+	check(bad == 0, "maintenance tasks: %d of %d puzzles broken" % [bad, n])
+	print("maintenance: %d random puzzles start unsolved and stay solvable" % n)
+
+## Mouse / touch: drag a cable, tap-then-tap a cable, flip a switch, roll the drums.
+func test_maint_pointer_paths() -> void:
+	for seed_i in 20:
+		var c = _task("cables", 2, seed_i)
+		var misses_before: int = c.misses
+		# a wrong drop first: nothing breaks, the plug goes back
+		var i0: int = 0
+		var wrong: int = (c.sockets.find(c.kinds[i0]) + 1) % c.sockets.size()
+		c.pointer(c.plug_pos[i0], "down")
+		c.pointer(c._sock[wrong], "drag")
+		c.pointer(c._sock[wrong], "up")
+		check(c.conn[i0] == -1 and c.misses == misses_before + 1 and c.held == -1, "cables: a wrong drop bounces back")
+		for i in c.kinds.size():
+			for f in 30:
+				c.tick(0.05)
+			var j: int = c.sockets.find(c.kinds[i])
+			if i % 2 == 0:   # drag
+				c.pointer(c.plug_pos[i], "down")
+				c.pointer(c._sock[j], "drag")
+				c.pointer(c._sock[j], "up")
+			else:            # tap the plug, then tap the socket
+				c.pointer(c.plug_pos[i], "down")
+				c.pointer(c.plug_pos[i], "up")
+				c.pointer(c._sock[j], "down")
+		check(c.done, "cables seed %d: solvable by drag and by tap-tap" % seed_i)
+		var pw = _task("power", 2, seed_i)
+		for i in pw.on.size():
+			if not pw.on[i]:
+				pw.pointer((pw._rects[i] as Rect2).get_center(), "down")
+		check(pw.done, "power seed %d: solvable by tapping switches" % seed_i)
+		var ad = _task("address", 2, seed_i)
+		ad.pointer(ad._send.get_center(), "down")
+		check(not ad.done and ad.wrong_t > 0.0, "address: SEND with wrong drums only blinks them")
+		for i in ad.target.size():
+			var guard := 0
+			while ad.val[i] != ad.target[i] and guard < 12:
+				ad.pointer((ad._drums[i] as Rect2).get_center() - Vector2(0, 60), "down")
+				guard += 1
+		ad.pointer(ad._send.get_center(), "down")
+		check(ad.done, "address seed %d: solvable by tapping" % seed_i)
+
+## Keys / D-pad only.
+func test_maint_keys() -> void:
+	for seed_i in 20:
+		var pw = _task("power", 1, seed_i)
+		for i in pw.on.size():
+			pw.cursor = 0
+			for r in i:
+				pw.nav(Vector2i(1, 0))
+			pw.nav(Vector2i(0, -1))
+		check(pw.done, "power: keys only")
+		var ad = _task("address", 1, seed_i)
+		for i in ad.target.size():
+			var guard := 0
+			while ad.val[i] != ad.target[i] and guard < 12:
+				ad.nav(Vector2i(0, -1))
+				guard += 1
+			ad.nav(Vector2i(1, 0))
+		ad.activate()
+		check(ad.done and ad.cursor == ad.target.size(), "address: keys only")
+		var c = _task("cables", 1, seed_i)
+		var guard2 := 0
+		while not c.done and guard2 < 40:
+			guard2 += 1
+			var free: Array = c._free_cables()
+			var i: int = free[0]
+			c.cursor = i
+			c.activate()                       # pick it up
+			var j: int = c.sockets.find(c.kinds[i])
+			c.cursor2 = 0
+			for r in j:
+				c.nav(Vector2i(0, 1))
+			c.activate()                       # plug it in
+		check(c.done, "cables: keys only")
+
+## Stations keep a clear, solid road around them, so Kavi can always stop.
+func test_maint_zone() -> void:
+	for seed_i in 40:
+		var tr = Track.new()
+		var end: float = tr.gen_segment(0.0, 35.0, 700.0, 1.0, all_types(), seed_i * 31 + 7, false, true)
+		var sx := end * 0.55
+		Maint.clear_zone(tr, sx)
+		var bad := 0
+		for o in tr.obs:
+			if o.x + Track.obstacle_extent(o) >= sx - Maint.CLEAR_BEFORE and o.x <= sx + Maint.CLEAR_AFTER:
+				bad += 1
+		var x := sx - Maint.CLEAR_BEFORE + 10.0
+		while x < sx + Maint.CLEAR_AFTER:
+			if tr.hole_at(x):
+				bad += 1
+			x += 20.0
+		check(bad == 0, "station zone seed %d is clear and solid" % seed_i)
+		var fail_i: int = tr.bot_run(tr.obs, 0.0, end, 700.0)
+		check(fail_i < 0, "station zone seed %d: the rest of the stretch stays fair" % seed_i)

@@ -342,6 +342,73 @@ func _build_sfx() -> void:
 	sfx.churchbell = _wav(_bell_tone(294.0, 3.0, 0.35))
 	sfx.cowbell = _wav(_cowbell(1.6))
 	sfx.eagle = _wav(_cries(2500.0, 1500.0, 1, 0.7, 0.18))
+	# 0.8.44 maintenance: tactile clicks, a soft "not that one", power hum,
+	# restoration chimes and the signal leaving for the horizon
+	sfx.switch = _wav(_mech_click(0.11, 1700.0, 140.0, 0.34))
+	sfx.tick = _wav(_mech_click(0.035, 2600.0, 0.0, 0.16))
+	var plug := _mech_click(0.10, 1300.0, 110.0, 0.30)
+	var plug2 := _mech_click(0.06, 2100.0, 0.0, 0.16)
+	_put(plug, plug2, int(0.035 * RATE), 1.0)
+	sfx.plug = _wav(plug)
+	sfx.buzz = _wav(_soft_buzz(0.24, 0.10))
+	sfx.hum = _wav(_hum(1.6, 0.13))
+	var small := PackedFloat32Array()
+	small.resize(int(RATE * 0.85))
+	_put(small, _bell_tone(_midi(76), 0.7, 0.20), 0, 1.0)
+	_put(small, _bell_tone(_midi(83), 0.7, 0.16), int(0.09 * RATE), 1.0)
+	sfx.restore_small = _wav(small)
+	var big := PackedFloat32Array()
+	big.resize(int(RATE * 2.2))
+	for n in 5:
+		_put(big, _bell_tone(_midi(67 + [0, 4, 7, 11, 14][n]), 1.2, 0.18), int(n * 0.14 * RATE), 1.0)
+	_put(big, _hum(2.0, 0.08), 0, 1.0)
+	sfx.restore = _wav(big)
+	var pulse := _chirp(0.6, 380.0, 1500.0, 0.14, 0.0)
+	var tail := _bell_tone(_midi(88), 0.9, 0.12)
+	var pl := PackedFloat32Array()
+	pl.resize(pulse.size() + tail.size())
+	_put(pl, pulse, 0, 1.0)
+	_put(pl, tail, int(0.45 * RATE), 1.0)
+	sfx.pulse = _wav(pl)
+
+## A mechanical click: a tiny noise snap, a ringing body at f, and an
+## optional low thunk (thunk_f > 0) for chunky switches.
+static func _mech_click(dur: float, f: float, thunk_f: float, amp: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var snap := randf_range(-1, 1) * exp(-t * 900.0)
+		var body := sin(TAU * f * t) * exp(-t * 120.0) * 0.5
+		var thunk := sin(TAU * thunk_f * t) * exp(-t * 45.0) * 0.8 if thunk_f > 0.0 else 0.0
+		b[i] = (snap + body + thunk) * amp
+	return b
+
+## A gentle, low "that's not it" (never harsh: rounded tone, quick fade).
+static func _soft_buzz(dur: float, amp: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var u := float(i) / n
+		var env := minf(u * 20.0, 1.0) * (1.0 - u)
+		b[i] = (sin(TAU * 150.0 * t) + 0.3 * sin(TAU * 300.0 * t) + 0.12 * sin(TAU * 450.0 * t)) * env * amp
+	return b
+
+## Power coming back: a warm electrical hum that swells and settles.
+static func _hum(dur: float, amp: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var u := float(i) / n
+		var env := minf(u * 6.0, 1.0) * pow(1.0 - u, 1.5)
+		var wob := 1.0 + 0.004 * sin(TAU * 3.0 * t)
+		b[i] = (sin(TAU * 110.0 * wob * t) * 0.6 + sin(TAU * 220.0 * t) * 0.3 + sin(TAU * 330.0 * t) * 0.1) * env * amp
+	return b
 
 static func _cart_rumble(dur: float) -> PackedFloat32Array:
 	var n := int(dur * RATE)

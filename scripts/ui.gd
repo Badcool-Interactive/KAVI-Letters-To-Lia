@@ -842,7 +842,14 @@ func _garage_pick(cat: String, i: int) -> void:
 var _page := "main"
 var _help: Label
 
+const Maint = preload("res://scripts/maint.gd")
 const HELP := {
+	"Maintenance Lab": "Dev only: try the new relay and tower repairs without a long run.",
+	"Stations in Story & Endless": "Dev only: put relays (and a tower at the end of each country) into real runs. The daily run never gets them.",
+	"After a repair": "Wait for Continue, or carry on by itself after a few seconds.",
+	"Panel size": "How many switches, cables and number drums each repair has.",
+	"Repairs give a heart": "A repaired relay gives back one lost heart, like a checkpoint.",
+	"Lab country": "Which country the Lab road runs through.",
 	"Sound": "Volumes for the whole game, the music, sound effects and the sounds of the world.",
 	"Graphics": "How detailed and smooth the game looks. Auto picks what suits this device.",
 	"Controls": "Button size and which hand the touch buttons are for.",
@@ -989,6 +996,8 @@ func show_settings(animate := true) -> void:
 	_row(v, "Controls", func(): _open_page("controls"))
 	_row(v, "Accessibility", func(): _open_page("access"))
 	_row(v, "About KAVI", show_about)
+	if Maint.lab_visible():
+		_row(v, "Maintenance Lab", func(): _open_page("maint"))
 	_help_area(v)
 	_gap(v, 6)
 	_item(v, "Back", main.go_title, 34)
@@ -1006,6 +1015,53 @@ func _open_page(pg: String, animate := true) -> void:
 		"access": _page_access(animate)
 		"perf": _page_perf(animate)
 		"scenic": _page_scenic(animate)
+		"maint": _page_maint(animate)
+
+## Maintenance Lab (0.8.44, dev only; hidden when Maint.LAB is off).
+func _page_maint(animate := true) -> void:
+	var v := _column(0.10, animate)
+	_heading(v, "Maintenance Lab", 56)
+	var first := _row(v, "Try a small relay", func(): main.start_lab("relay"), 30)
+	_row(v, "Try a major tower", func(): main.start_lab("tower"), 30)
+	_row(v, "Power panel only", func(): main.start_lab("relay", "power"), 30)
+	_row(v, "Cables only", func(): main.start_lab("relay", "cables"), 30)
+	_row(v, "Address only", func(): main.start_lab("relay", "address"), 30)
+	_cycle_row(v, "Panel size", "maint_level", [0, 1, 2], ["Small", "Normal", "Big"], 30)
+	_cycle_row(v, "After a repair", "maint_rest", ["button", "auto"], ["Continue", "Auto"], 30)
+	_cycle_row(v, "Lab country", "maint_lab_country", [0, 1, 2, 3], [Art.biome(0).name, Art.biome(1).name, Art.biome(2).name, Art.biome(3).name], 30)
+	_toggle_row(v, "Repairs give a heart", "maint_heal", 30)
+	_toggle_row(v, "Stations in Story & Endless", "maint_runs", 30)
+	_help_area(v)
+	_gap(v, 4)
+	_item(v, "Back", show_settings, 32)
+	if _focus_text == "":
+		first.grab_focus.call_deferred()
+	else:
+		_refocus_or_first(v)
+
+## After a repair: one big, thumb-friendly Continue at the bottom (0.8.44).
+func show_maint_continue() -> void:
+	_clear()
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var b := Button.new()
+	b.text = "Continue  >"
+	b.add_theme_font_size_override("font_size", 40)
+	b.anchor_left = 0.5
+	b.anchor_right = 0.5
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.offset_left = -190
+	b.offset_right = 190
+	b.offset_top = -250
+	b.offset_bottom = -160
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(main.maint.leave)
+	c.add_child(b)
+	_box = c
+	_appear(c)
 
 func _page_sound(animate := true) -> void:
 	var v := _column(0.16, animate)

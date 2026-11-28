@@ -19,6 +19,7 @@ const Touch = preload("res://scripts/touch.gd")
 const UI = preload("res://scripts/ui.gd")
 const Looks = preload("res://scripts/looks.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
+const Maint = preload("res://scripts/maint.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
 const PX_PER_M := 40.0
@@ -28,6 +29,8 @@ var save = Save.new()
 var ads = Ads.new()
 var tw = Tailwind.new()
 var tut = null
+var maint      # maintenance encounters (0.8.44): relays and towers
+var station_view: Node2D
 var sim
 var track
 var world_view
@@ -319,6 +322,18 @@ func _build_scene() -> void:
 
 	track_view = TrackView.new()
 	add_child(track_view)
+	maint = Maint.new()
+	add_child(maint)
+	maint.setup(self)
+	maint.task_started.connect(func(_i): note_capture_event("maint_task"))
+	maint.task_completed.connect(func(_i): note_capture_event("maint_task_done"))
+	maint.signal_established.connect(func(_i): note_capture_event("maint_signal"))
+	maint.tower_restored.connect(func(_i): note_capture_event("maint_tower"))
+	maint.encounter_finished.connect(func(_i): note_capture_event("maint_end"))
+	station_view = Painter.new()
+	station_view.tag = "stations"
+	station_view.fn = func(ci): maint.draw_world(ci)
+	add_child(station_view)
 	cast_base = Painter.new()
 	cast_base.tag = "cast"
 	cast_base.fn = _draw_cast.bind(false)
@@ -368,6 +383,7 @@ func _build_scene() -> void:
 	hud.tag = "hud"
 	hud.fn = _draw_hud
 	ul.add_child(hud)
+	ul.add_child(maint.panel)
 	touch = Touch.new()
 	ul.add_child(touch)
 	ui = UI.new()
@@ -571,6 +587,7 @@ func go_title() -> void:
 	Engine.time_scale = 1.0
 	state = "title"
 	state_t = 0.0
+	maint.abort()
 	_new_world(0)
 	set_biome(0, true)
 	sim.frozen = true
@@ -587,8 +604,20 @@ func go_title() -> void:
 	# back from Scenic View: your own look and volumes again
 	_apply_audio_settings()
 	_apply_time_of_day()
+	# dev: --maint=relay|tower|power|cables|address opens the Maintenance Lab
+	if Maint.lab_visible() and not has_meta("maint_arg_done"):
+		set_meta("maint_arg_done", true)
+		for a in _args():
+			if a.begins_with("--maint="):
+				var k: String = a.trim_prefix("--maint=")
+				if k in ["relay", "tower"]:
+					start_lab.call_deferred(k)
+				elif Maint.TASKS.has(k):
+					start_lab.call_deferred("relay", k)
 
 func _new_world(b: int) -> void:
+	if maint:
+		maint.abort()
 	track = Track.new()
 	sim = Sim.new()
 	sim.track = track
@@ -714,6 +743,7 @@ func _begin_story_segment() -> void:
 	var with_rescue: bool = rescue_planned.get("chapter", -1) == chapter and rescue_planned.get("stage", "") == stage
 	var x0: float = sim.x + 40.0
 	seg_end = track.gen_segment(x0, p.secs, p.v, p.diff, p.types, randi(), with_rescue, p.combos)
+	maint.plan_segment(x0, seg_end)
 	if with_rescue:
 		rescue_planned = {}
 
@@ -761,7 +791,9 @@ func _begin_endless_segment() -> void:
 	var seed_v = randi()
 	if mode == "daily":
 		seed_v = hash(_daily_key()) + seg_idx * 7919 + (1 if route == "wild" else 0)
-	seg_end = track.gen_segment(sim.x + 40.0, p.secs, p.v, p.diff, p.types, seed_v, with_rescue, p.combos)
+	var ex0: float = sim.x + 40.0
+	seg_end = track.gen_segment(ex0, p.secs, p.v, p.diff, p.types, seed_v, with_rescue, p.combos)
+	maint.plan_segment(ex0, seg_end)
 	if with_rescue:
 		rescue_planned = {}
 
@@ -1012,6 +1044,80 @@ func _update_rescue(real_dt: float) -> void:
 		kite.expr = "happy"
 		_enter_recovery(mode != "story" or stage == "intro")
 
+# ------------------------------------------------------------------ maintenance (0.8.44)
+## Called by maint.gd when Kavi reaches an offline relay or tower. The sim is
+## frozen (nothing can hit him), the runner controls go away, music calms.
+var _maint_wide := false
+
+func enter_maint() -> void:
+	_ground_kite()
+	state = "maint"
+	state_t = 0.0
+	sim.frozen = true
+	Engine.time_scale = 1.0
+	lb_target = 0.35
+	zoom_target = 1.12
+	touch.visible_controls = false
+	touch.release_all()
+	ui.show_none()
+	synth.set_drive(0.0)
+	kite.expr = "focus"
+
+## Back to running after the rest. Held keys don't count as a fresh jump.
+func leave_maint() -> void:
+	_maint_wide = false
+	input_latch = {"jump": true, "down": true, "gust": true, "letter": true}
+	_prev_x = sim.x
+	_prev_y = sim.y
+	_enter_run()
+
+## Towers: ease the camera out to show the whole mast lighting up (not with
+## Reduced motion, where the view stays put).
+func maint_camera(wide: bool) -> void:
+	_maint_wide = wide and not save.data.settings.reduced_motion
+	if state == "maint" or wide:
+		zoom_target = 0.62 if _maint_wide else 1.12
+
+func _update_maint_pose() -> void:
+	match maint.phase:
+		"arrive", "leave":
+			kite.pose = "walk"
+			kite.expr = "focus" if maint.phase == "arrive" else "happy"
+		"open", "task":
+			kite.pose = "map"
+			kite.expr = "focus"
+		"task_done":
+			kite.pose = "map"
+			kite.expr = "happy"
+		"restore":
+			kite.pose = "front"
+			kite.expr = "wow"
+		"rest":
+			kite.pose = "front_wave" if fmod(maint.phase_t, 7.0) < 1.6 else "front"
+			kite.expr = "heart" if maint.phase_t < 2.5 else "happy"
+
+## Maintenance Lab (dev): a quiet road with one station ahead; after each
+## repair another one of the same kind appears, so a mechanic can be tried
+## again and again. kind: "relay" or "tower"; task: "" (pick) or a task name.
+func start_lab(kind: String, task_name := "") -> void:
+	synth.play("ui")
+	mode = "lab"
+	menu_dim = false
+	garage_open = false
+	hearts = MAX_HEARTS
+	var b := clampi(int(save.data.settings.get("maint_lab_country", 0)), 0, 3)
+	_new_world(b)
+	set_biome(b, true)
+	sim.v = 560.0
+	dist_start = sim.x
+	seg_end = 1.0e9
+	maint.lab_repeat = kind
+	maint.lab_task = task_name
+	maint.add_station(sim.x + 1900.0, kind, [task_name] if task_name != "" else [])
+	_enter_run()
+	_reset_run_moments()
+	_show_card("Maintenance Lab", "Small relay" if kind == "relay" else "Major tower", 0.2)
+
 func _add_memory(text: String) -> void:
 	_toast("+ memory: " + text, Vector2(get_viewport_rect().size.x * 0.5, 230), Color(1.0, 0.9, 0.6), 30)
 
@@ -1209,12 +1315,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# 0.8.40: P pauses too. In a browser, Esc first leaves fullscreen, so
 	# web players need a pause key that always reaches the game.
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P and state in ["run", "recovery", "rescue", "paused"]:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P and state in ["run", "recovery", "rescue", "maint", "paused"]:
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
 	if state == "recovery" and _is_press(event, ["jump"]):
 		skip_recovery()
+	if state == "maint" and maint.key(event):
+		get_viewport().set_input_as_handled()
 
 func _is_press(event: InputEvent, names: Array) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -1319,7 +1427,7 @@ func _exit_tree() -> void:
 	_shutdown()
 
 func toggle_pause() -> void:
-	if state in ["run", "recovery", "junction"]:
+	if state in ["run", "recovery", "junction", "maint"]:
 		paused_from = state
 		state = "paused"
 		Engine.time_scale = 1.0
@@ -1337,6 +1445,8 @@ func resume() -> void:
 			ui.show_tutorial_skip()
 		elif state == "junction":
 			ui.show_junction(mode == "story")
+		elif state == "maint" and maint.phase == "rest":
+			ui.show_maint_continue()
 		touch.release_all()
 
 # ------------------------------------------------------------------ simulation tick
@@ -1373,6 +1483,9 @@ func _physics_process(dt: float) -> void:
 	sim.step(dt, inp)
 	for e in sim.events:
 		_on_event(e)
+	if state != "run":
+		return
+	maint.check_run()
 	if state != "run":
 		return
 	# motes
@@ -1523,10 +1636,10 @@ func _process(delta: float) -> void:
 	if not loading and state == "title" and not garage_open and not menu_dim and ui.title_key != "" \
 			and ui.title_key != ui.layout_key():
 		ui.show_title()
-	portal_sdk.set_playing(not loading and state in ["run", "recovery", "rescue", "junction"])
+	portal_sdk.set_playing(not loading and state in ["run", "recovery", "rescue", "junction", "maint"])
 	# 0.8.40: the melody layer joins as Tailwind climbs (x2 half, x3+ full)
 	synth.set_lead(clampf((tw.tier() - 1) / 2.0, 0.0, 1.0) if state in ["run", "recovery", "rescue", "junction"] else 0.0)
-	synth.world_level = {"scenic": 1.0, "title": 0.55, "recovery": 0.9, "finale": 0.7, "paused": 0.25}.get(state, 0.6)
+	synth.world_level = {"scenic": 1.0, "title": 0.55, "recovery": 0.9, "maint": 0.95, "finale": 0.7, "paused": 0.25}.get(state, 0.6)
 	_fg_debug_tick(real_dt)
 	_perf_tick(real_dt)
 	_quick_bench_tick(real_dt)
@@ -1580,6 +1693,8 @@ func _process(delta: float) -> void:
 			_update_junction(real_dt)
 		"rescue":
 			_update_rescue(real_dt)
+		"maint":
+			_update_maint_pose()
 		"finale":
 			_update_finale(real_dt)
 		"fail":
@@ -1587,6 +1702,9 @@ func _process(delta: float) -> void:
 	if pal_k < 1.0:
 		pal_k = minf(pal_k + real_dt / 7.0, 1.0)
 		pal = Art.blend_biome(pal_from, Art.biome(biome), pal_k)
+	if state != "paused":
+		maint.update(real_dt)
+	maint.panel.modulate.a = 0.0 if state == "paused" else 1.0
 	_update_hints(real_dt)
 	_update_kite_view(real_dt)
 	_update_camera(real_dt)
@@ -1623,6 +1741,8 @@ func _update_kite_view(dt: float) -> void:
 			_run_pose()
 		elif state == "fail":
 			kite.pose = "fail"
+		elif state == "maint":
+			pass   # set by _update_maint_pose()
 		elif state == "results" and _scene != "":
 			kite.pose = "scene"
 			kite.scene = _scene
@@ -1707,6 +1827,11 @@ func _update_camera(dt: float) -> void:
 	var ky = kite_pos.y if kite_override else sim.y
 	var follow_y = minf(ky + 220.0, 0.0) * 0.55
 	target.y = -size.y * (0.80 - 0.5) / zoom + follow_y
+	if state == "maint" or (state == "paused" and paused_from == "maint"):
+		# Kavi on the left, the device panel on the right; wide on a tower
+		target.x = sim.x + size.x * (0.28 if maint.panel.want > 0.0 else 0.14) / zoom
+		if _maint_wide and not maint.active.is_empty():
+			target.x = maint.active.x + 150.0 - size.x * 0.05 / zoom
 	if state == "recovery" or state == "finale":
 		target.x = sim.x + size.x * 0.1
 		if state == "finale":
@@ -1763,6 +1888,9 @@ func _update_views(dt: float) -> void:
 	if state == "run" and sim.hovering and randf() < 0.7:
 		fx.burst(Vector2(sim.x - 22.0, sim.y - 36.0), KiteView.TIER_COL[tw.tier() - 1], 1, 200, 0.3, 3, 400, 0.5, PI * 0.5)
 	cast_base.queue_redraw()
+	if not maint.stations.is_empty() or station_view.get_meta("drawn", false):
+		station_view.queue_redraw()
+		station_view.set_meta("drawn", not maint.stations.is_empty())
 	cast_add.queue_redraw()
 	fg.queue_redraw()
 	hud.queue_redraw()
@@ -1893,7 +2021,7 @@ func _draw_hud(ci: Node2D) -> void:
 	if state == "paused":
 		# paused: no HUD, captions, cards or toasts; only the pause menu (UI layer)
 		return
-	if state in ["run", "fail", "recovery", "junction", "tut_done"]:
+	if state in ["run", "fail", "recovery", "junction", "tut_done", "maint"]:
 		_draw_run_hud(ci, sz)
 	if state == "junction":
 		_draw_junction_pressure(ci, sz)
@@ -2147,6 +2275,9 @@ func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 		KiteView._heart(ci, Vector2(x0 + w + 22, top + 38), 13.0, Color(1.0, 0.55, 0.8))
 		var km = (story_total - story_done_px - maxf(sim.x - _seg_start_estimate(), 0.0)) / PX_PER_M / 1000.0
 		_text(ci, "%.1f km to Lia  ·  %s" % [maxf(km, 0.0), pal.name], Vector2(sz.x * 0.5, top + 92), 28, Color(1, 1, 1, 0.75))
+	elif mode == "lab":
+		_text(ci, "MAINTENANCE LAB", Vector2(sz.x * 0.5, top + 52), 34, Color(0.6, 1.0, 0.9, 0.9))
+		_text(ci, "dev only  ·  Esc / Back for the menu", Vector2(sz.x * 0.5, top + 88), 24, Color(1, 1, 1, 0.55))
 	else:
 		_text(ci, str(int(score)), Vector2(sz.x * 0.5, top + 64), 60, Color(1, 0.98, 0.94), HORIZONTAL_ALIGNMENT_CENTER, 8)
 		var key = "best_daily" if mode == "daily" else "best_endless"
@@ -2211,7 +2342,7 @@ func _input(event: InputEvent) -> void:
 		_set_input_mode("touch")
 	elif (event is InputEventKey and event.pressed) or (event is InputEventJoypadButton and event.pressed):
 		_set_input_mode("keys")
-	if state in ["run", "recovery", "junction"] and event is InputEventScreenTouch and event.pressed and pause_hit(event.position):
+	if state in ["run", "recovery", "junction", "maint"] and event is InputEventScreenTouch and event.pressed and pause_hit(event.position):
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 	if state == "junction" and _junction_input(event):
@@ -2219,7 +2350,7 @@ func _input(event: InputEvent) -> void:
 		return
 	# Mouse click on the pause button (desktop/web). Touch screens send an
 	# emulated mouse click too; that one is skipped so a tap pauses only once.
-	if state in ["run", "recovery", "junction"] and event is InputEventMouseButton and event.pressed \
+	if state in ["run", "recovery", "junction", "maint"] and event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION \
 			and pause_hit(event.position):
 		toggle_pause()
@@ -2294,6 +2425,8 @@ func menu_retry() -> void:
 		start_tutorial()
 	elif mode == "story":
 		start_story(chapter)
+	elif mode == "lab":
+		start_lab(maint.lab_repeat, maint.lab_task)
 	else:
 		start_endless(mode == "daily")
 
@@ -2488,6 +2621,55 @@ func _setup_capture() -> void:
 		for i in [2, 3, 5, 8]:
 			cap_steps.append_array([{"do": "try", "cat": "suit", "i": i}, {"do": "wait", "s": 0.9}, {"shot": "g-suit%d" % i}])
 		cap_steps.append({"do": "quit"})
+		return
+	if "--maintstory" in OS.get_cmdline_user_args():
+		# stations inside a real Story run on autopilot: a relay mid-stretch, then on
+		save.data.tutorial_done = true
+		save.data.settings.maint_runs = true
+		save.data.settings.maint_rest = "auto"
+		save.data.settings.maint_rest_s = 1.0
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "maint_bot", "v": true}, {"do": "story", "ch": 0}, {"do": "maint_report"},
+			{"until": "maint_task", "max": 90.0}, {"do": "wait", "s": 0.3}, {"shot": "s-0-panel"}, {"do": "maint_report"},
+			{"until": "maint_end", "max": 30.0}, {"do": "wait", "s": 3.0}, {"shot": "s-1-after"}, {"do": "maint_report"},
+			{"until_state": "recovery", "max": 90.0}, {"do": "maint_report"}, {"do": "quit"}]
+		return
+	if "--maintpause" in OS.get_cmdline_user_args():
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.5}, {"do": "maint_pause_test"}, {"do": "wait", "s": 1.5}, {"do": "quit"}]
+		return
+	if "--maintdeck" in OS.get_cmdline_user_args():
+		# the handheld deck: D-pad and A drive the panel (keys path through the shell)
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.5}, {"do": "maint_lab", "kind": "relay", "task": "power"}, {"until": "maint_task", "max": 20.0},
+			{"do": "wait", "s": 0.8}, {"shot": "d-0-panel"}]
+		for i in 6:
+			cap_steps.append_array([{"do": "deck_tap", "zn": "a", "down": true}, {"do": "wait", "s": 0.12}, {"do": "deck_tap", "zn": "a", "down": false}, {"do": "wait", "s": 0.2},
+				{"do": "deck_tap", "zn": "right", "down": true}, {"do": "wait", "s": 0.12}, {"do": "deck_tap", "zn": "right", "down": false}, {"do": "wait", "s": 0.2}])
+			if i == 1:
+				cap_steps.append({"shot": "d-1-keys"})
+		cap_steps.append_array([{"do": "maint_bot", "v": true}, {"until": "maint_rest", "max": 20.0}, {"do": "wait", "s": 0.5}, {"shot": "d-2-rest"},
+			{"do": "deck_tap", "zn": "a", "down": true}, {"do": "wait", "s": 0.12}, {"do": "deck_tap", "zn": "a", "down": false},
+			{"until": "maint_end", "max": 10.0}, {"do": "wait", "s": 1.0}, {"do": "maint_report"}, {"shot": "d-3-running"}, {"do": "quit"}])
+		return
+	if "--maintcap" in OS.get_cmdline_user_args():
+		# 0.8.44 maintenance: each task alone, then a full tower; the bot solves
+		# each panel after a shot of it unsolved, then checks Kavi runs again
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.5}]
+		for tk in ["power", "cables", "address"]:
+			cap_steps.append_array([{"do": "maint_bot", "v": false}, {"do": "maint_lab", "kind": "relay", "task": tk},
+				{"do": "wait", "s": 1.6}, {"shot": "m-%s-0-approach" % tk},
+				{"until": "maint_task", "max": 20.0}, {"do": "wait", "s": 0.9}, {"shot": "m-%s-1-panel" % tk},
+				{"do": "maint_bot", "v": true}, {"until": "maint_task_done", "max": 20.0}, {"do": "wait", "s": 0.35}, {"shot": "m-%s-2-done" % tk},
+				{"until": "maint_signal", "max": 10.0}, {"do": "wait", "s": 0.7}, {"shot": "m-%s-3-signal" % tk},
+				{"until": "maint_end", "max": 15.0}, {"do": "wait", "s": 1.0}, {"do": "maint_report"}, {"shot": "m-%s-4-running" % tk}])
+		cap_steps.append_array([{"do": "maint_bot", "v": false}, {"do": "maint_lab", "kind": "tower", "task": ""},
+			{"do": "wait", "s": 2.2}, {"shot": "t-0-approach"}, {"until": "maint_task", "max": 20.0}, {"do": "wait", "s": 0.9}, {"shot": "t-1-task1"},
+			{"do": "maint_bot", "v": true}, {"until": "maint_task_done", "max": 20.0}, {"do": "wait", "s": 1.6}, {"do": "maint_bot", "v": false}, {"do": "wait", "s": 0.8}, {"shot": "t-2-task2"},
+			{"do": "maint_bot", "v": true}, {"until": "maint_tower", "max": 40.0}, {"do": "wait", "s": 1.4}, {"shot": "t-3-lighting"},
+			{"do": "wait", "s": 1.6}, {"shot": "t-4-signal"}, {"until": "maint_rest", "max": 10.0}, {"do": "wait", "s": 0.4}, {"shot": "t-5-rest"},
+			{"until": "maint_end", "max": 15.0}, {"do": "wait", "s": 1.0}, {"do": "maint_report"}, {"shot": "t-6-running"},
+			{"do": "maint_bot", "v": false}, {"do": "maint_pause_test"}, {"do": "wait", "s": 1.5}, {"do": "quit"}])
 		return
 	if "--newobs" in OS.get_cmdline_user_args():
 		# 0.8.40 obstacles: cart rolling in, under the pigeons, over the tower
@@ -2820,7 +3002,7 @@ func _capture_tick(dt: float) -> void:
 			var sh = get_tree().current_scene
 			if sh != null and sh.has_method("_zones"):
 				var z: Dictionary = sh._zones()
-				var pos: Vector2 = z.dpad + Vector2(0, -z.u * 0.9) if st.zn in ["jump", "up"] else (z.dpad + Vector2(0, z.u * 0.9) if st.zn == "down" else (sh._power_pos() if st.zn == "power" else z[st.zn]))
+				var pos: Vector2 = z.dpad + Vector2(0, -z.u * 0.9) if st.zn in ["jump", "up"] else (z.dpad + Vector2(0, z.u * 0.9) if st.zn == "down" else (sh._power_pos() if st.zn == "power" else (z.dpad + Vector2(z.u * 0.9 * (1.0 if st.zn == "right" else -1.0), 0) if st.zn in ["left", "right"] else z[st.zn])))
 				# window pixels, as a real click arrives
 				pos *= Vector2(get_window().size) / get_tree().root.get_visible_rect().size
 				var ev := InputEventMouseButton.new()
@@ -2847,6 +3029,28 @@ func _capture_tick(dt: float) -> void:
 				_say(BAD_TRIES[0], 3.2)
 		"about":
 			ui.show_about()
+		"maint_lab":
+			start_lab(st.kind, st.task)
+		"maint_bot":
+			maint.bot = st.v
+		"maint_report":
+			print("maint: state=%s phase='%s' hearts=%d dead=%s frozen=%s x=%.0f" % [state, maint.phase, hearts, sim.dead, sim.frozen, sim.x])
+		"maint_pause_test":
+			# pause in the middle of a panel, resume, restart: no stuck state
+			start_lab("relay", "power")
+			for i in 400:
+				sim.x += 8.0
+				maint.check_run()
+				if state == "maint":
+					break
+			maint.update(3.0)
+			maint.update(1.0)
+			toggle_pause()
+			var paused_ok: bool = state == "paused"
+			resume()
+			var back_ok: bool = state == "maint" and maint.phase == "task"
+			menu_retry()
+			print("maint pause test: paused=%s resumed_into_task=%s after_restart state=%s phase='%s' stations=%d" % [paused_ok, back_ok, state, maint.phase, maint.stations.size()])
 		"ui":
 			ui.call(st.f)
 		"page":

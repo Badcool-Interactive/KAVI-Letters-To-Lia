@@ -64,6 +64,12 @@ var data := {
 		"pointer": "kavi",
 		"sound_style": "modern",
 		"vibration": true,
+		"maint_runs": false,      # 0.8.44 Maintenance Lab (dev): stations in runs
+		"maint_rest": "button",
+		"maint_rest_s": 6.0,
+		"maint_level": 1,
+		"maint_heal": true,
+		"maint_lab_country": 0,
 		"deck_hidden": false,
 		"scenic_country": -1,
 		"scenic_look": "settings",

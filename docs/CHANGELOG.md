@@ -1,4 +1,33 @@
 # Changelog
+## 0.8.44 (2026-11-28) · Maintenance Phase I: relays, towers and three repair mini-games (dev Lab)
+
+A second kind of play, mechanics first, no story yet: Kavi stops at broken communication relays, repairs them on a little service panel and sends the signal on. **Off by default:** normal Story, Endless and Daily play exactly as before. Try it in **Settings › Maintenance Lab** (dev only).
+
+- **The flow:** run → "Relay offline ahead" → Kavi slows and stops by the cabinet → the panel slides up → repair → the relay lights up, hums and sends a signal pulse to the horizon → a quiet rest → **Continue** (button, jump key or A) → run again.
+- **Kavi is safe during a repair:** the run is frozen, the road around every station is cleared of obstacles and holes (1100 px before, 1500 px after), the runner buttons are hidden, held keys don't fire a jump when he sets off again, and the music eases to its calm layer.
+- **Three mini-games**, all with no timer, no fail state and no penalty for wrong moves, playable by touch, mouse, keys, D-pad and gamepad:
+  - **Restore power:** chunky lever switches; flip them all to ON to fill the main bus. Each circuit shows a lamp plus the word ON or OFF.
+  - **Reconnect the cables:** drag each plug to the socket with the same shape, or tap the plug, then the socket. Shapes and colours both match. A wrong socket just bounces the plug back, and after two misses the right socket glows softly.
+  - **Set the relay address:** roll brass number drums to match the dispatch tag, then press SEND. Matching drums show a tick; a wrong SEND only blinks the drums that differ.
+- **Small relays** (one task, never the same kind twice in a row, three looks: dish, antenna, solar panel) and **major towers** (all three tasks in a shuffled order, a tall lattice mast whose lights come on tier by tier while the camera eases out, a bigger signal pulse). One representative tower is named after each country; no country-specific tower art yet.
+- **Relays as checkpoints:** this game respawns Kavi in place, so a repaired relay gives back one lost heart instead (can be switched off).
+- **Dev Maintenance Lab** (Settings, hidden in the CrazyGames build):
+  - try a small relay or a major tower, or each mini-game alone, on a quiet road where a new station appears after every repair;
+  - change the panel size (Small, Normal, Big), the rest (wait for Continue or carry on automatically), the country and the heart refill;
+  - switch **Stations in Story & Endless** on to try them in real runs (a relay mid-stretch, a tower on each country's last stretch, every third stretch in Endless; never in the Daily run).
+  - On desktop, `--maint=relay|tower|power|cables|address` opens the Lab straight away.
+- **For the future story:** the encounter sends events (`encounter_started`, `task_started`, `task_completed`, `relay_repaired`, `tower_restored`, `signal_established`, `region_completed`, `encounter_finished`). Nothing listens to them yet; the panel text is neutral ("Relay offline", "Power restored", "Signal transmitted").
+- **New sounds** (synthesized): switch clicks, plug clicks, a soft low "not that one", a power hum, restore chimes and the signal leaving.
+- **Tests:** 466 checks (up from 225), including:
+  - 540 random puzzles that start unsolved and stay solvable after random wrong moves;
+  - every mini-game solved by mouse drag, tap-tap and keys;
+  - clear, solid ground around stations.
+- **Runtime captures:**
+  - each mini-game, the tower and a Story run with stations on autopilot (relay repaired, run continued, chapter reached, no hearts lost);
+  - the handheld D-pad;
+  - a portrait screen;
+  - pause and restart in the middle of a panel.
+- **Dev flag:** `Maint.LAB` must be off before a store release (like `Looks.DEV_FREE`).
 ## 0.8.43 (2026-11-27) · New world sounds, a framed icon, a steady mouse pointer
 
 - **The icon picture's licence is cleared:** it was made with ChatGPT, and under OpenAI's terms the pictures belong to the user and can be used commercially. Re-check before a store release.
