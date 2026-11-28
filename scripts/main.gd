@@ -2406,6 +2406,16 @@ func _input(event: InputEvent) -> void:
 		# the studio intro always plays in full (owner, 0.8.22)
 		get_viewport().set_input_as_handled()
 		return
+	if state == "scenic":
+		if event is InputEventMouseMotion or event is InputEventScreenTouch or (event is InputEventKey and event.pressed):
+			ui.scenic_wake()
+		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+			var order := [-1, 0, 1, 2, 3]
+			var i := order.find(_scenic_country())
+			i = posmod(i + (1 if event.is_action_pressed("ui_right") else -1), order.size())
+			scenic_pick(order[i])
+			get_viewport().set_input_as_handled()
+			return
 	if state in ["title", "scenic"] and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var hc0 := get_viewport().gui_get_hovered_control()
 		if not (hc0 is BaseButton) and _sky_poke(event.position):
@@ -2472,7 +2482,24 @@ func start_scenic() -> void:
 func _scenic_country() -> int:
 	return int(save.data.settings.get("scenic_country", -1))
 
+## Scenic View country strip (0.8.45): jump straight to a country (its look,
+## world sounds and music), or -1 = tour through all four.
+func scenic_pick(b: int) -> void:
+	if state != "scenic":
+		return
+	synth.play("ui")
+	save.data.settings.scenic_country = b
+	save.save()
+	ui.scenic_wake()
+	if b < 0:
+		scenic_next = state_t + SCENIC_STAY
+	elif b != biome:
+		set_biome(b)
+		_show_card(Art.biome(b).name, Art.biome(b).country, 1.2)
+	ui.refresh_scenic_strip()
+
 func _update_scenic(dt: float) -> void:
+	ui.tick_scenic(dt)
 	title_x += dt * SCENIC_SPEED
 	sim.x = title_x
 	kite.pose = "run"
@@ -2632,6 +2659,19 @@ func _setup_capture() -> void:
 		for k in 8:
 			cap_steps.append_array([{"do": "wait", "s": 0.9}, {"shot": "lia%d" % k}])
 		cap_steps.append({"do": "quit"})
+		return
+	if "--countries" in OS.get_cmdline_user_args():
+		# Review set (0.8.45): per country two clean Scenic View shots (no HUD,
+		# no obstacles), two obstacle rows on a frozen run, and one live run.
+		save.data.tutorial_done = true
+		cap_steps = []
+		for ch in [0, 1, 2, 3]:
+			cap_steps.append_array([{"do": "scenic_country", "b": ch}, {"do": "wait", "s": 6.0}, {"do": "clean"}, {"shot": "c%d-1-view" % ch},
+				{"do": "wait", "s": 5.0}, {"do": "clean"}, {"shot": "c%d-2-view" % ch},
+				{"do": "story", "ch": ch}, {"do": "wait", "s": 2.5}, {"do": "gallery", "part": 0}, {"do": "wait", "s": 1.2}, {"shot": "c%d-3-obstacles" % ch},
+				{"do": "gallery", "part": 1}, {"do": "wait", "s": 1.2}, {"shot": "c%d-4-obstacles" % ch},
+				{"do": "autopilot", "on": true}, {"do": "story", "ch": ch}, {"do": "wait", "s": 9.0}, {"shot": "c%d-5-run" % ch}, {"do": "autopilot", "on": false}])
+		cap_steps.append_array([{"do": "scenic_country", "b": 1}, {"do": "wait", "s": 1.0}, {"shot": "c9-scenic-strip"}, {"do": "quit"}])
 		return
 	if "--scenicpick" in OS.get_cmdline_user_args():
 		save.data.tutorial_done = true
@@ -2918,7 +2958,7 @@ func _setup_capture() -> void:
 		return
 	cap_steps = [
 		{"do": "wait", "s": 3.0}, {"shot": "01-title"},
-		{"do": "scenic"}, {"do": "wait", "s": 5.0}, {"shot": "01d-scenic-greece"},
+		{"do": "scenic_country", "b": -1}, {"do": "wait", "s": 5.0}, {"shot": "01d-scenic-greece"},
 		{"do": "scenic_next"}, {"do": "wait", "s": 6.0}, {"shot": "01e-scenic-rhodope"},
 		{"do": "scenic_next"}, {"do": "wait", "s": 6.0}, {"shot": "01f-scenic-danube"},
 		{"do": "scenic_next"}, {"do": "wait", "s": 6.0}, {"shot": "01g-scenic-carpathian"},
@@ -3103,6 +3143,14 @@ func _capture_tick(dt: float) -> void:
 			save.data.settings.deck_hidden = st.hide
 		"ui_scenic":
 			menu_scenic()
+		"scenic_country":
+			save.data.settings.scenic_country = int(st.b)
+			start_scenic()
+		"clean":
+			ui.show_none()
+			card = {}
+		"autopilot":
+			autopilot = bool(st.on)
 		"scenic_set":
 			save.data.settings.scenic_country = 2
 			save.data.settings.scenic_look = "day"

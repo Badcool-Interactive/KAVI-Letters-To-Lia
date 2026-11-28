@@ -272,9 +272,50 @@ func _page_scenic(animate := true) -> void:
 	else:
 		_refocus_or_first(v)
 
-## Scenic View: only a small Back button; Esc also returns.
+## Scenic View: a small Back button, plus a strip of countries at the bottom
+## (0.8.45): tap one to go there at once, or "Tour" to travel through all four.
+## Left/Right switch too. The strip fades out when you leave the controls alone.
+const SCENIC_PICKS := [[-1, "Tour"], [0, "Greece"], [1, "Bulgaria"], [2, "The Danube"], [3, "Romania"]]
+var _scenic_strip: HBoxContainer
+var _scenic_idle := 0.0
+
 func show_scenic() -> void:
 	_corner_button("Back  (Esc)", main.go_title, 28)
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 8)
+	strip.anchor_left = 0.5
+	strip.anchor_right = 0.5
+	strip.anchor_top = 1.0
+	strip.anchor_bottom = 1.0
+	strip.offset_top = -120
+	strip.offset_bottom = -50
+	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_box.add_child(strip)
+	_scenic_strip = strip
+	_scenic_idle = 0.0
+	refresh_scenic_strip()
+
+func refresh_scenic_strip() -> void:
+	if not is_instance_valid(_scenic_strip):
+		return
+	for ch in _scenic_strip.get_children():
+		ch.queue_free()
+	var cur: int = int(main.save.data.settings.get("scenic_country", -1))
+	for pk in SCENIC_PICKS:
+		var b := _item(_scenic_strip, pk[1], main.scenic_pick.bind(pk[0]), 28)
+		b.selected = pk[0] == cur
+		b.focus_mode = Control.FOCUS_NONE
+
+## Called every frame in Scenic View: the strip fades after 4 s untouched.
+func tick_scenic(dt: float) -> void:
+	if not is_instance_valid(_scenic_strip):
+		return
+	_scenic_idle += dt
+	var want := 1.0 if _scenic_idle < 4.0 else 0.0
+	_scenic_strip.modulate.a = move_toward(_scenic_strip.modulate.a, want, dt * 2.5)
+
+func scenic_wake() -> void:
+	_scenic_idle = 0.0
 
 # ------------------------------------------------------------------ in-world menu
 ## A text menu item with no box: hover/focus brightens it, shows a small glowing
