@@ -1930,6 +1930,13 @@ func _update_views(dt: float) -> void:
 	world_view.cam_y = cam.position.y + size.y * (0.80 - 0.5) / zoom
 	world_view.t = t
 	world_view.hero_x = _kite_screen().x
+	var oxs: Array = []
+	if sim != null and track != null:
+		for o in track.obs:
+			var sx0: float = _world_to_screen(Vector2(o.x, 0.0)).x
+			if sx0 > -300.0 and sx0 < size.x + 300.0:
+				oxs.append(sx0 + 40.0)
+	world_view.obs_screen_x = oxs
 	world_view.interactive = (state == "title" and not (garage_open or menu_dim)) or state in ["scenic", "run", "recovery"]
 	world_view.sun_shift = -0.30 * get_viewport_rect().size.x if state == "title" else 0.0
 	world_view.calm = move_toward(world_view.calm, 1.0 if state in ["recovery", "finale", "title", "scenic"] else 0.0, dt)

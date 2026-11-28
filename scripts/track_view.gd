@@ -71,6 +71,16 @@ func _draw_base(ci: Node2D) -> void:
 	var band_top: Color = pal.layers[1].lerp(pal.rim, 0.16).lerp(pal.fog, 0.12)
 	var band_mid: Color = pal.layers[2].lerp(pal.layers[1], 0.55)
 	var body: Color = pal.layers[2].lerp(pal.layers[1], 0.12)
+	# 0.8.45 (review: a gap could vanish against a dock of the same colour):
+	# every gap is a deep dark drop with lit lips on both edges
+	for h in holes:
+		var ha: float = h[0]
+		var hb: float = h[1]
+		ci.draw_polygon(PackedVector2Array([Vector2(ha, -2), Vector2(hb, -2), Vector2(hb, 260), Vector2(ha, 260)]),
+			PackedColorArray([Color(0.0, 0.0, 0.02, 0.55), Color(0.0, 0.0, 0.02, 0.55), Color(0.0, 0.0, 0.02, 0.92), Color(0.0, 0.0, 0.02, 0.92)]))
+		var lip: Color = pal.rim.lerp(Color.WHITE, 0.2)
+		for ex in [ha, hb]:
+			ci.draw_rect(Rect2(ex - 2.0, -3.0, 4.0, 46.0), Color(lip, 0.55))
 	for s in segs:
 		var a: float = s[0]
 		var b: float = s[1]

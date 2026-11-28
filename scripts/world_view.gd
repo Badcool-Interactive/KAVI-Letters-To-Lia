@@ -13,6 +13,7 @@ var quality = 2 # 0 low, 1 medium, 2 high
 var size = Vector2(1920, 1080)
 var calm = 0.0 # 0 running, 1 recovery (warmer, softer)
 var hero_x = -9999.0 # Kavi on screen: background people fade out behind him
+var obs_screen_x: Array = []   # obstacles on screen (screen x): people fade out behind them too
 
 const PAR := [0.06, 0.16, 0.36]
 const BASE := [0.62, 0.71, 0.80]
@@ -225,28 +226,50 @@ func _ground_y() -> float:
 ## crisp by day; at dusk they catch the sun's colour along their underside and
 ## sit dimmer against the sky. Parallax is very slow (they're far away).
 func _draw_clouds(ci: Node2D) -> void:
+	# 0.8.45 (review: flat outlined blob rows looked cheap): soft layered
+	# clouds made of feathered puffs. At dusk and night the body sits dark
+	# against the sky and its underside catches the sun or moon (brighter the
+	# nearer it is); by day the tops are white and the undersides softly shaded.
+	# A few long thin streaks lie low near the horizon.
 	var day: bool = pal.get("day", false)
-	var n: int = [3, 5, 7][Art.Q]
+	var n: int = [3, 5, 6][Art.Q]
 	var w: float = size.x
 	var h: float = size.y
-	# solid colours (overlapping see-through puffs showed their circles)
-	var top_c: Color = Color(1, 1, 1) if day else pal.sky[1].lerp(pal.fog, 0.30)
-	var under: Color = Color(0.84, 0.89, 0.96) if day else pal.sky[1].lerp(pal.rim, 0.35)
+	var dot := Art.dot()
+	var sp: Vector2 = sun_position
+	var body: Color = Color(1, 1, 1) if day else pal.sky[1].lerp(pal.sky[0], 0.35).lerp(pal.fog, 0.12)
+	var lit: Color = Color(0.80, 0.86, 0.95) if day else pal.sky[2].lerp(pal.rim, 0.5)
 	for i in n:
-		var span := w * 1.8
-		var x: float = fposmod(Art.hash01(i, 801) * span - cam_x * (0.012 + 0.01 * Art.hash01(i, 803)) - t * (4.0 + 6.0 * Art.hash01(i, 804)), span) - w * 0.4
-		var y: float = h * (0.08 + Art.hash01(i, 802) * 0.28)
-		var sc: float = 0.6 + Art.hash01(i, 805) * 0.9
-		var puffs := 3 + int(Art.hash01(i, 806) * 3.0)
-		var base_w := 70.0 * sc * puffs
-		# flat underside, then rounded puffs on top
-		ci.draw_rect(Rect2(x - base_w * 0.5, y - 6.0 * sc, base_w, 22.0 * sc), under)
+		var span := w * 1.9
+		var x: float = fposmod(Art.hash01(i, 801) * span - cam_x * (0.012 + 0.01 * Art.hash01(i, 803)) - t * (3.0 + 5.0 * Art.hash01(i, 804)), span) - w * 0.45
+		var y: float = h * (0.07 + Art.hash01(i, 802) * 0.24)
+		var sc: float = 0.7 + Art.hash01(i, 805) * 1.1
+		var puffs := 4 + int(Art.hash01(i, 806) * 4.0)
+		var base_w := 64.0 * sc * puffs
+		var near: float = clampf(1.0 - Vector2(x, y).distance_to(sp) / (w * 0.75), 0.0, 1.0)
+		var glow: Color = lit
+		glow.a = (0.55 if day else 0.30 + 0.55 * near)
+		var bc: Color = body
+		bc.a = 0.92 if day else 0.82
+		# the lit (or shaded) underside first, a little lower and wider
 		for k in puffs:
 			var u := (float(k) + 0.5) / float(puffs)
-			var r: float = (26.0 + 22.0 * sin(u * PI) + 10.0 * Art.hash01(i * 7 + k, 807)) * sc
-			var c := Vector2(x - base_w * 0.5 + u * base_w, y - r * 0.35)
-			ci.draw_circle(c + Vector2(0, 6.0 * sc), r, under)
-			ci.draw_circle(c, r, top_c)
+			var r: float = (24.0 + 26.0 * sin(u * PI) + 12.0 * Art.hash01(i * 7 + k, 807)) * sc
+			var c := Vector2(x - base_w * 0.5 + u * base_w, y + r * 0.18)
+			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.5, c.y - r * 0.55, r * 3.0, r * 1.25), false, glow)
+		for k in puffs:
+			var u := (float(k) + 0.5) / float(puffs)
+			var r: float = (24.0 + 26.0 * sin(u * PI) + 12.0 * Art.hash01(i * 7 + k, 807)) * sc
+			var c := Vector2(x - base_w * 0.5 + u * base_w, y - r * 0.32)
+			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.3, c.y - r * 0.95, r * 2.6, r * 1.9), false, bc)
+	# long low streaks near the horizon catch the last light
+	if not day:
+		for i in 3:
+			var x2: float = fposmod(Art.hash01(i, 831) * w * 2.0 - cam_x * 0.008 - t * 2.0, w * 2.0) - w * 0.5
+			var y2: float = h * (0.40 + Art.hash01(i, 832) * 0.12)
+			var L: float = w * (0.35 + Art.hash01(i, 833) * 0.3)
+			var near2: float = clampf(1.0 - absf(x2 - sp.x) / (w * 0.7), 0.0, 1.0)
+			ci.draw_texture_rect(dot, Rect2(x2 - L * 0.5, y2 - 9.0, L, 18.0), false, Color(lit, 0.18 + 0.35 * near2))
 
 func _draw_sky(ci: Node2D) -> void:
 	var w = size.x
@@ -417,12 +440,24 @@ func _draw_sky_light(ci: Node2D) -> void:
 				var y = base_y + sin(lx * 0.004 + t * 0.35 + band) * 50.0 + sin(lx * 0.011 - t * 0.6) * 18.0
 				pts.append(Vector2(x, y))
 			var ac = Color(0.3, 1.0, 0.75) if band != 1 else Color(0.75, 0.45, 1.0)
+			# 0.8.45 (review: the old vertical strokes read as stripes): one soft,
+			# continuous curtain per band, bright at its upper edge and fading down,
+			# its brightness rippling slowly along its length
+			var verts := PackedVector2Array()
+			var vcols := PackedColorArray()
+			var idx := PackedInt32Array()
+			var L: float = 170.0 + band * 50.0
 			for k in pts.size():
-				var a = 0.5 + 0.5 * sin(k * 0.5 + t * 0.8 + band * 2.0)
+				var a = 0.55 + 0.45 * sin(k * 0.35 + t * 0.6 + band * 2.0)
 				var p = pts[k]
-				ci.draw_line(p, p + Vector2(0, 160 + band * 40), Color(ac, 0.045 * a * pal.aurora), 30.0)
-				ci.draw_line(p, p + Vector2(0, 70), Color(ac, 0.06 * a * pal.aurora), 18.0)
-			ci.draw_polyline(pts, Color(ac, 0.22 * pal.aurora), 2.0, Art.AA)
+				var ak: float = a * pal.aurora
+				verts.append_array([p + Vector2(0, -10), p + Vector2(0, 14), p + Vector2(0, L * 0.45), p + Vector2(0, L)])
+				vcols.append_array([Color(ac, 0.0), Color(ac, 0.20 * ak), Color(ac, 0.08 * ak), Color(ac, 0.0)])
+				if k > 0:
+					var b0 := (k - 1) * 4
+					for rq in 3:
+						idx.append_array([b0 + rq, b0 + 4 + rq, b0 + rq + 1, b0 + rq + 1, b0 + 4 + rq, b0 + 5 + rq])
+			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, verts, vcols)
 	# water shimmer under the horizon
 	if pal.water > 0.01:
 		var wy = size.y * BASE[0] + 6.0 - cam_y * 0.01
@@ -899,6 +934,35 @@ func _draw_haze(ci: Node2D, i: int) -> void:
 	ci.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(size.x, y), Vector2(size.x, y + h), Vector2(0, y + h)]),
 		PackedColorArray([Color(fog, 0.0), Color(fog, 0.0), Color(fog, 0.30 - i * 0.08), Color(fog, 0.30 - i * 0.08)]))
 	ci.draw_rect(Rect2(0, y + h, size.x, size.y), Color(fog, 0.30 - i * 0.08))
+	_draw_mist_ridge(ci, i)
+
+## 0.8.45 (review: the layers jumped from the horizon straight to the dark
+## near shapes): a soft hill of mist between this layer and the next, lighter
+## than the hills in front of it, so depth builds up step by step.
+func _draw_mist_ridge(ci: Node2D, i: int) -> void:
+	if Art.Q == 0 or i > 1:
+		return
+	var par: float = (PAR[i] + PAR[i + 1]) * 0.5
+	var off: float = cam_x * par
+	var y0: float = lerpf(_layer_base(i), _layer_base(i + 1), 0.45) - cam_y * par * 0.05
+	var amp: float = [56.0, 34.0][i]
+	var fog: Color = pal.fog.lerp(pal.sky[2], 0.25)
+	var a_top: float = [0.34, 0.24][i] * (0.75 if pal.get("day", false) else 1.0)
+	var verts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var x := -40.0
+	var k := 0
+	while x <= size.x + 40.0:
+		var ry: float = y0 - Art.ridge(x + off, 11.3 + i * 5.1, amp, 0.0021 + i * 0.0012) - amp * 0.4
+		verts.append_array([Vector2(x, ry), Vector2(x, y0 + 150.0)])
+		cols.append_array([Color(fog, a_top), Color(fog, a_top * 0.25)])
+		if k > 0:
+			var b0 := (k - 1) * 2
+			idx.append_array([b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3])
+		x += 32.0
+		k += 1
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, verts, cols)
 
 func _draw_shafts(ci: Node2D) -> void:
 	if sun_vis < 0.02 or not rays_on:
@@ -967,6 +1031,9 @@ func draw_foreground(ci: Node2D, gy: float) -> void:
 		var base = Vector2(sx, size.y + 30.0)
 		var sway = sin(t * 0.8 + c) * 0.04
 		var tall = 0.75 + Art.hash01(c, 504) * 0.5
+		# 0.8.45 (review: cattails and agave cut into the play area and covered
+		# Kavi): front plants stay low, and duck further around Kavi's column
+		tall *= 0.72 * lerpf(0.5, 1.0, clampf((absf(sx - hero_x) - 120.0) / 260.0, 0.0, 1.0))
 		match kind:
 			"moss":
 				# a big fern: arching fronds with leaflets
@@ -1225,6 +1292,9 @@ func _draw_life(ci: Node2D, off: float, col: Color) -> void:
 		var kind: String = life[int(Art.hash01(c, 702) * life.size()) % life.size()]
 		# fade out while passing behind Kavi, so nothing reads as part of him
 		var near = 1.0 - clampf((absf(p.x - hero_x) - 110.0) / 170.0, 0.0, 1.0)
+		# 0.8.45 (review): also fade behind obstacles, so no ghost figure muddies their outline
+		for ox in obs_screen_x:
+			near = maxf(near, 1.0 - clampf((absf(p.x - float(ox)) - 90.0) / 140.0, 0.0, 1.0))
 		col = Color(base_col, (1.0 - near * 0.95) * fade)
 		var lamps: bool = near < 0.5 and fade > 0.5
 		var flip = 1.0 if Art.hash01(c, 704) < 0.5 else -1.0
@@ -1478,7 +1548,7 @@ func _draw_air_set(ci: Node2D, air: Array, alpha: float) -> void:
 			if Art.hash01(b, 910 + lap * 7) > 0.62:
 				continue
 			var bx = raw - lap * w * 1.6 - w * 0.3
-			var by = h * (0.18 + Art.hash01(b, 912) * 0.14) + sin(t * 0.5 + b * 2.0) * 8.0
+			var by = h * (0.12 + Art.hash01(b, 912) * 0.08) + sin(t * 0.5 + b * 2.0) * 8.0   # 0.8.45: above the headline/tutorial area
 			var hues := [Color(0.95, 0.42, 0.35), Color(1.0, 0.72, 0.30), Color(0.35, 0.75, 0.80)]
 			var bc: Color = hues[int(Art.hash01(b, 913 + lap) * 3.0) % 3].lerp(pal.sky[1], 0.35)
 			bc.a = alpha

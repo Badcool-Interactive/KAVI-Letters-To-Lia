@@ -169,7 +169,7 @@ const BIOMES := [
 		"obstacle": Color(0.88, 0.93, 0.88),
 		"kinds": [["pine", "pine", "peak", "birch"], ["pine", "lantern", "pine", "house", "birch"], ["fern", "pine", "lantern", "bush", "rock"]],
 		"stars": 0.7, "aurora": 0.0, "water": 0.0,
-		"town": "village", "life": ["cart", "kite_kid", "waver", "dog"], "ships": [], "air": ["plane", "balloon"],
+		"town": "village", "life": ["cart", "kite_kid", "waver", "dog"], "ships": [], "air": ["plane", "birds"],
 	},
 	{
 		"name": "Mirrorwater", "surface": "boards", "country": "Danube · Bulgaria and Romania",
@@ -182,7 +182,7 @@ const BIOMES := [
 		"obstacle": Color(0.95, 0.88, 0.88),
 		"kinds": [["bridge", "turbine", "birch", "house"], ["turbine", "reed", "lily", "house", "bush"], ["reed", "lily", "reed", "bush", "rock"]],
 		"stars": 0.3, "aurora": 0.0, "water": 1.0,
-		"town": "city", "life": ["fisher", "bench", "kite_kid", "dog", "waver"], "ships": ["barge", "steamer", "sail"], "air": ["plane", "birds"],
+		"town": "city", "life": ["fisher", "bench", "kite_kid", "dog", "waver"], "ships": ["barge", "steamer", "sail"], "air": ["balloon", "birds"],
 	},
 	{
 		"name": "Starfall Heights", "surface": "snow", "country": "Romania",
@@ -195,7 +195,7 @@ const BIOMES := [
 		"obstacle": Color(0.88, 0.88, 0.96),
 		"kinds": [["peak", "castle", "peak", "pine"], ["castle", "pine", "pine", "house", "birch"], ["pine", "fern", "pine", "rock", "bush"]],
 		"stars": 0.8, "aurora": 0.7, "water": 0.0,
-		"town": "village", "life": ["cart", "waver", "dog", "kite_kid"], "ships": [], "air": ["plane", "balloon"],
+		"town": "village", "life": ["cart", "waver", "dog", "kite_kid"], "ships": [], "air": ["plane", "birds"],
 	},
 ]
 
