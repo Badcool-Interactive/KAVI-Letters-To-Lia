@@ -277,6 +277,7 @@ func _page_scenic(animate := true) -> void:
 ## Left/Right switch too. The strip fades out when you leave the controls alone.
 const SCENIC_PICKS := [[-1, "Tour"], [0, "Greece"], [1, "Bulgaria"], [2, "The Danube"], [3, "Romania"]]
 var _scenic_strip: HBoxContainer
+var _scenic_band: Control
 var _scenic_idle := 0.0
 
 func show_scenic() -> void:
@@ -290,8 +291,32 @@ func show_scenic() -> void:
 	strip.offset_top = -120
 	strip.offset_bottom = -50
 	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_box.add_child(strip)
+	# a soft dark band behind the labels so plants never run through the text
+	var band := PanelContainer.new()
+	var sb := _sb(Color(0.02, 0.03, 0.07, 0.62), Color(1, 1, 1, 0.10), 1, 34, 18, Color(0, 0, 0, 0.0))
+	sb.content_margin_left = 22
+	sb.content_margin_right = 34
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	band.add_theme_stylebox_override("panel", sb)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.anchor_left = 0.5
+	band.anchor_right = 0.5
+	band.anchor_top = 1.0
+	band.anchor_bottom = 1.0
+	band.offset_top = -126
+	band.offset_bottom = -44
+	band.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_box.add_child(band)
+	strip.anchor_left = 0.0
+	strip.anchor_right = 0.0
+	strip.anchor_top = 0.0
+	strip.anchor_bottom = 0.0
+	strip.offset_top = 0
+	strip.offset_bottom = 0
+	band.add_child(strip)
 	_scenic_strip = strip
+	_scenic_band = band
 	_scenic_idle = 0.0
 	refresh_scenic_strip()
 
@@ -304,6 +329,8 @@ func refresh_scenic_strip() -> void:
 	for pk in SCENIC_PICKS:
 		var b := _item(_scenic_strip, pk[1], main.scenic_pick.bind(pk[0]), 28)
 		b.selected = pk[0] == cur
+		if b.selected:
+			b.fill = Color(1.0, 0.86, 0.55)   # the active country is clearly marked
 		b.focus_mode = Control.FOCUS_NONE
 
 ## Called every frame in Scenic View: the strip fades after 4 s untouched.
@@ -312,7 +339,7 @@ func tick_scenic(dt: float) -> void:
 		return
 	_scenic_idle += dt
 	var want := 1.0 if _scenic_idle < 4.0 else 0.0
-	_scenic_strip.modulate.a = move_toward(_scenic_strip.modulate.a, want, dt * 2.5)
+	_scenic_band.modulate.a = move_toward(_scenic_band.modulate.a, want, dt * 2.5)
 
 func scenic_wake() -> void:
 	_scenic_idle = 0.0
@@ -352,7 +379,7 @@ class MenuItem extends Button:
 				on_focus.call())
 
 	func _process(dt: float) -> void:
-		var target := 1.0 if has_focus() else 0.0
+		var target := 1.0 if has_focus() else (0.7 if selected else 0.0)   # selected items keep their diamond
 		if absf(hot - target) > 0.001:
 			hot = move_toward(hot, target, dt * 7.0)
 			queue_redraw()
@@ -538,7 +565,7 @@ func show_title() -> void:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# Portal builds (CrazyGames etc.) must not show their own ad prompts.
 	if main.ads.can_show() and not OS.has_feature("portal"):
-		_item(v, "Free gift: a short ad for +1 Spark (%d left)" % main.ads.remaining_today(), main.watch_ad_for_spark, 24).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_item(v, "Watch a short ad: +1 Spark (%d left today)" % main.ads.remaining_today(), main.watch_ad_for_spark, 24).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_gap(v, 18)
 	if deck:
 		# the handheld shows Stamps, Sparks and the best score on its own
@@ -1418,17 +1445,27 @@ func _center(width := 640.0, dim := 0.55) -> VBoxContainer:
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# 0.8.45 (review): a soft card behind the text, so results and messages
+	# never sit straight on the busy scene (or on an obstacle behind them)
+	var pc := PanelContainer.new()
+	var sb := _sb(Color(0.03, 0.04, 0.10, 0.80), Color(1, 1, 1, 0.12), 2, 40, 28, Color(0, 0, 0, 0.35))
+	sb.set_content_margin_all(40)
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.anchor_left = 0.5
+	pc.anchor_right = 0.5
+	pc.anchor_top = 0.5
+	pc.anchor_bottom = 0.5
+	pc.offset_left = -width * 0.5 - 40
+	pc.offset_right = width * 0.5 + 40
+	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
+	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	c.add_child(pc)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.anchor_left = 0.5
-	v.anchor_right = 0.5
-	v.anchor_top = 0.5
-	v.anchor_bottom = 0.5
-	v.offset_left = -width * 0.5
-	v.offset_right = width * 0.5
-	v.grow_vertical = Control.GROW_DIRECTION_BOTH
-	c.add_child(v)
+	v.custom_minimum_size = Vector2(width, 0)
+	pc.add_child(v)
 	_box = c
 	_appear(c)
 	return v
@@ -1709,7 +1746,7 @@ func show_about() -> void:
 	_gap(v, 8)
 	# 0.8.40: game portals (CrazyGames) forbid outside links and updates are
 	# theirs to handle; on our own website "Play online" is where you are.
-	var portal := OS.has_feature("portal")
+	var portal := OS.has_feature("portal") or OS.has_feature("store")   # store builds: the store updates the game
 	var first: Control = null
 	if not portal:
 		first = _item(v, "Check for updates", main.updates.check, 30)

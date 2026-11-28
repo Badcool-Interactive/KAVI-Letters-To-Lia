@@ -882,7 +882,7 @@ const ACTIVITIES := [
 	{"pose": "eat", "npc": "farmer", "text": "A farmer shares a ripe peach from the orchard."},
 	{"pose": "read", "npc": "", "text": "Message from Lia: \"The storks came back today. I saved you a sketch.\""},
 	{"pose": "read", "npc": "", "text": "Message from Lia: \"Grandma calls me Cornelia when I'm late for dinner. You can keep calling me Lia.\""},
-	{"pose": "read", "npc": "", "text": "Message from Lia: \"If you wanted to, you would. ...You did.\""},
+	{"pose": "read", "npc": "", "text": "Message from Lia: \"You promised you'd come. Every letter is a step closer.\""},
 	{"pose": "read", "npc": "", "text": "Kavi writes in his notebook: \"Every mile I walk is a line I write, and every line ends with you.\""},
 	{"pose": "read", "npc": "", "text": "Kavi writes in his notebook: \"Stars are only stamps on the envelope of the night.\""},
 	{"pose": "read", "npc": "", "text": "Kavi writes in his notebook: \"Wind, if you reach her first, tell her I am coming.\""},
@@ -1207,7 +1207,7 @@ func _update_finale(dt: float) -> void:
 		sim.x += lerpf(sim.v * 0.6, 140.0, clampf(k / 3.0, 0.0, 1.0)) * dt
 	if k > 3.2 and not finale.has("met"):
 		finale.met = true
-		caption = "Lia: \"You came all this way...\"   Kavi: \"If you wanted to, you would.\""
+		caption = "Lia: \"You came all this way...\"   Kavi: \"I promised I'd come.\""
 		caption_t = 5.0
 	if k > 9.0 and not finale.has("end"):
 		finale.end = true
@@ -2136,7 +2136,7 @@ func _draw_hud(ci: Node2D) -> void:
 		_text(ci, "breather", c + Vector2(0, 76), 24, Color(1, 1, 1, 0.6))
 	if state == "finale" and state_t > 6.0:
 		var a5 = minf((state_t - 6.0) / 1.5, 1.0)
-		_text(ci, "If you wanted to, you would.", Vector2(sz.x * 0.5, sz.y * 0.28), 72, Color(1, 0.9, 0.95, a5), HORIZONTAL_ALIGNMENT_CENTER, 12)
+		_text(ci, "Every letter was a step to you.", Vector2(sz.x * 0.5, sz.y * 0.28), 72, Color(1, 0.9, 0.95, a5), HORIZONTAL_ALIGNMENT_CENTER, 12)
 	if mode == "tutorial" and tut != null and tut.waiting != "" and state == "run":
 		var k = minf(tut.wait_t / 0.25, 1.0)
 		ci.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.0, 0.01, 0.03, 0.38 * k))
@@ -2289,7 +2289,7 @@ func _draw_logo(ci: Node2D, c: Vector2, time: float, scale_k: float) -> void:
 		ci.draw_colored_polygon(PackedVector2Array([q0 + dir * L, q0 - dir * L * 0.3, q0 - dir * L * 0.6 - nrm * L * 0.35]), Color(cream.darkened(0.18), kp))
 
 ## Keyboard players see a hint bar at the bottom instead of touch buttons.
-func _key_hints(ci: Node2D, sz: Vector2) -> void:
+func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
 	var items := [["W / Up / Space", "Hop · hold to hover"], ["S / Down", "Scoot · dive in air"], ["X", "Gust"], ["C", "Letter"], ["P / Esc", "Pause"]]
 	var fs := 24
 	var widths := []
@@ -2300,12 +2300,12 @@ func _key_hints(ci: Node2D, sz: Vector2) -> void:
 		total += w
 	var x := sz.x * 0.5 - total * 0.5
 	var y: float = sz.y - 46.0 - sz.y * 0.09 * lb
-	ci.draw_colored_polygon(Art.rrect(Rect2(x - 20, y - 30, total + 40, 52), 26), Color(0.02, 0.03, 0.07, 0.55))
+	ci.draw_colored_polygon(Art.rrect(Rect2(x - 20, y - 30, total + 40, 52), 26), Color(0.02, 0.03, 0.07, 0.55 * ka))
 	for i in items.size():
 		var kw: float = font.get_string_size(items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20.0
-		ci.draw_colored_polygon(Art.rrect(Rect2(x, y - 22, kw, 36), 9), Color(1, 1, 1, 0.16))
-		ci.draw_string(font, Vector2(x + 10, y + 5), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95))
-		ci.draw_string(font, Vector2(x + kw + 10, y + 5), items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.7))
+		ci.draw_colored_polygon(Art.rrect(Rect2(x, y - 22, kw, 36), 9), Color(1, 1, 1, 0.16 * ka))
+		ci.draw_string(font, Vector2(x + 10, y + 5), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95 * ka))
+		ci.draw_string(font, Vector2(x + kw + 10, y + 5), items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.7 * ka))
 		x += widths[i]
 
 func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
@@ -2322,7 +2322,11 @@ func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 		for i in MAX_HEARTS:
 			KiteView._heart(ci, Vector2(184 + i * 40, top + 112), 15.0, Color(1.0, 0.45, 0.6, 0.95) if i < hearts else Color(1, 1, 1, 0.18))
 	if input_mode == "keys" and state in ["run", "fail"] and not has_meta("clean_trailer"):
-		_key_hints(ci, sz)
+		# 0.8.45 (review): the key bar teaches the first runs, then only shows
+		# for the first seconds of a run and fades away
+		var ka := 1.0 if (mode == "tutorial" or int(save.data.runs) < 3) else clampf((7.0 - float(state_t)) / 1.5, 0.0, 1.0)
+		if ka > 0.01:
+			_key_hints(ci, sz, ka)
 	# letters
 	for i in 3:
 		var lc = Color(1, 0.9, 0.6, 0.95 if i < sim.letters else 0.18)
@@ -2473,6 +2477,8 @@ func start_scenic() -> void:
 	lb_target = 0.0
 	touch.visible_controls = false
 	scenic_next = SCENIC_STAY
+	hint = ""      # no leftover tutorial tips in Scenic View
+	hint_t = 0.0
 	ui.show_scenic()
 	_apply_audio_settings()
 	_apply_time_of_day()

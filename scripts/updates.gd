@@ -46,7 +46,15 @@ func _show(next_phase: String, text: String) -> void:
 	message = text
 	changed.emit()
 
+## Store builds (Google Play, Steam) update through their store: an app may
+## not download and install itself there (store policy). Export them with the
+## custom feature tag "store" and the updater never contacts the network.
+static func allowed() -> bool:
+	return not OS.has_feature("store")
+
 func check() -> void:
+	if not allowed():
+		return
 	if phase in ["checking", "checking_web", "downloading", "ready", "installing", "web"]:
 		return
 	_http.timeout = 18
