@@ -148,8 +148,7 @@ func tick(dt: float) -> void:
 
 func reset_scarf() -> void:
 	_scarf_pts.clear()
-	for h in _streams:
-		h.clear()
+	_sheet.clear()
 
 func _neck_world() -> Vector2:
 	var p = _pose_params()
@@ -221,19 +220,19 @@ func _update_scarf(dt: float) -> void:
 			if dl > L:
 				_scarf_pts[k] = _scarf_pts[k - 1] + d / dl * L
 
-## Running trail. 0.8.44.2 (owner: "just a line and boom… only near the
-## legs"): several soft wind streamers fixed to Kavi's body: two from the
-## torso (the strongest), a light one from the head and a thin one from the
-## hips. Their roots are body-space points, so they turn with the lean, the
-## slide and the dive. They fade in and out smoothly and ripple in the wind.
-## History is sampled 60 times a second so the length is the same at any Hz.
-const STREAMS := [
-	{"pt": Vector2(-14, -54), "w": 1.0, "a": 1.0},    # upper back
-	{"pt": Vector2(-13, -40), "w": 0.8, "a": 0.85},   # lower back
-	{"pt": Vector2(-8, -92), "w": 0.42, "a": 0.42},   # back of the head
-	{"pt": Vector2(-7, -18), "w": 0.38, "a": 0.5},    # hips / legs
-]
-var _streams: Array = [[], [], [], []]
+## Running trail. 0.8.44.2 (owner): ONE wind sheet off Kavi's back, from
+## the back of the head down to the hips. The torso line in the middle is the
+## heaviest; it fades to nothing toward the head and the hips, and the whole
+## sheet narrows into a single tail behind him. Its roots are body-space
+## points, so it turns with the lean, the slide and the dive. It fades in and
+## out smoothly and ripples. History is sampled 60 times a second, so its
+## length is the same at any refresh rate.
+const SHEET_TOP := Vector2(-9, -90)     # back of the head (lightest)
+const SHEET_MID := Vector2(-15, -50)    # upper back / torso (heaviest)
+const SHEET_BOT := Vector2(-8, -20)     # hips (lightest)
+## Garage trail bits come from these: torso mostly, head and hips less
+const BIT_ROOTS := [Vector2(-15, -52), Vector2(-14, -40), Vector2(-15, -60), Vector2(-9, -84), Vector2(-8, -24)]
+var _sheet: Array = []    # [{t, m, b}] world points per sample
 var _trail_acc := 0.0
 var _trail_k := 0.0       # smooth on/off and tier strength
 
@@ -249,45 +248,26 @@ func _update_trail() -> void:
 	var on: bool = trail_on and tier >= 1 and speed > 60.0 and not (pose in ["idle", "sit", "wave", "walk", "front", "front_wave"])
 	var want: float = ([0.35, 0.55, 0.85, 1.0][clampi(int(tier) - 1, 0, 3)] if on else 0.0)
 	_trail_k = move_toward(_trail_k, want, dt * (2.5 if want > _trail_k else 1.6))
-	var keep: int = 7 + int(tier) * 3   # ~0.17 s at x1 up to ~0.32 s at x4
+	if _trail_k <= 0.0:
+		if _sheet.size() > 0:
+			_sheet.pop_front()
+		return
 	var p: Dictionary = _pose_params()
+	var row := {"t": body_world(SHEET_TOP, p), "m": body_world(SHEET_MID, p), "b": body_world(SHEET_BOT, p)}
+	if _sheet.size() > 0 and (row.m as Vector2).distance_to(_sheet[-1].m) > 260.0:
+		_sheet.clear()   # teleport (respawn, new stretch)
 	_trail_acc += dt
-	var sample := _trail_acc >= 1.0 / 60.0
-	if sample:
+	if _trail_acc >= 1.0 / 60.0 or _sheet.is_empty():
 		_trail_acc = 0.0
-	for i in STREAMS.size():
-		var h: Array = _streams[i]
-		if _trail_k <= 0.0:
-			if h.size() > 0:
-				h.pop_front()
-			continue
-		var np := body_world(STREAMS[i].pt, p)
-		if h.size() > 0 and np.distance_to(h[-1]) > 260.0:
-			h.clear()   # teleport (respawn, new stretch)
-		if sample or h.is_empty():
-			h.append(np)
-		else:
-			h[-1] = np
-		while h.size() > keep:
-			h.pop_front()
+		_sheet.append(row)
+	else:
+		_sheet[-1] = row
+	var keep: int = 7 + int(tier) * 3   # ~0.17 s at x1 up to ~0.32 s at x4
+	while _sheet.size() > keep:
+		_sheet.pop_front()
 
-func _draw_trail(ci: Node2D, tc: Color) -> void:
-	if _trail_k <= 0.01:
-		return
-	for i in STREAMS.size():
-		_draw_stream(ci, _streams[i], tc, float(STREAMS[i].w), float(STREAMS[i].a) * _trail_k, i)
-	if tier >= 3 and _streams[0].size() > 0:
-		Art.glow(ci, ci.to_local(_streams[0][-1]), 44.0 * s, Color(tc, 0.3 * _trail_k))
-
-## One streamer: Catmull-Rom smoothed, a gentle travelling ripple that grows
-## toward the tail, tapered, with a bright core.
-func _draw_stream(ci: Node2D, hist: Array, tc: Color, wmul: float, strength: float, idx: int) -> void:
-	var n := hist.size()
-	if n < 3:
-		return
-	var raw := PackedVector2Array()
-	for q in hist:
-		raw.append(ci.to_local(q))
+static func _catmull(raw: PackedVector2Array) -> PackedVector2Array:
+	var n := raw.size()
 	var pts := PackedVector2Array()
 	for k in n - 1:
 		var p0 := raw[maxi(k - 1, 0)]
@@ -300,39 +280,66 @@ func _draw_stream(ci: Node2D, hist: Array, tc: Color, wmul: float, strength: flo
 			var u3 := u2 * u
 			pts.append(0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3))
 	pts.append(raw[n - 1])
-	var m := pts.size()
-	var width: float = (14.0 + 6.0 * float(tier)) * s * wmul
-	var pc := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	return pts
+
+func _draw_trail(ci: Node2D, tc: Color) -> void:
+	var n := _sheet.size()
+	if _trail_k <= 0.01 or n < 3:
+		return
+	var rt := PackedVector2Array()
+	var rm := PackedVector2Array()
+	var rb := PackedVector2Array()
+	for row in _sheet:
+		rt.append(ci.to_local(row.t))
+		rm.append(ci.to_local(row.m))
+		rb.append(ci.to_local(row.b))
+	var top := _catmull(rt)
+	var mid := _catmull(rm)
+	var bot := _catmull(rb)
+	var m := mid.size()
+	var strength: float = _trail_k
 	var none := PackedVector2Array()
-	var prev_l := pts[0]
-	var prev_r := pts[0]
-	var prev_c := pts[0]
-	for k in range(1, m):
-		var u := float(k) / float(m - 1)   # 0 at the tail, 1 at Kavi
-		var d := pts[k] - pts[k - 1]
+	var pc := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	var pt0 := Vector2.ZERO
+	var pm0 := Vector2.ZERO
+	var pb0 := Vector2.ZERO
+	var a_prev := 0.0
+	var core_w: float = (5.0 + 1.5 * float(tier)) * s
+	for k in m:
+		var u := float(k) / float(m - 1)          # 0 at the tail, 1 at Kavi
+		var conv := pow(u, 0.75)                  # the sheet narrows into one tail
+		var d := mid[mini(k + 1, m - 1)] - mid[maxi(k - 1, 0)]
 		var nrm := d.normalized().orthogonal() if d.length() > 0.01 else Vector2.UP
-		var wave: float = sin(t * 9.0 - u * 7.0 + idx * 1.7) * (1.0 - u) * 7.0 * s * wmul
-		var c := pts[k] + nrm * wave
-		var hw := width * 0.5 * pow(u, 0.6)
-		var l := c + nrm * hw
-		var r := c - nrm * hw
-		var u0 := float(k - 1) / float(m - 1)
-		var a0 := strength * 0.5 * pow(u0, 1.4)
-		var a1 := strength * 0.5 * pow(u, 1.4)
-		pc[0] = Color(tc, a0)
-		pc[1] = Color(tc, a1)
-		pc[2] = Color(tc, a1)
-		pc[3] = Color(tc, a0)
-		if k > 1:
-			ci.draw_primitive(PackedVector2Array([prev_l, l, r, prev_r]), pc, none)
-			pc[0] = Color(1, 1, 1, a0 * 0.55)
-			pc[1] = Color(1, 1, 1, a1 * 0.55)
-			pc[2] = Color(1, 1, 1, a1 * 0.55)
-			pc[3] = Color(1, 1, 1, a0 * 0.55)
-			ci.draw_primitive(PackedVector2Array([prev_c + nrm * hw * 0.22, c + nrm * hw * 0.22, c - nrm * hw * 0.22, prev_c - nrm * hw * 0.22]), pc, none)
-		prev_l = l
-		prev_r = r
-		prev_c = c
+		var wave: float = sin(t * 9.0 - u * 7.0) * (1.0 - u) * 8.0 * s
+		var cm := mid[k] + nrm * wave
+		var ct := cm + (top[k] - mid[k]) * conv * 0.95
+		var cb := cm + (bot[k] - mid[k]) * conv * 0.95
+		var a: float = strength * 0.62 * pow(u, 1.3)
+		if k > 0:
+			var ec := Color(tc, 0.0)
+			# upper half: heavy at the torso line, clear at the head edge
+			pc[0] = Color(tc, a_prev)
+			pc[1] = Color(tc, a)
+			pc[2] = ec
+			pc[3] = ec
+			ci.draw_primitive(PackedVector2Array([pm0, cm, ct, pt0]), pc, none)
+			# lower half: clear at the hip edge
+			ci.draw_primitive(PackedVector2Array([pm0, cm, cb, pb0]), pc, none)
+			# bright core along the torso line
+			var cw0: float = core_w * pow(float(k - 1) / float(m - 1), 0.6)
+			var cw1: float = core_w * pow(u, 0.6)
+			pc[0] = Color(1, 1, 1, a_prev * 0.55)
+			pc[1] = Color(1, 1, 1, a * 0.55)
+			pc[2] = Color(1, 1, 1, 0.0)
+			pc[3] = Color(1, 1, 1, 0.0)
+			ci.draw_primitive(PackedVector2Array([pm0, cm, cm + nrm * cw1, pm0 + nrm * cw0]), pc, none)
+			ci.draw_primitive(PackedVector2Array([pm0, cm, cm - nrm * cw1, pm0 - nrm * cw0]), pc, none)
+		pt0 = ct
+		pm0 = cm
+		pb0 = cb
+		a_prev = a
+	if tier >= 3:
+		Art.glow(ci, mid[m - 1], 44.0 * s, Color(tc, 0.3 * strength))
 
 # ------------------------------------------------------------------ pose
 ## Straight-legged standing: the body rises 5 px and the feet reach 5 px
@@ -1439,8 +1446,7 @@ func _update_bits(dt: float) -> void:
 	# with a soft dark edge so they read on bright daytime skies too
 	if moving and randf() < dt * 22.0:
 		# 0.8.44.2: from the streamer roots: torso most, legs some, head a little
-		var roll := randf()
-		var root: Vector2 = STREAMS[0].pt if roll < 0.35 else (STREAMS[1].pt if roll < 0.65 else (STREAMS[3].pt if roll < 0.87 else STREAMS[2].pt))
+		var root: Vector2 = BIT_ROOTS[randi() % BIT_ROOTS.size()]   # 3 of 5 on the torso
 		_bits.append({"p": body_world(root + Vector2(randf_range(-6, 4), randf_range(-8, 8))), "a": 0.0, "r": randf() * TAU, "s": randf_range(0.8, 1.3), "v": Vector2(randf_range(-70, -10), randf_range(-40, -10))})
 	for b in _bits:
 		b.a += dt

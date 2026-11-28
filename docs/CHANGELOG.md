@@ -52,6 +52,7 @@ Owner playtest feedback on 0.8.44.
     - the hanging sign has thickness, wood grain, a knot, two-tone ropes and metal brackets;
     - the garden gate is a real gate (pointed pickets, rails, a Z brace, iron hinges, a ring latch, ivy);
     - the hard hit-zone box around hop obstacles and signs is gone; a soft glow at the top edge plus the arrows still show where to jump.
+  - **Trail, unified (fourth pass):** one wind sheet off Kavi's back instead of four separate ribbons. The torso line in the middle is the heaviest and brightest, it fades to nothing toward the back of the head and the hips, and the whole sheet narrows into one tail. It still turns with every pose. Garage trail bits come mostly from the torso.
   - New `--obsgallery` capture: one of each obstacle per country with the run frozen, for art review.
 - **Tests:** 473 checks. New:
   - the Endless ramp stays beatable at every level 0–13;
