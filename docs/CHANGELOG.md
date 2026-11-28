@@ -42,9 +42,21 @@ Owner playtest feedback on 0.8.44.
   - **Sky toys in runs:**
     - balloons, planes, ships and birds react to clicks and taps mid-run too, for +50 (at most once every 4 s);
     - the tap isn't swallowed, so on a phone the move still happens.
-- **Tests:** 471 checks. New:
+- **Third playtest pass:**
+  - **Tailwind trail rebuilt:** soft wind streamers fixed to Kavi's body instead of one line near his legs. Two come from the torso (the strongest), a light one from the back of the head and a thin one from the hips. Their roots are points on his body, so they turn with the lean, the slides and the dives. They fade in and out smoothly instead of popping, are smoothed into curves and ripple in the wind. Garage trail bits (stars, hearts, petals, snow) now come from the same places, mostly the torso.
+  - **No repeated repairs:** towers no longer start with the repair you just did, and the next relay never repeats the tower's last one.
+  - **Obstacles, first premium pass** (same shapes and hitboxes):
+    - every obstacle surface now has a top-to-bottom light falloff, a bevel highlight on its upper edges and a soft outline tinted from its own colour (no more flat fill with a black line);
+    - soft contact shadows and a little base darkening ground every obstacle;
+    - parcels are 3D boxes (lit top, shaded side, glossy tape, twine, a scuffed corner);
+    - the hanging sign has thickness, wood grain, a knot, two-tone ropes and metal brackets;
+    - the garden gate is a real gate (pointed pickets, rails, a Z brace, iron hinges, a ring latch, ivy);
+    - the hard hit-zone box around hop obstacles and signs is gone; a soft glow at the top edge plus the arrows still show where to jump.
+  - New `--obsgallery` capture: one of each obstacle per country with the run frozen, for art review.
+- **Tests:** 473 checks. New:
   - the Endless ramp stays beatable at every level 0–13;
   - updater version comparisons;
+  - no repair repeats right after itself;
   - the mid-air station catch and a mid-run balloon tap (captures).
 
 ## 0.8.44 (2026-11-28) · Maintenance Phase I: relays, towers and three repair mini-games (dev Lab)

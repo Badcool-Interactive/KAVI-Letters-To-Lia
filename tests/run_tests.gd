@@ -32,6 +32,7 @@ func _initialize() -> void:
 	test_maint_zone()
 	test_endless_ramp_fair()
 	test_version_numbers()
+	test_maint_no_repeat()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
 
@@ -375,6 +376,20 @@ func test_maint_keys() -> void:
 		check(c.done, "cables: keys only")
 
 ## Stations keep a clear, solid road around them, so Kavi can always stop.
+## 0.8.44.2: the next repair is never the same kind as the one just done.
+func test_maint_no_repeat() -> void:
+	var m = Maint.new()
+	var bad := 0
+	var last := ""
+	for i in 300:
+		var kind := "tower" if i % 4 == 3 else "relay"
+		var tasks: Array = m._pick_tasks(kind)
+		if tasks[0] == last:
+			bad += 1
+		last = tasks[-1]
+	m.free()
+	check(bad == 0, "stations: no repair repeats right after itself (relays and towers, %d repeats)" % bad)
+
 func test_version_numbers() -> void:
 	var U = load("res://scripts/updates.gd")
 	check(U._version_number("v0.8.44.2") == U._version_number("v0.8.44"), "updater: a fourth number never triggers an update")

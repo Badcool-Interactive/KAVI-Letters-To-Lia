@@ -96,7 +96,6 @@ const STRIDE := 22.0       # half stride, body units
 const CONTACT := 0.36      # fraction of the cycle a foot is planted
 const SCARF_N := 12
 const SCARF_SEG := 5.6
-var _trail: Array = []
 var _base: Node2D
 var _add: Node2D
 ## 0.8.34: comic scenes after the last heart ("cry", "kick", "flop") and props
@@ -149,7 +148,8 @@ func tick(dt: float) -> void:
 
 func reset_scarf() -> void:
 	_scarf_pts.clear()
-	_trail.clear()
+	for h in _streams:
+		h.clear()
 
 func _neck_world() -> Vector2:
 	var p = _pose_params()
@@ -221,79 +221,118 @@ func _update_scarf(dt: float) -> void:
 			if dl > L:
 				_scarf_pts[k] = _scarf_pts[k - 1] + d / dl * L
 
-## Running trail (0.8.29): sampled 60 times a second (not per frame), so its
-## length is the same on 30, 60 and 120 Hz screens; drawn as one smooth tapered
-## ribbon. It grows with Tailwind: a faint wisp at x1-x2, a full glowing ribbon
-## at x3-x4.
+## Running trail. 0.8.44.2 (owner: "just a line and boom… only near the
+## legs"): several soft wind streamers fixed to Kavi's body: two from the
+## torso (the strongest), a light one from the head and a thin one from the
+## hips. Their roots are body-space points, so they turn with the lean, the
+## slide and the dive. They fade in and out smoothly and ripple in the wind.
+## History is sampled 60 times a second so the length is the same at any Hz.
+const STREAMS := [
+	{"pt": Vector2(-14, -54), "w": 1.0, "a": 1.0},    # upper back
+	{"pt": Vector2(-13, -40), "w": 0.8, "a": 0.85},   # lower back
+	{"pt": Vector2(-8, -92), "w": 0.42, "a": 0.42},   # back of the head
+	{"pt": Vector2(-7, -18), "w": 0.38, "a": 0.5},    # hips / legs
+]
+var _streams: Array = [[], [], [], []]
 var _trail_acc := 0.0
-var _trail_off := Vector2(-18, -34)
+var _trail_k := 0.0       # smooth on/off and tier strength
+
+## A body-space point (side view, before scale) in world space, with the pose.
+func body_world(pt: Vector2, p: Dictionary = {}) -> Vector2:
+	if p.is_empty():
+		p = _pose_params()
+	var lift: Vector2 = (Vector2(0, -LEG) * p.sq * s).rotated(p.rot)
+	return global_position + p.off * s + lift + (pt * p.sq * s).rotated(p.rot)
 
 func _update_trail() -> void:
 	var dt := 1.0 / maxf(Engine.get_frames_per_second(), 30.0)
 	var on: bool = trail_on and tier >= 1 and speed > 60.0 and not (pose in ["idle", "sit", "wave", "walk", "front", "front_wave"])
-	if not on:
-		if _trail.size() > 0:
-			_trail.pop_front()
-		return
-	# anchor at the small of Kavi's back, following the pose smoothly: low
-	# when sliding, a touch higher in the air (0.8.30: it snapped on slides)
-	var want_off := Vector2(-18, -34)
-	match pose:
-		"slide":
-			want_off = Vector2(-24, -14)
-		"dive", "fall":
-			want_off = Vector2(-14, -40)
-	_trail_off = _trail_off.lerp(want_off, 1.0 - exp(-dt * 14.0))
-	var np = global_position + _trail_off * s
-	if _trail.size() > 0 and np.distance_to(_trail[-1]) > 260.0:
-		_trail.clear()   # teleport (respawn, new stretch)
+	var want: float = ([0.35, 0.55, 0.85, 1.0][clampi(int(tier) - 1, 0, 3)] if on else 0.0)
+	_trail_k = move_toward(_trail_k, want, dt * (2.5 if want > _trail_k else 1.6))
+	var keep: int = 7 + int(tier) * 3   # ~0.17 s at x1 up to ~0.32 s at x4
+	var p: Dictionary = _pose_params()
 	_trail_acc += dt
-	if _trail_acc >= 1.0 / 60.0 or _trail.is_empty():
+	var sample := _trail_acc >= 1.0 / 60.0
+	if sample:
 		_trail_acc = 0.0
-		_trail.append(np)
-	else:
-		_trail[-1] = np
-	var keep: int = 6 + int(tier) * 2   # 0.13 s at x1 up to 0.23 s at x4
-	while _trail.size() > keep:
-		_trail.pop_front()
+	for i in STREAMS.size():
+		var h: Array = _streams[i]
+		if _trail_k <= 0.0:
+			if h.size() > 0:
+				h.pop_front()
+			continue
+		var np := body_world(STREAMS[i].pt, p)
+		if h.size() > 0 and np.distance_to(h[-1]) > 260.0:
+			h.clear()   # teleport (respawn, new stretch)
+		if sample or h.is_empty():
+			h.append(np)
+		else:
+			h[-1] = np
+		while h.size() > keep:
+			h.pop_front()
 
 func _draw_trail(ci: Node2D, tc: Color) -> void:
-	var n := _trail.size()
+	if _trail_k <= 0.01:
+		return
+	for i in STREAMS.size():
+		_draw_stream(ci, _streams[i], tc, float(STREAMS[i].w), float(STREAMS[i].a) * _trail_k, i)
+	if tier >= 3 and _streams[0].size() > 0:
+		Art.glow(ci, ci.to_local(_streams[0][-1]), 44.0 * s, Color(tc, 0.3 * _trail_k))
+
+## One streamer: Catmull-Rom smoothed, a gentle travelling ripple that grows
+## toward the tail, tapered, with a bright core.
+func _draw_stream(ci: Node2D, hist: Array, tc: Color, wmul: float, strength: float, idx: int) -> void:
+	var n := hist.size()
 	if n < 3:
 		return
+	var raw := PackedVector2Array()
+	for q in hist:
+		raw.append(ci.to_local(q))
 	var pts := PackedVector2Array()
-	for q in _trail:
-		pts.append(ci.to_local(q))
-	var strength: float = [0.35, 0.55, 0.85, 1.0][clampi(int(tier) - 1, 0, 3)]
-	var width: float = (16.0 + 7.0 * float(tier)) * s
+	for k in n - 1:
+		var p0 := raw[maxi(k - 1, 0)]
+		var p1 := raw[k]
+		var p2 := raw[k + 1]
+		var p3 := raw[mini(k + 2, n - 1)]
+		for sub in 3:
+			var u := sub / 3.0
+			var u2 := u * u
+			var u3 := u2 * u
+			pts.append(0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3))
+	pts.append(raw[n - 1])
+	var m := pts.size()
+	var width: float = (14.0 + 6.0 * float(tier)) * s * wmul
 	var pc := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 	var none := PackedVector2Array()
 	var prev_l := pts[0]
 	var prev_r := pts[0]
-	for k in range(1, n):
-		var u := float(k) / float(n - 1)   # 0 at the tail, 1 at Kavi
-		var d := (pts[k] - pts[k - 1])
+	var prev_c := pts[0]
+	for k in range(1, m):
+		var u := float(k) / float(m - 1)   # 0 at the tail, 1 at Kavi
+		var d := pts[k] - pts[k - 1]
 		var nrm := d.normalized().orthogonal() if d.length() > 0.01 else Vector2.UP
-		var hw := width * 0.5 * sqrt(u)
-		var l := pts[k] + nrm * hw
-		var r := pts[k] - nrm * hw
-		var a0 := strength * 0.55 * pow(float(k - 1) / float(n - 1), 1.5)
-		var a1 := strength * 0.55 * pow(u, 1.5)
+		var wave: float = sin(t * 9.0 - u * 7.0 + idx * 1.7) * (1.0 - u) * 7.0 * s * wmul
+		var c := pts[k] + nrm * wave
+		var hw := width * 0.5 * pow(u, 0.6)
+		var l := c + nrm * hw
+		var r := c - nrm * hw
+		var u0 := float(k - 1) / float(m - 1)
+		var a0 := strength * 0.5 * pow(u0, 1.4)
+		var a1 := strength * 0.5 * pow(u, 1.4)
 		pc[0] = Color(tc, a0)
 		pc[1] = Color(tc, a1)
 		pc[2] = Color(tc, a1)
 		pc[3] = Color(tc, a0)
-		ci.draw_primitive(PackedVector2Array([prev_l, l, r, prev_r]), pc, none)
-		# bright core line
-		pc[0] = Color(1, 1, 1, a0 * 0.6)
-		pc[1] = Color(1, 1, 1, a1 * 0.6)
-		pc[2] = Color(1, 1, 1, a1 * 0.6)
-		pc[3] = Color(1, 1, 1, a0 * 0.6)
-		ci.draw_primitive(PackedVector2Array([pts[k - 1] + nrm * hw * 0.25, pts[k] + nrm * hw * 0.25, pts[k] - nrm * hw * 0.25, pts[k - 1] - nrm * hw * 0.25]), pc, none)
+		if k > 1:
+			ci.draw_primitive(PackedVector2Array([prev_l, l, r, prev_r]), pc, none)
+			pc[0] = Color(1, 1, 1, a0 * 0.55)
+			pc[1] = Color(1, 1, 1, a1 * 0.55)
+			pc[2] = Color(1, 1, 1, a1 * 0.55)
+			pc[3] = Color(1, 1, 1, a0 * 0.55)
+			ci.draw_primitive(PackedVector2Array([prev_c + nrm * hw * 0.22, c + nrm * hw * 0.22, c - nrm * hw * 0.22, prev_c - nrm * hw * 0.22]), pc, none)
 		prev_l = l
 		prev_r = r
-	if tier >= 3:
-		Art.glow(ci, pts[n - 1], width * 1.6, Color(tc, 0.35 * strength))
+		prev_c = c
 
 # ------------------------------------------------------------------ pose
 ## Straight-legged standing: the body rises 5 px and the feet reach 5 px
@@ -1399,8 +1438,10 @@ func _update_bits(dt: float) -> void:
 	# world-space bits (0.8.30); 0.8.33: bigger, more of them, longer lived,
 	# with a soft dark edge so they read on bright daytime skies too
 	if moving and randf() < dt * 22.0:
-		var local: Vector2 = Vector2(-18.0 + randf_range(-6, 6), -40.0 + randf_range(-25, 15)) * s
-		_bits.append({"p": global_position + local, "a": 0.0, "r": randf() * TAU, "s": randf_range(0.8, 1.3), "v": Vector2(randf_range(-70, -10), randf_range(-40, -10))})
+		# 0.8.44.2: from the streamer roots: torso most, legs some, head a little
+		var roll := randf()
+		var root: Vector2 = STREAMS[0].pt if roll < 0.35 else (STREAMS[1].pt if roll < 0.65 else (STREAMS[3].pt if roll < 0.87 else STREAMS[2].pt))
+		_bits.append({"p": body_world(root + Vector2(randf_range(-6, 4), randf_range(-8, 8))), "a": 0.0, "r": randf() * TAU, "s": randf_range(0.8, 1.3), "v": Vector2(randf_range(-70, -10), randf_range(-40, -10))})
 	for b in _bits:
 		b.a += dt
 		b.p += b.v * dt

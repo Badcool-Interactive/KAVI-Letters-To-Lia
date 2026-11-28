@@ -31,3 +31,4 @@ assets/icon/* (0.8.43 framed version + themed monochrome silhouette),tools/art/m
 sfx: switch / tick / plug / buzz / hum / restore / restore_small / pulse (0.8.44 maintenance),procedural synthesis in scripts/synth.gd at startup,project-original,Claude Opus 5.5 (code author),n/a,owner listening review pending
 relay stations / tower / maintenance panel art (0.8.44),procedural GDScript in scripts/maint.gd and scripts/maint_panel.gd and scripts/mtask_*.gd,project-original,Claude Opus 5.5 (code author),n/a,placeholder for Phase I; owner review pending
 sfx: songbird / crickets / frog / owl ambience one-shots (0.8.44.2),procedural synthesis in scripts/synth.gd at startup,project-original,Claude Opus 5.5 (code author),n/a,owner listening review pending
+obstacle art pass + tailwind streamers (0.8.44.2),procedural GDScript in scripts/track_view.gd and scripts/kite_view.gd,project-original,Claude Opus 5.5 (code author),n/a,owner visual review pending

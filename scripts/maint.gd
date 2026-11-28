@@ -147,7 +147,11 @@ func _station_name(kind: String) -> String:
 func _pick_tasks(kind: String) -> Array:
 	var names: Array = TASKS.keys()
 	if kind == "tower":
+		# 0.8.44.2 (owner): never the same repair twice in a row, towers too
 		names.shuffle()
+		if names[0] == _last_task:
+			names.push_back(names.pop_front())
+		_last_task = names[-1]
 		return names
 	if lab_task != "":
 		return [lab_task]

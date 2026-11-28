@@ -121,6 +121,23 @@ func _draw_base(ci: Node2D) -> void:
 		var ext: float = (o.wall_x + o.wall_w - o.x) if o.t == BLOOM else o.w
 		if o.x + ext < view_l - 600.0:
 			continue
+		# 0.8.44.2: grounded with soft shadows
+		match o.t:
+			HURDLE, TOWER:
+				_ground_shadow(ci, o.x, o.x + o.w)
+			CART:
+				_ground_shadow(ci, o.x - 4.0, o.x + o.w + 10.0)
+			BEAM:
+				_ground_shadow(ci, o.x - 26.0, o.x - 4.0, 0.9)
+				_ground_shadow(ci, o.x + o.w + 4.0, o.x + o.w + 26.0, 0.9)
+			GATE:
+				_ground_shadow(ci, o.x - 10.0, o.x + o.w + 10.0, 0.8)
+			BELL:
+				_ground_shadow(ci, o.bell_x - 10.0, o.bell_x + 10.0, 0.7)
+			BLOOM:
+				_ground_shadow(ci, o.wall_x, o.wall_x + o.wall_w)
+			FLOCK:
+				_ground_shadow(ci, o.x + 10.0, o.x + o.w - 10.0, 0.35)
 		match o.t:
 			HURDLE: _hurdle(ci, o)
 			BEAM: _beam(ci, o)
@@ -131,6 +148,11 @@ func _draw_base(ci: Node2D) -> void:
 			CART: _cart(ci, o)
 			FLOCK: _flock(ci, o)
 			TOWER: _tower(ci, o)
+		match o.t:
+			HURDLE, TOWER:
+				_ao(ci, o.x, o.x + o.w)
+			BLOOM:
+				_ao(ci, o.wall_x, o.wall_x + o.wall_w, 24.0)
 	if sim != null:
 		for p in sim.planes:
 			_plane(ci, Vector2(p.x, p.y), Vector2(p.vx, p.vy))
@@ -500,27 +522,60 @@ const INK := Color(0.04, 0.05, 0.09)
 func _mat() -> Color:
 	return pal.get("obstacle", Color(0.85, 0.82, 0.76))
 
+## 0.8.44.2 (owner: "make them look nicer… premium"): every solid gets a
+## top-to-bottom light falloff, the sun-side warm rim (as before), a thin
+## bevel highlight along its upper edges and a soft dark outline tinted from
+## its own colour (pure black looked cheap). Same shapes, same hitboxes.
 func _solid(ci: Node2D, pts: PackedVector2Array, fill: Color, ink_w := 3.0, sunlit := false) -> void:
-	if sunlit and sun_k > 0.01:
-		var left := INF
-		var right := -INF
-		for pt in pts:
-			left = minf(left, pt.x)
-			right = maxf(right, pt.x)
-		# smooth: the lit side cross-fades as the sun passes (0.8.31)
-		var sd := _sun_side((left + right) * 0.5)
-		var shine: Color = fill.lightened(0.25).lerp(pal.rim, 0.35)
-		var colors := PackedColorArray()
-		for pt in pts:
+	var left := INF
+	var right := -INF
+	var top := INF
+	var bot := -INF
+	for pt in pts:
+		left = minf(left, pt.x)
+		right = maxf(right, pt.x)
+		top = minf(top, pt.y)
+		bot = maxf(bot, pt.y)
+	var hgt := maxf(bot - top, 1.0)
+	var hi := fill.lightened(0.10).lerp(pal.rim, 0.06)
+	var lo := fill.darkened(0.20)
+	var sd := _sun_side((left + right) * 0.5) if sunlit and sun_k > 0.01 else 0.0
+	var shine: Color = fill.lightened(0.25).lerp(pal.rim, 0.35)
+	var colors := PackedColorArray()
+	for pt in pts:
+		var v := (pt.y - top) / hgt
+		var c := hi.lerp(lo, v * v)
+		if sd != 0.0:
 			var side := inverse_lerp(left, right, pt.x)
 			var lit := side * maxf(sd, 0.0) + (1.0 - side) * maxf(-sd, 0.0)
-			colors.append(fill.lerp(shine, lit * sun_k))
-		ci.draw_polygon(pts, colors)
-	else:
-		ci.draw_colored_polygon(pts, fill)
-	var c := pts.duplicate()
-	c.append(pts[0])
-	ci.draw_polyline(c, INK, ink_w, Art.AA)
+			c = c.lerp(shine, lit * sun_k)
+		colors.append(c)
+	ci.draw_polygon(pts, colors)
+	# bevel: a soft light line just inside the upper, flatter edges
+	if Art.Q >= 1 and pts.size() >= 3:
+		var bev := Color(1, 1, 1, 0.22)
+		var n := pts.size()
+		for i in n:
+			var a := pts[i]
+			var b := pts[(i + 1) % n]
+			var d := b - a
+			if (a.y + b.y) * 0.5 - top < hgt * 0.4 and absf(d.y) < absf(d.x) * 1.6 + 2.0:
+				ci.draw_line(a + Vector2(0, ink_w * 0.9), b + Vector2(0, ink_w * 0.9), bev, maxf(ink_w * 0.6, 1.4), Art.AA)
+	var c2 := pts.duplicate()
+	c2.append(pts[0])
+	ci.draw_polyline(c2, Color(fill.darkened(0.78), 0.96), ink_w, Art.AA)
+
+## Soft contact shadow + ambient occlusion where an obstacle meets the ground.
+func _ground_shadow(ci: Node2D, x0: float, x1: float, strength := 1.0) -> void:
+	var cx := (x0 + x1) * 0.5
+	var hw := (x1 - x0) * 0.5
+	ci.draw_colored_polygon(Art.ellipse(Vector2(cx, 3.0), Vector2(hw + 22.0, 9.0), 20), Color(0, 0, 0, 0.12 * strength))
+	ci.draw_colored_polygon(Art.ellipse(Vector2(cx, 2.0), Vector2(hw + 8.0, 5.5), 20), Color(0, 0, 0, 0.22 * strength))
+
+func _ao(ci: Node2D, x0: float, x1: float, h := 18.0) -> void:
+	var a := Color(0, 0, 0, 0.26)
+	var z := Color(0, 0, 0, 0.0)
+	ci.draw_polygon(PackedVector2Array([Vector2(x0, 2), Vector2(x1, 2), Vector2(x1, -h), Vector2(x0, -h)]), PackedColorArray([a, a, z, z]))
 
 ## Obstacles belong to a courier's journey (owner, 0.8.4): parcels to hop,
 ## a shop sign with bunting to scoot under, a wooden garden gate with a
@@ -532,15 +587,36 @@ func _wood() -> Color:
 func _kraft() -> Color:
 	return Color(0.90, 0.72, 0.50).lerp(pal.rim, 0.10)
 
+## 0.8.44.2: parcels are little 3D boxes: a lit top face and a shaded side
+## face (depth up and to the right), glossy packing tape, twine, a label
+## corner and soft wear. The front face is the same rect as before.
 func _parcel(ci: Node2D, r: Rect2, seed: int) -> void:
 	var kc := _kraft().darkened(Art.hash01(seed, 1) * 0.08)
-	_solid(ci, Art.rrect(r, 6.0), kc, 3.0, true)
-	# shading on the lower part and the flap line
-	ci.draw_colored_polygon(Art.rrect(Rect2(r.position.x + 3, r.end.y - r.size.y * 0.3, r.size.x - 6, r.size.y * 0.3 - 3), 4.0), kc.darkened(0.12))
-	ci.draw_line(Vector2(r.position.x + 4, r.position.y + 10), Vector2(r.end.x - 4, r.position.y + 10), kc.darkened(0.22), 2.0)
-	# string tied round it
-	ci.draw_line(Vector2(r.get_center().x, r.position.y + 2), Vector2(r.get_center().x, r.end.y - 2), Color(0.55, 0.30, 0.22), 3.0)
-	ci.draw_line(Vector2(r.position.x + 2, r.get_center().y), Vector2(r.end.x - 2, r.get_center().y), Color(0.55, 0.30, 0.22), 3.0)
+	var dp := minf(10.0, r.size.x * 0.12)          # depth
+	var ink := Color(kc.darkened(0.78), 0.96)
+	# side and top faces (behind the front)
+	var side := PackedVector2Array([Vector2(r.end.x, r.position.y), Vector2(r.end.x + dp, r.position.y - dp),
+		Vector2(r.end.x + dp, r.end.y - dp), Vector2(r.end.x, r.end.y)])
+	ci.draw_colored_polygon(side, kc.darkened(0.28))
+	var topf := PackedVector2Array([r.position, Vector2(r.position.x + dp, r.position.y - dp),
+		Vector2(r.end.x + dp, r.position.y - dp), Vector2(r.end.x, r.position.y)])
+	ci.draw_colored_polygon(topf, kc.lightened(0.16).lerp(pal.rim, 0.1))
+	# tape across the top face
+	var tx := r.get_center().x
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(tx - 7, r.position.y), Vector2(tx - 7 + dp, r.position.y - dp),
+		Vector2(tx + 7 + dp, r.position.y - dp), Vector2(tx + 7, r.position.y)]), Color(0.78, 0.60, 0.36, 0.9))
+	ci.draw_polyline(PackedVector2Array([topf[0], topf[1], topf[2], side[2], side[3]]), ink, 2.4, Art.AA)
+	ci.draw_line(topf[3], topf[2], ink, 1.6, Art.AA)
+	# front face
+	_solid(ci, Art.rrect(r, 4.0), kc, 2.6, true)
+	# glossy tape down the front, with a highlight
+	ci.draw_rect(Rect2(tx - 7, r.position.y + 2, 14, r.size.y * 0.42), Color(0.78, 0.60, 0.36, 0.85))
+	ci.draw_line(Vector2(tx - 4, r.position.y + 4), Vector2(tx - 4, r.position.y + r.size.y * 0.40), Color(1, 1, 1, 0.35), 2.0)
+	# twine
+	ci.draw_line(Vector2(r.position.x + 3, r.get_center().y + 6), Vector2(r.end.x - 3, r.get_center().y + 6), Color(0.50, 0.28, 0.20), 2.5, Art.AA)
+	ci.draw_line(Vector2(r.end.x, r.get_center().y + 6), Vector2(r.end.x + dp, r.get_center().y + 6 - dp), Color(0.42, 0.24, 0.18), 2.5, Art.AA)
+	# scuffed corner
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(r.position.x + 3, r.end.y - 3), Vector2(r.position.x + 14, r.end.y - 3), Vector2(r.position.x + 3, r.end.y - 11)]), Color(kc.darkened(0.25), 0.6))
 
 ## Country flavour for obstacles (0.8.18). Same hitboxes everywhere.
 func _country() -> String:
@@ -866,13 +942,30 @@ func _beam(ci: Node2D, o: Dictionary) -> void:
 	var a: float = t - ct
 	var swing := sin(a * 9.0) * exp(-a * 3.0) * (0.10 if o.get("perf", false) else 0.06) if a >= 0.0 and a < 2.0 else sin(t * 1.3 + o.x * 0.01) * 0.01
 	var hang := Vector2(o.x + o.w * 0.5, top + 6)
-	ci.draw_line(Vector2(o.x + 24, top + 6), Vector2(o.x + 24, bottom - 92), INK, 3.0)
-	ci.draw_line(Vector2(o.x + o.w - 24, top + 6), Vector2(o.x + o.w - 24, bottom - 92), INK, 3.0)
+	# 0.8.44.2: two-tone rope instead of a black line
+	var rope := Color(0.80, 0.66, 0.44)
+	for rx in [o.x + 24.0, o.x + o.w - 24.0]:
+		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 92), Color(rope.darkened(0.7), 0.9), 4.5, Art.AA)
+		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 92), rope, 2.5, Art.AA)
 	ci.draw_set_transform_matrix(Transform2D(swing, hang) * Transform2D(0.0, -hang))
-	_solid(ci, Art.rrect(Rect2(o.x, bottom - 72, o.w, 72), 12.0), wood, 3.0, true)
-	# planks
-	ci.draw_line(Vector2(o.x + 6, bottom - 48), Vector2(o.x + o.w - 6, bottom - 48), wood.darkened(0.22), 2.0)
-	ci.draw_line(Vector2(o.x + 6, bottom - 24), Vector2(o.x + o.w - 6, bottom - 24), wood.darkened(0.22), 2.0)
+	# board thickness (a darker underside edge) under the face
+	ci.draw_colored_polygon(Art.rrect(Rect2(o.x + 2, bottom - 70, o.w - 4, 74), 12.0), wood.darkened(0.45))
+	_solid(ci, Art.rrect(Rect2(o.x, bottom - 72, o.w, 72), 12.0), wood, 2.6, true)
+	# planks with grain and knots
+	ci.draw_line(Vector2(o.x + 6, bottom - 48), Vector2(o.x + o.w - 6, bottom - 48), wood.darkened(0.28), 2.0)
+	ci.draw_line(Vector2(o.x + 6, bottom - 24), Vector2(o.x + o.w - 6, bottom - 24), wood.darkened(0.28), 2.0)
+	for g in 3:
+		var gy: float = bottom - 62 + g * 24.0
+		var gpts := PackedVector2Array()
+		for q in 9:
+			var gx: float = o.x + 14 + q * (o.w - 28) / 8.0
+			gpts.append(Vector2(gx, gy + sin(q * 1.3 + g * 2.0 + float(o.seed)) * 2.0))
+		ci.draw_polyline(gpts, Color(wood.darkened(0.2), 0.55), 1.2, Art.AA)
+	ci.draw_colored_polygon(Art.ellipse(Vector2(o.x + o.w * 0.72, bottom - 36), Vector2(5, 3), 10), wood.darkened(0.35))
+	# metal brackets where the ropes hold the board
+	for bx in [o.x + 24.0, o.x + o.w - 24.0]:
+		ci.draw_rect(Rect2(bx - 7, bottom - 76, 14, 12), Color(0.35, 0.37, 0.42))
+		ci.draw_circle(Vector2(bx, bottom - 70), 2.4, Color(0.75, 0.78, 0.84))
 	# bunting on top (never below the sign, so the gap underneath stays clear)
 	var flags := [Color(1.0, 0.45, 0.45), Color(1.0, 0.85, 0.40), pal.accent, Color(0.98, 0.95, 0.88)]
 	var nfl := int(o.w / 34.0)
@@ -899,12 +992,32 @@ func _gate(ci: Node2D, o: Dictionary) -> void:
 	var hinge = Vector2(x + o.w * 0.5, -o.h)
 	ci.draw_set_transform(hinge, -swing, Vector2.ONE)
 	var wood := _wood()
-	_solid(ci, Art.rrect(Rect2(-o.w * 0.5 + 4, 4, o.w - 8, o.h - 10), 8.0), wood)
-	var np := maxi(2, int((o.w - 8) / 22.0))
-	for k in range(1, np):
-		var px: float = -o.w * 0.5 + 4 + k * (o.w - 8) / float(np)
-		ci.draw_line(Vector2(px, 8), Vector2(px, o.h - 10), wood.darkened(0.25), 2.0)
-	ci.draw_line(Vector2(-o.w * 0.5 + 8, o.h * 0.25), Vector2(o.w * 0.5 - 8, o.h * 0.25), wood.darkened(0.3), 5.0)
+	# 0.8.44.2: a real garden gate: pointed pickets, rails and a Z brace,
+	# iron hinge straps with a ring latch, ivy creeping up one side
+	var gw: float = o.w - 8.0
+	var gx0: float = -o.w * 0.5 + 4.0
+	var np := maxi(2, int(gw / 20.0))
+	var pw: float = gw / float(np)
+	for k in np:
+		var px: float = gx0 + k * pw
+		var shade: Color = wood.darkened(0.06 * float(k % 2))
+		_solid(ci, PackedVector2Array([Vector2(px + 1, 14), Vector2(px + pw * 0.5, 4), Vector2(px + pw - 1, 14),
+			Vector2(px + pw - 1, o.h - 8), Vector2(px + 1, o.h - 8)]), shade, 2.0)
+	for ry in [o.h * 0.18, o.h * 0.78]:
+		_solid(ci, Art.rrect(Rect2(gx0 - 2, ry - 7, gw + 4, 14), 4.0), wood.darkened(0.12), 2.2)
+	var brace := PackedVector2Array([Vector2(gx0 + 4, o.h * 0.78 - 4), Vector2(gx0 + 12, o.h * 0.78 + 4),
+		Vector2(gx0 + gw - 4, o.h * 0.18 + 4), Vector2(gx0 + gw - 12, o.h * 0.18 - 4)])
+	_solid(ci, brace, wood.darkened(0.12), 2.2)
+	var iron := Color(0.20, 0.21, 0.25)
+	for ry in [o.h * 0.18, o.h * 0.78]:
+		ci.draw_rect(Rect2(gx0 - 4, ry - 4, gw * 0.42, 8), iron)
+		for bx in [gx0 + 4.0, gx0 + gw * 0.2, gx0 + gw * 0.38]:
+			ci.draw_circle(Vector2(bx, ry), 2.0, Color(0.6, 0.62, 0.68))
+	ci.draw_arc(Vector2(gx0 + gw - 10, o.h * 0.5), 7.0, 0.0, TAU, 14, iron, 3.0, Art.AA)
+	for k in 7:
+		var iy: float = o.h - 16.0 - k * o.h * 0.1
+		var ix: float = gx0 + 6.0 + sin(k * 1.9) * 5.0
+		ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 4.5), 10, 0.6 + k), LEAF.darkened(0.35 + 0.05 * (k % 2)))
 	var hub = Vector2(0, o.h * 0.55)
 	var spin = t * (0.8 + f * 14.0)
 	for k in 4:
@@ -1055,18 +1168,13 @@ func _draw_add(ci: Node2D) -> void:
 			continue
 		match o.t:
 			HURDLE:
+				# 0.8.44.2: no hard box (it read as a debug outline); a soft warm
+				# glow at the top edge still shows the jump height
 				var c = AMBER
-				var rr := Art.rrect(Rect2(o.x, -o.h, o.w, o.h + 4), 14.0)
-				rr.append(rr[0])
-				ci.draw_polyline(rr, Color(c, 0.45), 2.0, Art.AA)
-				ci.draw_polygon(PackedVector2Array([Vector2(o.x + 6, -o.h + 6), Vector2(o.x + o.w - 6, -o.h + 6), Vector2(o.x + o.w - 6, 0), Vector2(o.x + 6, 0)]),
-					PackedColorArray([Color(c, 0.22), Color(c, 0.22), Color(c, 0.0), Color(c, 0.0)]))
-				ci.draw_line(Vector2(o.x + 10, -o.h + 3), Vector2(o.x + o.w - 10, -o.h + 3), Art.hdr(c, 1.7), 4.0)
+				Art.glow(ci, Vector2(o.x + o.w * 0.5, -o.h + 2), o.w * 0.55, Color(c, 0.22), 3)
+				ci.draw_line(Vector2(o.x + 12, -o.h + 2), Vector2(o.x + o.w - 12, -o.h + 2), Art.hdr(Color(c, 0.8), 1.3), 3.0, Art.AA)
 				_chevron(ci, Vector2(o.x + o.w * 0.5, -o.h - 28), -1.0, c)
 			BEAM:
-				var br := Art.rrect(Rect2(o.x, -o.h - BEAM_AIR - 70, o.w, 70), 16.0)
-				br.append(br[0])
-				ci.draw_polyline(br, Color(ROSE, 0.4), 2.0, Art.AA)
 				ci.draw_polygon(PackedVector2Array([Vector2(o.x + 10, -o.h - BEAM_AIR - 4), Vector2(o.x + o.w - 10, -o.h - BEAM_AIR - 4), Vector2(o.x + o.w - 10, -o.h - BEAM_AIR + 40), Vector2(o.x + 10, -o.h - BEAM_AIR + 40)]),
 					PackedColorArray([Color(ROSE, 0.16), Color(ROSE, 0.16), Color(ROSE, 0.0), Color(ROSE, 0.0)]))
 				ci.draw_line(Vector2(o.x + 14, -o.h - BEAM_AIR - 3), Vector2(o.x + o.w - 14, -o.h - BEAM_AIR - 3), Art.hdr(ROSE, 1.6), 4.0)
