@@ -1549,7 +1549,7 @@ func _draw_air_set(ci: Node2D, air: Array, alpha: float) -> void:
 			if Art.hash01(b, 910 + lap * 7) > 0.62:
 				continue
 			var bx = raw - lap * w * 1.6 - w * 0.3
-			var by = h * (0.12 + Art.hash01(b, 912) * 0.08) + sin(t * 0.5 + b * 2.0) * 8.0   # 0.8.45: above the headline/tutorial area
+			var by = h * (0.155 + Art.hash01(b, 912) * 0.04) + sin(t * 0.5 + b * 2.0) * 5.0   # 0.8.45: between the top HUD band and the headline/tutorial area
 			var hues := [Color(0.95, 0.42, 0.35), Color(1.0, 0.72, 0.30), Color(0.35, 0.75, 0.80)]
 			var bc: Color = hues[int(Art.hash01(b, 913 + lap) * 3.0) % 3].lerp(pal.sky[1], 0.35)
 			bc.a = alpha
