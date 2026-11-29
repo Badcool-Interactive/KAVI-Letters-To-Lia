@@ -1,4 +1,40 @@
 # Changelog
+## 0.8.45 work in progress (branch `claude/epic-polish`, 2026-11-29, local only)
+
+This build follows three reviews (visual per country, music, whole game), saved in `studio/docs/evidence/2026-11-29-country-review/REVIEWS.md`.
+
+- **Scenic View country strip:**
+  - tap Tour, Greece, Bulgaria, The Danube or Romania (or press Left/Right) to jump there at once, with that country's look, sounds and music;
+  - the strip sits on a soft band and fades out when you leave it alone;
+  - leftover tutorial tips no longer show there.
+- **A hero landmark in every country**, giving each stretch a sense of scale:
+  - a whitewashed hill village with a blue-domed church (Greece);
+  - a jagged ridge with valley mist, a lit monastery and a string of lanterns (Bulgaria);
+  - a long stone bridge with a watchtower and lamps (the Danube);
+  - a snow-capped peak wall with a castle on its crag (Romania).
+- **Sky:**
+  - soft layered clouds lit from below by the sun or moon (they replace the flat outlined blobs), plus long low streaks at dusk;
+  - the aurora is one smooth curtain (it used to show as stripes);
+  - soft mist ridges between the hill layers add depth.
+- **Obstacles dressed per country,** with the same shapes and hit boxes:
+  - **Gates:** an Aegean-blue door between whitewashed posts with bougainvillea; a carved folk gate; a reed fence tied with twine; a snowy log gate.
+  - **Cart cargo:** lemons and olives; roses; fish; firewood (no more oranges in the snow).
+  - **Stacked tower:** wicker baskets; painted beehives; fish crates; snow-capped hay bales.
+- **Readability:**
+  - front plants stay low and duck around Kavi;
+  - people in the background fade behind obstacles as well as behind Kavi;
+  - every gap is a dark drop with lit edges;
+  - balloons fly higher (above tutorial and finale text), and only in Greece and on the Danube.
+- **Kavi in the world's light:** the country's ambient colour tints him slightly, and the sun or moon wraps a soft rim of light around his sun-facing side.
+- **Screens:**
+  - results, out-of-hearts, pause and other messages sit on a soft card instead of on the busy scene;
+  - the keyboard bar shows for the first runs, then only for the first seconds of each stretch, then fades.
+- **Store-safety:**
+  - the finale line is now "Every letter was a step to you." (Kavi: "I promised I'd come.");
+  - Lia's letter reads "You promised you'd come. Every letter is a step closer.";
+  - the title ad offer is honestly labelled "Watch a short ad: +1 Spark";
+  - store builds exported with the custom feature tag `store` never run the self-updater (store policy).
+
 ## 0.8.44.2 (2026-11-28) · Relays and towers join the game, a faster Endless, a play-time reminder
 
 Owner playtest feedback on 0.8.44.
