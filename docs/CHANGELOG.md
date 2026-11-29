@@ -39,6 +39,10 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - a stretch with a relay or tower now ends at it: a local greets Kavi, he repairs it, then sits with the view and writes in his notebook; Continue runs straight into the next stretch;
   - no separate rest after it, and no "harder or easier" route prompt any more: the game already adapts, so a flawless stretch takes the wild route (faster, x1.5) and any other the scenic one;
   - stretches without a station keep their short rest (eat, read, map).
+- **Owner's playtest of the missions build:**
+  - **Story a bit harder** ("too easy, finished it without losing a heart"): about 6 % faster (550 to 730 by chapter), one step denser per chapter, obstacle combos from chapter 2, scenic routes a little busier; the first Greek stretch stays gentle;
+  - **Title menu fits 16:9 again:** Missions moved into the main list ("Missions · 3 / 24 stamps"), so Quit is back on screen;
+  - **Clouds in the game's flat style:** crisp puffs on a flat base, white with a blue-grey belly by day, solid dusky shapes with a warm-lit underside at dusk (the soft blurry clouds looked out of place).
 - **Missions and the Stamp Book** (review: "no missions or meta goals"):
   - three missions at a time, on a new **Missions** page from the title menu: perfect moves (in one run or in total), Tailwind x3/x4, ringing bells with letters, gusting gates, shooing pigeons, swoops, blooms, distance or score in one run, restoring relays and towers, flawless stretches, story chapters;
   - a finished mission pops up at once during the run ("MISSION COMPLETE!"), pays Stamps (more for harder rounds) and is replaced by a new kind, a little harder each round;

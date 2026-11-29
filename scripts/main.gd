@@ -742,13 +742,15 @@ func menu_tutorial() -> void:
 	start_tutorial()
 
 func _story_params(ch: int, stg: String, rt: String) -> Dictionary:
-	var base_v: float = [520.0, 575.0, 630.0, 690.0][ch] * speed_mult()   # 0.8.44.2: a bit livelier
+	# 0.8.45 (owner: "too easy, finished the story without losing a heart"):
+	# about 6 % faster and one step denser per chapter, combos from chapter 2
+	var base_v: float = [550.0, 610.0, 670.0, 730.0][ch] * speed_mult()
 	# 0.8.40: runaway carts from chapter 1, pigeons + parcel towers from 2
 	var types: Array = [[HURDLE, BEAM, GAP, CART], [HURDLE, BEAM, GAP, WIDE_GAP, GATE, BLOOM, CART, FLOCK, TOWER],
 		[HURDLE, BEAM, GAP, WIDE_GAP, GATE, BLOOM, BELL, CART, FLOCK, TOWER], [HURDLE, BEAM, GAP, WIDE_GAP, GATE, BLOOM, BELL, CART, FLOCK, TOWER]][ch]
 	if ch == 0 and stg == "route":
 		types = [HURDLE, BEAM, GAP, WIDE_GAP, CART]
-	var p = {"v": base_v, "secs": 50.0, "diff": [0.15, 0.32, 0.45, 0.58][ch], "types": types, "combos": ch >= 2}
+	var p = {"v": base_v, "secs": 50.0, "diff": [0.18, 0.42, 0.56, 0.70][ch], "types": types, "combos": ch >= 1}
 	if stg == "route":
 		if rt == "wild":
 			p.v = base_v * 1.1
@@ -757,7 +759,7 @@ func _story_params(ch: int, stg: String, rt: String) -> Dictionary:
 			p.combos = ch >= 1
 		else:
 			p.secs = 62.0
-			p.diff = p.diff + 0.05
+			p.diff = p.diff + 0.08
 	return p
 
 func _compute_story_total() -> void:

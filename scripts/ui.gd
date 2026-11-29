@@ -549,6 +549,11 @@ func show_title() -> void:
 	rows.append(_item(v, "Endless Road", main.menu_endless, 40))
 	rows.append(_item(v, "Daily Relay", main.menu_daily, 40))
 	rows.append(_item(v, "Scenic View", main.menu_scenic, 40))
+	# 0.8.45: Missions in the main list (in the small row it pushed Quit off a 16:9 screen)
+	var mtxt := "Missions"
+	if main.missions != null:
+		mtxt = "Missions  ·  %d / %d stamps" % [main.missions.stamps_total(), Missions.PAGE * Missions.PAGES]
+	rows.append(_item(v, mtxt, show_missions, 40))
 	# rows only as wide as their words, so the sky and sea behind stay clickable
 	for r in rows:
 		r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -556,7 +561,7 @@ func show_title() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	v.add_child(row)
-	var row_items := [["Missions", show_missions], ["Garage", show_garage.bind("scarf")], ["Settings", show_settings], ["Tutorial", confirm_tutorial]]
+	var row_items := [["Garage", show_garage.bind("scarf")], ["Settings", show_settings], ["Tutorial", confirm_tutorial]]
 	# 0.8.41: on the handheld the power button is how you quit
 	if main.can_quit() and not deck:
 		row_items.append(["Quit", confirm_quit])
