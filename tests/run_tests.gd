@@ -8,6 +8,8 @@ const Tailwind = preload("res://scripts/tailwind.gd")
 const Save = preload("res://scripts/save.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Maint = preload("res://scripts/maint.gd")
+const Score = preload("res://scripts/score.gd")
+const ScoreData = preload("res://scripts/score_data.gd")
 
 var failures := 0
 var checks := 0
@@ -41,6 +43,8 @@ func _initialize() -> void:
 	test_endless_ramp_fair()
 	test_version_numbers()
 	test_maint_no_repeat()
+	test_score_data()
+	test_score_logic()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
 
@@ -436,3 +440,76 @@ func test_maint_zone() -> void:
 		check(bad == 0, "station zone seed %d is clear and solid" % seed_i)
 		var fail_i: int = tr.bot_run(tr.obs, 0.0, end, 700.0)
 		check(fail_i < 0, "station zone seed %d: the rest of the stretch stays fair" % seed_i)
+
+## The rock score (2026-11-29): every section/layer file exists in both tiers,
+## lasts its bars plus a ring-out, and the song forms only use real sections.
+func test_score_data() -> void:
+	check(ScoreData.COUNTRIES.size() == 4, "score: four countries")
+	for c in ScoreData.COUNTRIES.size():
+		var d: Dictionary = ScoreData.COUNTRIES[c]
+		for s in ["I", "A", "B", "C", "S"]:
+			check(d.sections.has(s), "score %s: section %s" % [d.key, s])
+		check(d.sections.S.layers == [true, false, false, false], "score %s: Scenic View is L0 only" % d.key)
+		for f in d.forms.values():
+			for s in f:
+				check(d.sections.has(s), "score %s: form uses section %s" % [d.key, s])
+		for file in Score.files(c):
+			var sec: String = file.get_slice("_", 0)
+			var bars: float = d.sections[sec].bars if d.sections.has(sec) else 1.0
+			var need: float = bars * float(d.bar_s)
+			for tier in ["rock", "rock_lite"]:
+				var p := "res://assets/music/%s/b%d_%s.ogg" % [tier, c, file]
+				var st = load(p) if ResourceLoader.exists(p) else null
+				check(st is AudioStreamOggVorbis, "score: %s exists" % p)
+				if st is AudioStreamOggVorbis:
+					var len: float = st.get_length()
+					var ring := 2.0 if tier == "rock" else 0.4   # full tier keeps 2.5 s tails, the web tier 0.5 s
+					check(len >= need + ring and len <= need + 3.0, "score: %s lasts %.2f s (bars need %.2f + %.1f s ring-out)" % [p, len, need, ring])
+
+## Section choice by game state, without audio.
+func test_score_logic() -> void:
+	var sc = Score.new()
+	sc._c = ScoreData.COUNTRIES[0]
+	sc.country = 0
+	sc._bar_s = float(sc._c.bar_s)
+	sc.program = "run"
+	sc.drive = 1.0
+	sc.lead = 1.0
+	sc.energy = 1.0
+	check(sc.level() == 3, "score: Tailwind x3 + speed = all layers")
+	var seen := []
+	for i in 12:
+		seen.append(sc._next())
+	check(not seen.has("A"), "score: at full energy the verse is replaced by the chorus (%s)" % [seen])
+	check(seen.has("C"), "score: a long chorus streak breaks into the bridge (%s)" % [seen])
+	var b_run := 0
+	var worst := 0
+	for s in seen:
+		b_run = b_run + 1 if s == "B" else 0
+		worst = maxi(worst, b_run)
+	check(worst <= 3, "score: at most 3 choruses in a row (%d)" % worst)
+	sc.lead = 0.0
+	sc.energy = 0.0
+	check(sc.level() == 1, "score: plain running = drums and bass")
+	check(sc._want() == [true, true, false, false], "score: plain running layers")
+	sc.energy = 0.6
+	check(sc._want()[2], "score: speed / heat brings in the guitars")
+	sc.drive = 0.0
+	check(sc._want() == [true, false, false, false], "score: in a break only L0 plays")
+	sc._prev_state = "run"
+	sc.set_state("recovery")
+	check(sc._pending == "C" and not sc._pending_bar, "score: a break queues the bridge at the next phrase")
+	sc._pending = ""
+	sc.set_state("title")
+	check(sc.program == "menu", "score: title = menu program")
+	sc.set_state("scenic")
+	check(sc.program == "scenic" and sc._pending == "S", "score: Scenic View jumps to its own arrangement")
+	sc.set_state("run")
+	check(sc.program == "run" and sc._pending == "I" and sc._pending_bar, "score: a run starts with the intro on the next bar")
+	sc._streams = {"st_zone": AudioStreamWAV.new(), "st_tower": AudioStreamWAV.new()}
+	sc.stinger("tower")
+	sc.stinger("zone")
+	check(sc._stinger_q == "zone", "score: a Zone stinger outranks the tower")
+	sc.stinger("tower")
+	check(sc._stinger_q == "zone", "score: the tower does not replace a queued Zone")
+	sc.free()

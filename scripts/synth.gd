@@ -4,6 +4,7 @@ extends Node
 ## Tailwind "perfect" notes play in the biome's key and climb with the tier.
 
 const Save = preload("res://scripts/save.gd")
+const Score = preload("res://scripts/score.gd")
 const GAME_BUS := &"Game"
 const RATE := 22050
 const BPM := 96.0
@@ -13,6 +14,14 @@ const KEYS := [
 	{"root": 57, "prog": [[0, 3, 7], [-4, 0, 3], [-9, -5, -2], [-2, 2, 5]], "scale": [0, 3, 5, 7, 10]}, # A minor
 	{"root": 53, "prog": [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], "scale": [0, 2, 4, 7, 9]},  # F
 	{"root": 52, "prog": [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], "scale": [0, 3, 5, 7, 10]},   # E minor
+]
+## Keys of the rock score (2026-11-29; KEYS stays for the OG loops), so the
+## Tailwind notes, stamp melodies and fanfares are in tune with the music.
+const ROCK_KEYS := [
+	{"root": 57, "scale": [0, 2, 4, 7, 9]},    # Greece: A Mixolydian song (major pentatonic is safe)
+	{"root": 62, "scale": [0, 2, 7, 9, 10]},   # Bulgaria: D, no third (fits the Dorian verse and the major chorus)
+	{"root": 52, "scale": [0, 2, 4, 7, 9]},    # Danube: E major pentatonic (no A, so the Lydian bridge is fine)
+	{"root": 57, "scale": [0, 3, 5, 7, 11]},   # Romania: A harmonic minor colour (G#)
 ]
 
 var sfx := {}
@@ -41,6 +50,7 @@ var _cache := {}
 var _task := -1
 var _pending_biome := -1
 var _note_step := 0
+var score: Node   # the adaptive rock score (scripts/score.gd); "og" style uses the old players
 
 func _new_game_player() -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
@@ -52,6 +62,8 @@ func _ready() -> void:
 	_pad = _new_game_player()
 	_drv = _new_game_player()
 	_lead = _new_game_player()
+	score = Score.new()
+	add_child(score)
 	for i in 10:
 		_pool.append(_new_game_player())
 	_build_sfx()
@@ -72,9 +84,15 @@ func play(name: String, pitch := 1.0, vol_db := 0.0) -> void:
 			p.play()
 			return
 
+func _key() -> Dictionary:
+	return (KEYS if style == "og" else ROCK_KEYS)[maxi(biome, 0) % KEYS.size()]
+
+func _rock() -> bool:
+	return style != "og" and score != null and score.available()
+
 ## Plays the next note of the biome's scale; higher tiers climb higher.
 func perfect_note(tier: int) -> void:
-	var k: Dictionary = KEYS[maxi(biome, 0) % KEYS.size()]
+	var k := _key()
 	var sc: Array = k.scale
 	var idx := _note_step % sc.size()
 	_note_step += 1
@@ -90,7 +108,7 @@ func pickup_note(now: float) -> void:
 	if now - _pick_t > 0.7:
 		_pick_step = 0
 	_pick_t = now
-	var k: Dictionary = KEYS[maxi(biome, 0) % KEYS.size()]
+	var k := _key()
 	var sc: Array = k.scale
 	var i: int = mini(_pick_step, 11)
 	_pick_step += 1
@@ -99,8 +117,8 @@ func pickup_note(now: float) -> void:
 
 ## A short rising "sparkle" for big moments (new best, milestones).
 func fanfare(big := false) -> void:
-	var k: Dictionary = KEYS[maxi(biome, 0) % KEYS.size()]
-	var notes := [0, 4, 7, 12] if big else [7, 12]
+	var k := _key()
+	var notes := [0, 3 if k.scale.has(3) else 4, 7, 12] if big else [7, 12]
 	for n in notes.size():
 		get_tree().create_timer(0.07 * n).timeout.connect(func():
 			play("bell", pow(2.0, (k.root - 69 + 12 + int(notes[n])) / 12.0), -3.0 if big else -6.0))
@@ -164,6 +182,7 @@ func _update_world(dt: float) -> void:
 					break
 
 func preload_all() -> void:
+	score.preload_all()
 	for b in KEYS.size():
 		for kind in ["pad", "drive", "lead", "world"]:
 			if kind != "world" and _cache.has(b):
@@ -179,6 +198,7 @@ func shutdown() -> void:
 	if _task != -1:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+	score.shutdown()
 	for p in [_pad, _drv, _lead] + _pool + _amb:
 		if is_instance_valid(p):
 			p.stop()
@@ -191,12 +211,18 @@ func shutdown() -> void:
 
 ## True once every threaded music load has finished (used by the loading screen).
 func preload_done() -> bool:
+	if not score.preload_done():
+		return false
 	for path in _threaded:
 		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return false
 	return true
 
 func set_biome(b: int) -> void:
+	if _rock():
+		biome = b
+		score.set_country(b % KEYS.size())
+		return
 	if b == biome and _task == -1:
 		return
 	biome = b
@@ -221,6 +247,10 @@ func set_style(s: String) -> void:
 		return
 	style = s
 	_cache.clear()
+	score.stop_all()
+	for p in [_pad, _drv, _lead]:
+		p.stop()
+		p.stream = null
 	if biome >= 0:
 		var b := biome
 		biome = -1
@@ -229,6 +259,18 @@ func set_style(s: String) -> void:
 ## 0..1: how much of the melody layer plays (main maps Tailwind to this).
 func set_lead(level: float) -> void:
 	_lead_target = clampf(level, 0.0, 1.0)
+
+## Every frame from main: the game state (picks the score's sections) and an
+## energy 0..1 from the run speed and Endless heat (brings in the guitars).
+func music_state(state: String, energy: float) -> void:
+	score.energy = clampf(energy, 0.0, 1.0)
+	score.set_state(state)
+
+## "zone" (a new Endless Zone) or "tower" (a restored tower): a musical hit on
+## the next bar line, and the song jumps into its chorus.
+func stinger(kind: String) -> void:
+	if _rock():
+		score.stinger(kind)
 
 func _process(dt: float) -> void:
 	if _task != -1 and WorkerThreadPool.is_task_completed(_task):
@@ -242,6 +284,12 @@ func _process(dt: float) -> void:
 	lead = move_toward(lead, _lead_target * drive, dt * 0.5)
 	_update_world(dt)
 	var mv := maxf(music_vol, 0.0001)
+	if _rock():
+		score.music_vol = music_vol
+		score.drive = _drive_target
+		score.lead = _lead_target
+		score.update(dt)
+		return
 	_pad.volume_db = linear_to_db(mv * 0.85)
 	_drv.volume_db = linear_to_db(maxf(mv * drive * 0.9, 0.0001))
 	_lead.volume_db = linear_to_db(maxf(mv * lead * 0.7, 0.0001))

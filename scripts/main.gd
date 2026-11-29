@@ -823,6 +823,7 @@ func tower_zone_up() -> void:
 	signal_mult = 1.0 + 0.25 * (zone - 1)
 	heat = mini(heat + 1, 5)
 	synth.play("tier", 0.9, -2.0)
+	synth.stinger("zone")
 	_toast("ZONE %d  ·  Signal x%s" % [zone, str(snappedf(signal_mult, 0.01))], get_viewport_rect().size * Vector2(0.5, 0.2), Color(0.55, 1.0, 0.85), 52)
 
 func _begin_endless_segment() -> void:
@@ -1706,6 +1707,8 @@ func _process(delta: float) -> void:
 	portal_sdk.set_playing(not loading and state in ["run", "recovery", "rescue", "junction", "maint"])
 	# 0.8.40: the melody layer joins as Tailwind climbs (x2 half, x3+ full)
 	synth.set_lead(clampf((tw.tier() - 1) / 2.0, 0.0, 1.0) if state in ["run", "recovery", "rescue", "junction"] else 0.0)
+	# 2026-11-29 rock score: sections follow the state; guitars join with speed / Endless heat
+	synth.music_state(state, maxf(clampf((sim.v - 600.0) / 120.0, 0.0, 1.0) if sim != null else 0.0, heat * 0.5))
 	synth.world_level = {"scenic": 1.0, "title": 0.55, "recovery": 0.9, "maint": (0.3 if maint.panel.full() else 0.95), "finale": 0.7, "paused": 0.25}.get(state, 0.6)
 	_fg_debug_tick(real_dt)
 	_perf_tick(real_dt)
