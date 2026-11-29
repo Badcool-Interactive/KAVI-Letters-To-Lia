@@ -116,9 +116,33 @@ func _ready() -> void:
 	_add.fn = _paint.bind(true)
 	_add.material = Art.grade_material(true)
 	add_child(_add)
+	# 0.8.45 (owner: "make Kavi and the world use the same art style"): Kavi
+	# now stands in the scene's light: the country's ambient colour tints him a
+	# little, and the sun or moon wraps a soft rim of light around his
+	# sun-facing side, like the world's silhouettes.
+	_light = Painter.new()
+	_light.tag = "kavi_light"
+	_light.fn = _paint_light
+	_light.material = Art.grade_material(true)
+	add_child(_light)
+
+var _light: Node2D
+var ambient := Color.WHITE     # set by main from the country palette
+var light_dir := Vector2.ZERO  # towards the sun/moon, length = strength (world_view.sun_light)
+
+func _paint_light(ci: Node2D) -> void:
+	var k := light_dir.length()
+	if k < 0.02:
+		return
+	var d := light_dir / k
+	var core := body_world(Vector2(-4, -52))
+	Art.glow(ci, core + d * 30.0 * s, 52.0 * s, Color(rim, 0.20 * k))
+	Art.glow(ci, core + d * 14.0 * s + Vector2(0, -26.0 * s), 30.0 * s, Color(rim.lightened(0.2), 0.16 * k))
 
 func tick(dt: float) -> void:
 	t += dt
+	_base.modulate = ambient
+	_light.queue_redraw()
 	if pose != _last_pose:
 		act_t = 0.0
 		_last_pose = pose

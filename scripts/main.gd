@@ -1843,6 +1843,9 @@ func _update_kite_view(dt: float) -> void:
 	if _look_key == "":
 		apply_look()
 	kite.rim = pal.rim
+	var amb: Color = pal.sky[2].lerp(pal.fog, 0.4).lerp(pal.rim, 0.25)
+	kite.ambient = Color.WHITE.lerp(amb.lightened(0.25), 0.10 if Art.day else 0.17)
+	kite.light_dir = world_view.sun_light(_kite_screen()) if state != "maint" else Vector2.ZERO
 	kite.tick(dt)
 
 func _run_pose() -> void:

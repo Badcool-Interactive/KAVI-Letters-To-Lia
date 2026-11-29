@@ -31,7 +31,7 @@ var _painters: Array = []
 func _ready() -> void:
 	var order = [
 		[_draw_sky, false, "sky"], [_draw_sky_light, true, "sky_light"],
-		[_draw_layer.bind(0), false, "layer0"], [_draw_lights.bind(0), true, "lights0"], [_draw_haze.bind(0), false, "haze0"],
+		[_draw_layer.bind(0), false, "layer0"], [_draw_lights.bind(0), true, "lights0"], [_draw_haze.bind(0), false, "haze0"], [_draw_hero, false, "hero"],
 		[_draw_layer.bind(1), false, "layer1"], [_draw_lights.bind(1), true, "lights1"], [_draw_shafts, true, "shafts"], [_draw_haze.bind(1), false, "haze1"],
 		[_draw_layer.bind(2), false, "layer2"], [_draw_lights.bind(2), true, "lights2"], [_draw_motes, true, "motes"],
 	]
@@ -243,7 +243,7 @@ func _draw_clouds(ci: Node2D) -> void:
 		var span := w * 1.9
 		var x: float = fposmod(Art.hash01(i, 801) * span - cam_x * (0.012 + 0.01 * Art.hash01(i, 803)) - t * (3.0 + 5.0 * Art.hash01(i, 804)), span) - w * 0.45
 		var y: float = h * (0.07 + Art.hash01(i, 802) * 0.24)
-		var sc: float = 0.7 + Art.hash01(i, 805) * 1.1
+		var sc: float = 1.0 + Art.hash01(i, 805) * 1.3
 		var puffs := 4 + int(Art.hash01(i, 806) * 4.0)
 		var base_w := 64.0 * sc * puffs
 		var near: float = clampf(1.0 - Vector2(x, y).distance_to(sp) / (w * 0.75), 0.0, 1.0)
@@ -261,7 +261,8 @@ func _draw_clouds(ci: Node2D) -> void:
 			var u := (float(k) + 0.5) / float(puffs)
 			var r: float = (24.0 + 26.0 * sin(u * PI) + 12.0 * Art.hash01(i * 7 + k, 807)) * sc
 			var c := Vector2(x - base_w * 0.5 + u * base_w, y - r * 0.32)
-			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.3, c.y - r * 0.95, r * 2.6, r * 1.9), false, bc)
+			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.6, c.y - r * 1.15, r * 3.2, r * 2.3), false, bc)
+			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.0, c.y - r * 0.8, r * 2.0, r * 1.5), false, bc)
 	# long low streaks near the horizon catch the last light
 	if not day:
 		for i in 3:
@@ -1619,3 +1620,181 @@ func _draw_air_set(ci: Node2D, air: Array, alpha: float) -> void:
 			ci.draw_polyline(PackedVector2Array([bp + Vector2(-8, -flap), bp, bp + Vector2(8, -flap)]), sil, 2.0, Art.AA)
 			var sun := sun_light(bp)
 			ci.draw_line(bp, bp + Vector2(8.0 * sun_side(bp), -flap), Color(pal.rim, 0.65 * sun.length() * alpha), 1.5, Art.AA)
+
+# ------------------------------------------------------------------ hero landmarks
+## 0.8.45 (review: "nothing feels huge"): one big landmark per country between
+## the far hills and the middle layer, so every stretch has a sense of scale:
+## a whitewashed cliff village (Greece), a jagged ridge with a lit monastery
+## and mist in the valleys (Bulgaria), a long stone bridge mirrored in the
+## river (Danube), a snowy peak wall with a castle on its crag (Romania).
+## Silhouettes in the layers' own colours, with lit windows and a sun rim.
+const HERO_PAR := 0.10
+const HERO_CELL := 2800.0
+
+func _draw_hero(ci: Node2D) -> void:
+	if Art.Q == 0 and stagger:
+		return
+	var off: float = cam_x * HERO_PAR
+	var base_y: float = lerpf(_layer_base(0), _layer_base(1), 0.35) + 8.0 - cam_y * HERO_PAR * 0.25
+	var c0 := int(floor((off - 1400.0) / HERO_CELL))
+	var c1 := int(floor((off + size.x + 1400.0) / HERO_CELL))
+	for c in range(c0, c1 + 1):
+		if Art.hash01(c, 951) > 0.8:
+			continue   # now and then, open sky
+		var lx: float = c * HERO_CELL + 300.0 + Art.hash01(c, 952) * (HERO_CELL - 1600.0)
+		var sx: float = lx - off
+		if sx < -1400.0 or sx > size.x + 1400.0:
+			continue
+		var w := _mix(HERO_PAR, sx)
+		var side := _side(w)
+		var fade := 1.0 if tr_from.is_empty() else absf(w - 0.5) * 2.0
+		if fade < 0.03:
+			continue
+		var sil: Color = side.layers[0].lerp(side.layers[1], 0.55).lerp(side.fog, 0.10)
+		sil.a = fade
+		var rimc: Color = Color(side.rim, 0.55 * fade)
+		var sc: float = 0.85 + Art.hash01(c, 953) * 0.35
+		match str(side.get("surface", "pavers")):
+			"pavers": _hero_village(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade)
+			"moss": _hero_ridge(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade, side)
+			"boards": _hero_bridge(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade)
+			"snow": _hero_peaks(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade)
+
+func _hero_profile(p: Vector2, half_w: float, hgt: float, seed: int, steep := 1.4) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var n := 40
+	for k in n + 1:
+		var u: float = float(k) / n * 2.0 - 1.0
+		var hh: float = hgt * pow(maxf(1.0 - absf(u), 0.0), 0.65) * (1.0 + 0.08 * sin(u * 9.0 + seed)) * (1.0 - smoothstep(0.82, 1.0, absf(u)) * 0.0)
+		if u > 0.55:
+			hh *= 1.0 - smoothstep(0.55, 0.95, u) * 0.85 * steep * 0.5   # a cliff on the sea side
+		pts.append(p + Vector2(u * half_w, -hh))
+	return pts
+
+func _fill_profile(ci: Node2D, pts: PackedVector2Array, bottom: float, col: Color, rim: Color) -> void:
+	var poly := pts.duplicate()
+	poly.append(Vector2(pts[pts.size() - 1].x, bottom))
+	poly.append(Vector2(pts[0].x, bottom))
+	var pc := PackedColorArray()
+	pc.resize(poly.size())
+	pc.fill(col)
+	var deep: Color = Color(col.darkened(0.25), col.a)
+	pc[poly.size() - 1] = deep
+	pc[poly.size() - 2] = deep
+	ci.draw_polygon(poly, pc)
+	ci.draw_polyline(pts, rim, 2.0, Art.AA)
+
+func _hero_village(ci: Node2D, p: Vector2, sc: float, sil: Color, rim: Color, seed: int, fade: float) -> void:
+	var hw := 420.0 * sc
+	var hh := 230.0 * sc
+	var pts := _hero_profile(p, hw, hh, seed)
+	_fill_profile(ci, pts, size.y + 10.0, sil, rim)
+	# whitewashed houses stepping down the hill, lit windows at dusk
+	var wall: Color = Color(sil.lightened(0.30).lerp(Color(1, 0.96, 0.9), 0.18), fade)
+	var shade: Color = Color(sil.lightened(0.12), fade)
+	var n: int = [10, 18, 26][Art.Q]
+	for k in n:
+		var u: float = (Art.hash01(seed * 31 + k, 961) + Art.hash01(seed * 31 + k, 962)) * 0.5 * 1.3 - 0.75
+		var gx: float = p.x + u * hw
+		var top_y: float = p.y - hh * pow(maxf(1.0 - absf(u), 0.0), 0.65)
+		var gy: float = top_y + 6.0 + Art.hash01(seed * 31 + k, 963) * hh * 0.42
+		var bw: float = (16.0 + Art.hash01(seed * 31 + k, 964) * 18.0) * sc
+		var bh: float = (14.0 + Art.hash01(seed * 31 + k, 965) * 14.0) * sc
+		ci.draw_rect(Rect2(gx - bw * 0.5, gy - bh, bw * 0.35, bh), shade)
+		ci.draw_rect(Rect2(gx - bw * 0.15, gy - bh, bw * 0.65, bh), wall)
+		if Art.hash01(seed * 31 + k, 966) < 0.6:
+			ci.draw_rect(Rect2(gx + bw * 0.05, gy - bh * 0.7, 3.0 * sc, 4.0 * sc), Color(WARM, 0.9 * fade))
+		if k == 3:
+			ci.draw_colored_polygon(Art.ellipse(Vector2(gx + bw * 0.15, gy - bh), Vector2(bw * 0.35, bw * 0.3), 14), Color(0.35, 0.55, 0.9, fade).lerp(sil, 0.35))
+
+func _hero_ridge(ci: Node2D, p: Vector2, sc: float, sil: Color, rim: Color, seed: int, fade: float, side: Dictionary) -> void:
+	var hw := 640.0 * sc
+	var pts := PackedVector2Array()
+	var n := 48
+	for k in n + 1:
+		var u: float = float(k) / n * 2.0 - 1.0
+		var env: float = pow(maxf(1.0 - absf(u), 0.0), 0.5)
+		var jag: float = absf(sin(u * 7.0 + seed)) * 0.55 + absf(sin(u * 17.0 + seed * 2.0)) * 0.25 + 0.2
+		pts.append(p + Vector2(u * hw, -env * jag * 300.0 * sc))
+	_fill_profile(ci, pts, size.y + 10.0, sil, rim)
+	# mist pooling in the valley at its foot
+	var mist: Color = side.fog
+	for m in 3:
+		var my: float = p.y - 40.0 - m * 26.0
+		ci.draw_texture_rect(Art.dot(), Rect2(p.x - hw * (0.9 - m * 0.2), my - 30.0, hw * (1.8 - m * 0.4), 70.0), false, Color(mist, 0.22 * fade))
+	# a monastery on the shoulder: walls, a domed church, warm windows
+	var mx: float = p.x - hw * 0.35
+	var my2: float = p.y - 120.0 * sc
+	var mw: Color = Color(sil.lightened(0.22), fade)
+	ci.draw_rect(Rect2(mx - 60 * sc, my2 - 34 * sc, 120 * sc, 34 * sc), mw)
+	ci.draw_rect(Rect2(mx - 16 * sc, my2 - 62 * sc, 32 * sc, 28 * sc), mw)
+	ci.draw_colored_polygon(Art.ellipse(Vector2(mx, my2 - 62 * sc), Vector2(18 * sc, 16 * sc), 14), mw.darkened(0.2))
+	for k in 6:
+		ci.draw_rect(Rect2(mx - 52 * sc + k * 19 * sc, my2 - 24 * sc, 5 * sc, 8 * sc), Color(WARM, 0.95 * fade))
+	# lanterns strung down the path
+	for k in 7:
+		var lp := Vector2(mx + 70 * sc + k * 34 * sc, my2 + k * 12 * sc + sin(k * 1.3) * 4.0)
+		Art.glow(ci, lp, 14.0 * sc, Color(WARM, 0.55 * fade))
+		ci.draw_circle(lp, 2.6 * sc, Color(WARM.lightened(0.3), fade))
+
+func _hero_bridge(ci: Node2D, p: Vector2, sc: float, sil: Color, rim: Color, seed: int, fade: float) -> void:
+	var span := 900.0 * sc
+	var deck_y: float = p.y - 70.0 * sc
+	var x0: float = p.x - span * 0.5
+	var arches := 6
+	var aw: float = span / arches
+	var stone: Color = Color(sil.lightened(0.08), fade)
+	# deck and parapet
+	ci.draw_rect(Rect2(x0 - 30, deck_y - 16 * sc, span + 60, 16 * sc), stone)
+	ci.draw_line(Vector2(x0 - 30, deck_y - 16 * sc), Vector2(x0 + span + 30, deck_y - 16 * sc), rim, 2.0, Art.AA)
+	# piers with arches between, and their reflections in the river
+	for k in arches + 1:
+		var px: float = x0 + k * aw
+		ci.draw_rect(Rect2(px - 9 * sc, deck_y, 18 * sc, p.y - deck_y + 8.0), stone)
+		ci.draw_rect(Rect2(px - 9 * sc, p.y + 8.0, 18 * sc, (p.y - deck_y) * 0.8), Color(stone, 0.28 * fade))
+	for k in arches:
+		var ax: float = x0 + k * aw + aw * 0.5
+		var arc := PackedVector2Array()
+		for j in 17:
+			var a: float = PI + PI * j / 16.0
+			arc.append(Vector2(ax + cos(a) * (aw * 0.5 - 9 * sc), deck_y + 4.0 - sin(a) * -1.0 * 0.0 + (sin(a) * (p.y - deck_y) * 0.55 + (p.y - deck_y) * 0.55)))
+		ci.draw_polyline(arc, Color(stone.lightened(0.08), fade), 6.0 * sc, Art.AA)
+	# a watchtower at one end, warm lamps along the deck
+	var tx: float = x0 + span + 20
+	ci.draw_rect(Rect2(tx - 22 * sc, deck_y - 110 * sc, 44 * sc, 110 * sc), stone)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(tx - 28 * sc, deck_y - 110 * sc), Vector2(tx, deck_y - 150 * sc), Vector2(tx + 28 * sc, deck_y - 110 * sc)]), Color(stone.darkened(0.15), fade))
+	ci.draw_rect(Rect2(tx - 5 * sc, deck_y - 80 * sc, 10 * sc, 14 * sc), Color(WARM, 0.9 * fade))
+	for k in 9:
+		var lx: float = x0 + k * span / 8.0
+		Art.glow(ci, Vector2(lx, deck_y - 22 * sc), 12.0 * sc, Color(WARM, 0.6 * fade))
+		Art.glow(ci, Vector2(lx, p.y + (p.y - deck_y) * 0.55), 10.0 * sc, Color(WARM, 0.22 * fade))
+
+func _hero_peaks(ci: Node2D, p: Vector2, sc: float, sil: Color, rim: Color, seed: int, fade: float) -> void:
+	var hw := 760.0 * sc
+	var pts := PackedVector2Array()
+	var peaks := [[-0.62, 0.62], [-0.25, 1.0], [0.12, 0.78], [0.48, 0.92], [0.8, 0.5]]
+	var n := 56
+	for k in n + 1:
+		var u: float = float(k) / n * 2.0 - 1.0
+		var hh := 0.0
+		for pk in peaks:
+			hh = maxf(hh, float(pk[1]) * maxf(1.0 - absf(u - float(pk[0])) * 2.6, 0.0))
+		hh *= 1.0 - smoothstep(0.85, 1.0, absf(u))
+		hh += 0.03 * sin(u * 31.0 + seed)
+		pts.append(p + Vector2(u * hw, -hh * 360.0 * sc))
+	_fill_profile(ci, pts, size.y + 10.0, sil, rim)
+	# snow on the upper slopes
+	var snow := Color(0.86, 0.90, 1.0, 0.85 * fade).lerp(sil, 0.25)
+	for pk in peaks:
+		var top := p + Vector2(float(pk[0]) * hw, -float(pk[1]) * 360.0 * sc)
+		var dd: float = 60.0 * sc * float(pk[1])
+		ci.draw_colored_polygon(PackedVector2Array([top, top + Vector2(dd * 1.0, dd * 1.25), top + Vector2(dd * 0.35, dd * 1.0), top + Vector2(-dd * 0.2, dd * 1.2), top + Vector2(-dd * 0.9, dd * 1.2)]), snow)
+	# a castle on the crag of the second peak
+	var cp := p + Vector2(-0.25 * hw, -360.0 * sc) + Vector2(70 * sc, 130 * sc)
+	var cs: Color = Color(sil.darkened(0.25), fade)
+	ci.draw_rect(Rect2(cp.x - 40 * sc, cp.y - 40 * sc, 80 * sc, 40 * sc), cs)
+	for tx in [-36.0, 0.0, 34.0]:
+		var th: float = (70.0 if tx == 0.0 else 54.0) * sc
+		ci.draw_rect(Rect2(cp.x + tx * sc - 9 * sc, cp.y - th, 18 * sc, th), cs)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(cp.x + tx * sc - 12 * sc, cp.y - th), Vector2(cp.x + tx * sc, cp.y - th - 26 * sc), Vector2(cp.x + tx * sc + 12 * sc, cp.y - th)]), cs)
+		ci.draw_rect(Rect2(cp.x + tx * sc - 2.5 * sc, cp.y - th * 0.7, 5 * sc, 8 * sc), Color(WARM, 0.95 * fade))
