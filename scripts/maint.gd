@@ -460,8 +460,8 @@ func _signal(ci: Node2D, top: Vector2, st: Dictionary, big: bool) -> void:
 
 func _cabinet(ci: Node2D, x: float, w: float, h: float, st: Dictionary) -> void:
 	var r := Rect2(x - w * 0.5, -h, w, h)
-	ci.draw_colored_polygon(Art.rrect(r.grow(4.0), 10.0), INK)
-	ci.draw_colored_polygon(Art.rrect(r, 8.0), CAB.lerp(main.pal.rim, 0.15))
+	ci.draw_colored_polygon(Art.rrect(r.grow(4.0), 18.0), INK)
+	ci.draw_colored_polygon(Art.rrect(r, 16.0), PEARL.lerp(main.pal.rim, 0.15))
 	ci.draw_rect(Rect2(r.position.x, r.end.y - 14.0, w, 14.0), CAB.darkened(0.25))
 	# the open door reveals a glowing inner panel
 	var dk: float = st.door
@@ -486,84 +486,147 @@ func _cabinet(ci: Node2D, x: float, w: float, h: float, st: Dictionary) -> void:
 		var bolt := PackedVector2Array([bc + Vector2(3, -16), bc + Vector2(-8, 3), bc + Vector2(0, 3), bc + Vector2(-3, 16), bc + Vector2(8, -3), bc + Vector2(0, -3)])
 		ci.draw_colored_polygon(bolt, AMBER if st.state != "online" else TEAL.darkened(0.2))
 
+## 0.8.45 (owner: "robots with feelings, why do towers look like old towers?"):
+## relays and towers are sleek pearl pylons with light seams, floating halo
+## rings and a hovering core. Offline they flicker amber and the rings droop;
+## the restore fills the seams bottom to top and lifts the rings.
+const PEARL := Color(0.86, 0.89, 0.94)
+
+func _restore_k(st: Dictionary, dur: float) -> float:
+	if st.state == "online" and st.restore_t < 0.0:
+		return 1.0
+	if st.restore_t < 0.0:
+		return 0.0
+	return clampf(st.restore_t / dur, 0.0, 1.0)
+
+## A tapered pylon (bottom half-width w0, top w1, height h), outlined, with a
+## shaded right side and a light conduit up the middle filled to `fill`.
+func _pylon(ci: Node2D, x: float, h: float, w0: float, w1: float, fill: float, lit_col: Color) -> void:
+	var body := PackedVector2Array()
+	var n := 10
+	for i in n + 1:
+		var u := float(i) / n
+		var w := lerpf(w0, w1, pow(u, 0.75))
+		body.append(Vector2(x - w, -h * u))
+	for i in range(n, -1, -1):
+		var u := float(i) / n
+		var w := lerpf(w0, w1, pow(u, 0.75))
+		body.append(Vector2(x + w, -h * u))
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var u := float(i) / n
+		out.append(Vector2(x - lerpf(w0, w1, pow(u, 0.75)) - 5.0, lerpf(4.0, -h - 5.0, u)))
+	for i in range(n, -1, -1):
+		var u := float(i) / n
+		out.append(Vector2(x + lerpf(w0, w1, pow(u, 0.75)) + 5.0, lerpf(4.0, -h - 5.0, u)))
+	ci.draw_colored_polygon(out, INK)
+	var pearl: Color = PEARL.lerp(main.pal.rim, 0.14)
+	ci.draw_colored_polygon(body, pearl)
+	# shaded right half for volume
+	var shade := PackedVector2Array()
+	for i in n + 1:
+		var u := float(i) / n
+		shade.append(Vector2(x + lerpf(w0, w1, pow(u, 0.75)) * 0.15, -h * u))
+	for i in range(n, -1, -1):
+		var u := float(i) / n
+		shade.append(Vector2(x + lerpf(w0, w1, pow(u, 0.75)), -h * u))
+	ci.draw_colored_polygon(shade, pearl.darkened(0.22))
+	# the conduit: a dark slot that fills with light from the bottom
+	var cw := maxf(w1 * 0.35, 3.0)
+	ci.draw_rect(Rect2(x - cw, -h + 10.0, cw * 2.0, h - 22.0), Color(0.05, 0.07, 0.12))
+	if fill > 0.0:
+		var fh := (h - 22.0) * fill
+		Art.glow(ci, Vector2(x, -12.0 - fh * 0.5), cw * 10.0, Color(lit_col, 0.22))
+		ci.draw_rect(Rect2(x - cw + 1.0, -12.0 - fh, cw * 2.0 - 2.0, fh), lit_col)
+
+## Floating halo ring around a pylon: back half before, front half after the body.
+func _halo(ci: Node2D, c: Vector2, rx: float, ry: float, col: Color, width: float, front: bool) -> void:
+	var pts := PackedVector2Array()
+	var a0 := 0.0 if front else PI
+	for i in 25:
+		var a := a0 + PI * float(i) / 24.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	ci.draw_polyline(pts, INK, width + 4.0, Art.AA)
+	ci.draw_polyline(pts, col, width, Art.AA)
+
 func _draw_relay(ci: Node2D, st: Dictionary) -> void:
-	var x: float = st.x
+	var x: float = st.x + 28.0
 	var hgt: float = 300.0 + float(st.variant) * 26.0
-	# base pad
-	ci.draw_colored_polygon(Art.rrect(Rect2(x - 70, -16, 140, 20), 6.0), INK)
-	ci.draw_rect(Rect2(x - 66, -13, 132, 12), STEEL_D.lerp(main.pal.rim, 0.1))
-	# pole behind the cabinet
-	ci.draw_rect(Rect2(x + 20, -hgt, 16, hgt), INK)
-	ci.draw_rect(Rect2(x + 23, -hgt + 3, 10, hgt - 6), STEEL)
-	for k in 3:
-		var yy: float = -hgt + 60.0 + k * 70.0
-		ci.draw_line(Vector2(x + 12, yy), Vector2(x + 44, yy), INK, 5.0)
-	var top := Vector2(x + 28, -hgt)
-	match int(st.variant):
-		0:   # a dish
-			ci.draw_colored_polygon(Art.ellipse(top + Vector2(-26, 22), Vector2(34, 20), 20, -0.5), INK)
-			ci.draw_colored_polygon(Art.ellipse(top + Vector2(-26, 22), Vector2(30, 16), 20, -0.5), CAB)
-			ci.draw_line(top + Vector2(-26, 22), top + Vector2(-44, 6), INK, 4.0, Art.AA)
-		1:   # a little yagi antenna
-			ci.draw_line(top + Vector2(-70, 18), top + Vector2(30, 18), INK, 6.0)
-			for k in 5:
-				var ex := top.x - 62.0 + k * 22.0
-				ci.draw_line(Vector2(ex, top.y + 2), Vector2(ex, top.y + 34), INK, 5.0)
-				ci.draw_line(Vector2(ex, top.y + 4), Vector2(ex, top.y + 32), STEEL, 2.0)
-		2:   # a solar panel and a whip antenna
-			var sp := PackedVector2Array([top + Vector2(-80, 40), top + Vector2(-20, 24), top + Vector2(-20, 64), top + Vector2(-80, 80)])
-			ci.draw_colored_polygon(sp, INK)
-			var sp2 := PackedVector2Array([top + Vector2(-76, 43), top + Vector2(-24, 29), top + Vector2(-24, 61), top + Vector2(-76, 76)])
-			ci.draw_colored_polygon(sp2, Color(0.20, 0.34, 0.62).lerp(main.pal.rim, 0.1))
-			ci.draw_line(top, top + Vector2(0, -70), INK, 4.0)
-	_beacon(ci, top + Vector2(0, -8), st, false)
+	var k := _restore_k(st, 1.6)
+	var online: bool = st.state == "online"
+	var lit := TEAL if (online or k > 0.0) else AMBER
+	# base plinth
+	ci.draw_colored_polygon(Art.rrect(Rect2(x - 60, -18, 120, 22), 10.0), INK)
+	ci.draw_colored_polygon(Art.rrect(Rect2(x - 56, -15, 112, 14), 8.0), PEARL.lerp(main.pal.rim, 0.1).darkened(0.25))
+	var bob := sin(t * 1.6 + st.id) * (6.0 if online else 2.0)
+	var ring_c := Vector2(x, -hgt * 0.82 + bob)
+	var ring_col := Color(lit, 0.9 if online else 0.55 + 0.3 * float(fmod(t + st.id, 1.2) < 0.6))
+	_halo(ci, ring_c + Vector2(0, 0 if online else 10), 46.0, 10.0, ring_col, 4.0, false)
+	_pylon(ci, x, hgt, 15.0, 6.0, k if not online else 1.0, TEAL)
+	_halo(ci, ring_c + Vector2(0, 0 if online else 10), 46.0, 10.0, ring_col, 4.0, true)
+	if int(st.variant) == 2:
+		# a floating solar wing
+		var wc := Vector2(x - 56.0, -hgt * 0.5 + bob * 0.5)
+		var wing := PackedVector2Array([wc + Vector2(-30, -14), wc + Vector2(26, -22), wc + Vector2(26, 6), wc + Vector2(-30, 12)])
+		ci.draw_colored_polygon(Art.rrect(Rect2(wc + Vector2(-34, -26), Vector2(64, 42)), 8.0), INK)
+		ci.draw_colored_polygon(wing, Color(0.20, 0.34, 0.62).lerp(main.pal.rim, 0.1))
+	var top := Vector2(x, -hgt - 34.0 + bob)
+	_beacon(ci, top, st, false)
 	_signal(ci, top, st, false)
-	_cabinet(ci, x - 20.0, 92.0, 150.0, st)
+	_cabinet(ci, st.x - 20.0, 92.0, 150.0, st)
 
 func _draw_tower(ci: Node2D, st: Dictionary) -> void:
 	var x: float = st.x + 150.0
 	var h := 720.0
-	var legs := [[Vector2(x - 110, 0), Vector2(x - 20, -h)], [Vector2(x + 110, 0), Vector2(x + 20, -h)]]
-	var steel: Color = STEEL.lerp(main.pal.rim, 0.12)
-	# lattice: two legs and zig-zag braces
-	for lg in legs:
-		ci.draw_line(lg[0], lg[1], INK, 14.0, Art.AA)
-		ci.draw_line(lg[0], lg[1], steel, 7.0, Art.AA)
-	var steps := 9
-	for i in steps:
-		var a := float(i) / steps
-		var b := float(i + 1) / steps
-		var pa: Vector2 = (legs[0][0] as Vector2).lerp(legs[0][1], a)
-		var pb: Vector2 = (legs[1][0] as Vector2).lerp(legs[1][1], b)
-		var pc: Vector2 = (legs[1][0] as Vector2).lerp(legs[1][1], a)
-		ci.draw_line(pa, pb, INK, 6.0, Art.AA)
-		ci.draw_line(pa, pb, steel.darkened(0.15), 3.0, Art.AA)
-		ci.draw_line(pa, pc, INK, 5.0, Art.AA)
-	# three platforms with lamps that light bottom to top on restore
-	var tiers := [0.3, 0.6, 0.88]
-	for k in 3:
-		var f: float = tiers[k]
-		var pl: Vector2 = (legs[0][0] as Vector2).lerp(legs[0][1], f) + Vector2(-26, 0)
-		var pr: Vector2 = (legs[1][0] as Vector2).lerp(legs[1][1], f) + Vector2(26, 0)
-		ci.draw_rect(Rect2(pl.x, pl.y - 6, pr.x - pl.x, 12), INK)
-		ci.draw_rect(Rect2(pl.x + 3, pl.y - 3, pr.x - pl.x - 6, 6), steel)
-		var lit: bool = st.restore_t >= 0.25 + k * 0.45 or int(st.lights) > k
-		for e in [pl, pr]:
-			ci.draw_circle(e + Vector2(0, -12), 8.0, INK)
-			if lit:
-				Art.glow(ci, e + Vector2(0, -12), 46.0, Color(TEAL, 0.4))
-				ci.draw_circle(e + Vector2(0, -12), 6.0, TEAL)
-			else:
-				ci.draw_circle(e + Vector2(0, -12), 6.0, Color(AMBER, 0.35 + 0.35 * float(fmod(t * 1.4 + k, 1.0) < 0.5)))
-	# mast and big beacon on top
-	var top := Vector2(x, -h)
-	ci.draw_line(top, top + Vector2(0, -120), INK, 10.0)
-	ci.draw_line(top, top + Vector2(0, -120), steel, 5.0)
-	for k2 in 2:
-		var dy := -40.0 - k2 * 40.0
-		ci.draw_line(top + Vector2(-50 + k2 * 14, dy), top + Vector2(50 - k2 * 14, dy), INK, 6.0)
-	_beacon(ci, top + Vector2(0, -130), st, true)
-	_signal(ci, top + Vector2(0, -130), st, true)
+	var k := _restore_k(st, 3.2)
+	var online: bool = st.state == "online"
+	# wide plinth with two buttress fins
+	ci.draw_colored_polygon(Art.rrect(Rect2(x - 150, -30, 300, 34), 14.0), INK)
+	ci.draw_colored_polygon(Art.rrect(Rect2(x - 145, -26, 290, 24), 11.0), PEARL.lerp(main.pal.rim, 0.12).darkened(0.28))
+	for sgn in [-1.0, 1.0]:
+		var fin := PackedVector2Array([Vector2(x + sgn * 40, -20), Vector2(x + sgn * 120, -20), Vector2(x + sgn * 46, -h * 0.42)])
+		var fin_o := PackedVector2Array([Vector2(x + sgn * 34, -16), Vector2(x + sgn * 128, -16), Vector2(x + sgn * 44, -h * 0.42 - 8.0)])
+		ci.draw_colored_polygon(fin_o, INK)
+		ci.draw_colored_polygon(fin, PEARL.lerp(main.pal.rim, 0.14).darkened(0.12 if sgn < 0 else 0.3))
+		# light strip along each fin, lit with the restore
+		var on: bool = k > 0.2 or online
+		ci.draw_line(Vector2(x + sgn * 70, -24), Vector2(x + sgn * 45, -h * 0.4), INK, 6.0, Art.AA)
+		ci.draw_line(Vector2(x + sgn * 70, -24), Vector2(x + sgn * 45, -h * 0.4), TEAL if on else Color(AMBER, 0.45), 3.0, Art.AA)
+	# halo rings: they hang low and tilted while offline, lift and level when restored
+	var rings := [[0.62, 120.0, 20.0], [0.80, 92.0, 15.0], [0.94, 64.0, 11.0]]
+	var ring_pos := []
+	for i in rings.size():
+		var lift := clampf(k * 3.0 - i, 0.0, 1.0) if not online else 1.0
+		var droop := (1.0 - lift) * (60.0 + i * 25.0)
+		var bob := sin(t * 1.2 + i * 1.7) * (8.0 * lift + 2.0)
+		ring_pos.append(Vector2(x, -h * float(rings[i][0]) + droop + bob))
+	var ring_col := func(i: int) -> Color:
+		var lift := clampf(k * 3.0 - i, 0.0, 1.0) if not online else 1.0
+		return Color(TEAL, 0.95) if lift > 0.5 else Color(AMBER, 0.45 + 0.3 * float(fmod(t * 1.3 + i * 0.4, 1.4) < 0.7))
+	for i in rings.size():
+		_halo(ci, ring_pos[i], rings[i][1], rings[i][2], ring_col.call(i), 6.0, false)
+	_pylon(ci, x, h, 42.0, 12.0, k if not online else 1.0, TEAL)
+	# light seams across the spire, lit bottom to top
+	for j in 5:
+		var f := 0.14 + j * 0.16
+		var w := lerpf(42.0, 12.0, pow(f, 0.75))
+		var lit_j: bool = online or k >= (j + 1) / 6.0 or int(st.lights) > j
+		var y := -h * f
+		ci.draw_line(Vector2(x - w + 4.0, y + 6.0), Vector2(x, y - 4.0), INK, 6.0, Art.AA)
+		ci.draw_line(Vector2(x, y - 4.0), Vector2(x + w - 4.0, y + 6.0), INK, 6.0, Art.AA)
+		var sc := TEAL if lit_j else Color(AMBER, 0.3 + 0.3 * float(fmod(t * 1.4 + j * 0.3, 1.2) < 0.6))
+		if lit_j and Art.Q > 0:
+			Art.glow(ci, Vector2(x, y), w * 2.4, Color(TEAL, 0.25))
+		ci.draw_line(Vector2(x - w + 4.0, y + 6.0), Vector2(x, y - 4.0), sc, 3.0, Art.AA)
+		ci.draw_line(Vector2(x, y - 4.0), Vector2(x + w - 4.0, y + 6.0), sc, 3.0, Art.AA)
+	for i in rings.size():
+		_halo(ci, ring_pos[i], rings[i][1], rings[i][2], ring_col.call(i), 6.0, true)
+	# the hovering core above the tip
+	var top := Vector2(x, -h - 70.0 + sin(t * 1.5) * (10.0 if online else 3.0))
+	if online or k > 0.6:
+		Art.glow(ci, top, 160.0, Color(TEAL, 0.25))
+	_beacon(ci, top, st, true)
+	_signal(ci, top, st, true)
 	# the maintenance cabin at the foot
 	_cabinet(ci, st.x - 20.0, 130.0, 190.0, st)
 	# a little name plate

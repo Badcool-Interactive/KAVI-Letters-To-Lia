@@ -2686,6 +2686,13 @@ func _setup_capture() -> void:
 			cap_steps.append_array([{"do": "kpose", "pose": ps[0], "speed": ps[1], "expr": ps[2]}, {"do": "wait", "s": 0.55 if ps[0] == "run" else 1.0}, {"shot": ps[3]}])
 		cap_steps.append({"do": "quit"})
 		return
+	if "--towers" in OS.get_cmdline_user_args():
+		# 0.8.45: the futuristic relay and tower, offline, restoring and online
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "maint_lab", "kind": "tower", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw1-offline"},
+			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
+			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
+		return
 	if "--reststop" in OS.get_cmdline_user_args():
 		# 0.8.45: one rest stop per stretch (greeting, repair, writing), then straight on
 		save.data.tutorial_done = true

@@ -1655,7 +1655,7 @@ func _draw_hero(ci: Node2D) -> void:
 		var rimc: Color = Color(side.rim, 0.32 * fade)
 		var sc: float = 0.85 + Art.hash01(c, 953) * 0.35
 		match str(side.get("surface", "pavers")):
-			"pavers": _hero_village(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade)
+			"pavers": pass   # owner (0.8.45 playtest): the hill village looked ugly; Greece keeps its own skyline
 			"moss": _hero_ridge(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade, side)
 			"boards": _hero_bridge(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade)
 			"snow": _hero_peaks(ci, Vector2(sx, base_y), sc, sil, rimc, c, fade)

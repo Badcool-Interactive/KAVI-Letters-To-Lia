@@ -39,6 +39,8 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - a stretch with a relay or tower now ends at it: a local greets Kavi, he repairs it, then sits with the view and writes in his notebook; Continue runs straight into the next stretch;
   - no separate rest after it, and no "harder or easier" route prompt any more: the game already adapts, so a flawless stretch takes the wild route (faster, x1.5) and any other the scenic one;
   - stretches without a station keep their short rest (eat, read, map).
+- **Futuristic relays and towers** (owner: "robots with feelings, the towers should look futuristic"): sleek pearl pylons with light seams, floating halo rings and a hovering core. Offline the rings hang low and blink amber; the repair lights the seams bottom to top and lifts the rings. Sleeker cabinet.
+- **Greece:** the hill village landmark is gone (owner: it looked ugly); Greece keeps its own skyline.
 - **Tests:** `run_tests.gd -- --only=test_a,test_b` runs just the named tests between small changes; `--results` captures the results screen.
 - **Store-safety:**
   - the finale line is now "Every letter was a step to you." (Kavi: "I promised I'd come.");
