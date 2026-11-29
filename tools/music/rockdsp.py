@@ -615,3 +615,63 @@ def lufs(x, sr=SR):
     rel = -0.691 + 10 * np.log10(g.mean()) - 10
     g2 = p[(l > -70) & (l > rel)]
     return float(-0.691 + 10 * np.log10(g2.mean() + 1e-12))
+
+
+# ------------------------------------------------------------------ 0.8.45 polish: choir, riser, boom
+def choir(notes, n, voices=6, formants=((450, 1.0), (800, 0.7), (2830, 0.25)), seed=0, sr=SR):
+    """A sing-along "oh" gang: detuned voices with a vowel (formant) spectrum.
+    notes: (t0, t1, midi). Returns stereo (2, n)."""
+    if not notes:
+        return np.zeros((2, n))
+    rng = np.random.default_rng(seed)
+    t = np.arange(n) / sr
+    env = np.zeros(n)
+    for a, b, m in notes:
+        i0, i1 = int(a * sr), min(n, int((b + 0.25) * sr))
+        tt = t[i0:i1] - a
+        e = np.minimum(tt / 0.07, 1.0) * np.where(tt > b - a, np.exp(-(tt - (b - a)) / 0.09), 1.0)
+        env[i0:i1] = np.maximum(env[i0:i1], e)
+    f0 = float(np.median([mtof(m) for _, _, m in notes]))
+    amps = []
+    for k in range(1, 40):
+        fk = k * f0
+        a = sum(g * np.exp(-0.5 * ((fk - fc) / (fc * 0.12)) ** 2) for fc, g in formants)
+        amps.append((0.25 + a) / k ** 0.6)
+    out = np.zeros((2, n))
+    for v in range(voices):
+        det = rng.uniform(-14, 14) / 100.0
+        shift = int(rng.uniform(0, 0.018) * sr)
+        nts = [(a, b, m + det) for a, b, m in notes]
+        f = pitch_track(nts, n, glide=0.05, vib_depth=0.12, vib_rate=rng.uniform(4.6, 5.6), vib_delay=0.15)
+        y = additive(f, amps, max_f=9000)
+        y = np.concatenate([np.zeros(shift), y[:n - shift]]) * np.concatenate([np.zeros(shift), env[:n - shift]])
+        out += pan(y, -0.7 + 1.4 * v / max(voices - 1, 1))
+    out = eq(out, [("hp", 160, 0.7), ("pk", 3000, 1.0, 2.0), ("lp", 8000, 0.7)])
+    return out / voices
+
+
+def riser(dur, sr=SR, seed=0):
+    """Noise sweeping up (300 Hz -> 9 kHz) with a crescendo: the build into a chorus."""
+    rng = np.random.default_rng(seed)
+    n = int(dur * sr)
+    x = rng.standard_normal(n)
+    u = np.linspace(0, 1, n)
+    fc = 300.0 * (30.0 ** u)
+    a = 1.0 - np.exp(-TAU * fc / sr)
+    y = np.zeros(n)
+    s = 0.0
+    for i in range(n):
+        s += a[i] * (x[i] - s)
+        y[i] = s
+    y = y - np.concatenate([[0.0], y[:-1]]) * 0.6
+    return y * u ** 2.2 * 0.6
+
+
+def boom(sr=SR, dur=1.4):
+    """A deep impact on the chorus downbeat: a falling sine plus a soft thump."""
+    n = int(dur * sr)
+    t = np.arange(n) / sr
+    f = 35.0 + 45.0 * np.exp(-t / 0.12)
+    y = np.sin(TAU * np.cumsum(f) / sr) * np.exp(-t / 0.55)
+    y += np.random.default_rng(7).standard_normal(n) * np.exp(-t / 0.02) * 0.25
+    return y * 0.9

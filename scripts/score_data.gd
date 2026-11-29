@@ -9,7 +9,7 @@ const COUNTRIES := [{
 	"bpm": 140.0,
 	"bpb": 4,
 	"bar_s": 1.714286,
-	"scenic_boost_db": 4.96,
+	"scenic_boost_db": 4.95,
 	"sections": {
 		"I": {
 			"bars": 4,
@@ -81,7 +81,7 @@ const COUNTRIES := [{
 	"bpm": 252.0,
 	"bpb": 6,
 	"bar_s": 1.428571,
-	"scenic_boost_db": 5.01,
+	"scenic_boost_db": 5.03,
 	"sections": {
 		"I": {
 			"bars": 4,
@@ -117,7 +117,7 @@ const COUNTRIES := [{
 	"bpm": 144.0,
 	"bpb": 4,
 	"bar_s": 1.666667,
-	"scenic_boost_db": 4.67,
+	"scenic_boost_db": 4.66,
 	"sections": {
 		"I": {
 			"bars": 6,

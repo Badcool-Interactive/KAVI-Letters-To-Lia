@@ -416,6 +416,24 @@ def reverb(x, ir, wet, hp=200, lp=None):
     return D.fit(w, x.shape[-1]) * wet
 
 
+HOOKS = {}   # filled after the hook constants: song idx -> hook melody
+
+
+def polish(sec):
+    """0.8.45: the build into each chorus and the sing-along gang on it."""
+    song = sec.song
+    if sec.name == "A":
+        # a riser and a snare build across the last bar: the chorus is coming
+        r = D.riser(song.bar, seed=song.idx)
+        sec.put("fxr", r, sec.T(sec.bars - 1), 0.55, 0.0)
+    if sec.name == "B":
+        sec.put("kick", D.boom(), 0.0, 0.9, 0.0)
+        hook = HOOKS[song.idx]
+        low = [(p - 12 if p else p, d) for p, d in hook]
+        sec.put("choir", D.choir(sec.timed(low, legato=0.97), sec.n, seed=90 + song.idx), 0.0, 1.0)
+        sec.put("choir", D.choir(sec.timed(hook, legato=0.97), sec.n, voices=4, seed=95 + song.idx), 0.0, 0.45)
+
+
 def fade_tail(x, sec, keep=None):
     """Gentle fade over the last 0.6 s of the rendered tail."""
     n = x.shape[-1]
@@ -465,6 +483,9 @@ def mix(song, sec):
         bass = D.eq(bass, [("hp", 42, 0.7), ("pk", 100, 1.0, 1.5), ("pk", 700, 1.0, 1.5), ("lp", 4200, 0.7)])
         bass = D.compress(bass, thr_db=-16, ratio=3.5, att_hz=30)
         bass = np.tanh(bass * 1.4) / 1.4
+    fxr = sec.get("fxr")
+    if np.abs(fxr).max() > 1e-6:
+        kit = kit + D.eq(fxr, [("hp", 250, 0.7)]) + reverb(fxr, fx["hall"], 0.4, hp=300)
     L[1] = kit + bass
     # ---- L2: rhythm guitars (double-tracked, hard L/R) + clean parts
     for side, p in (("L", -0.82), ("R", 0.82)):
@@ -480,6 +501,10 @@ def mix(song, sec):
         L[2] += cl
     if np.abs(L[2]).max() > 1e-6:
         L[2] = L[2] + reverb(L[2], fx["l2_ir"], fx.get("l2_wet", 0.25), hp=250, lp=6000)
+    ch = sec.get("choir")
+    if np.abs(ch).max() > 1e-6:
+        # the sing-along gang rides with the guitars (speed / heat), so it is heard often
+        L[2] = L[2] + ch * 0.9 + reverb(ch, fx["hall"], 0.45, hp=250)
     # ---- L3: lead
     lead = sec.get("lead") + sec.get("lead2")
     if np.abs(lead).max() > 1e-6:
@@ -494,6 +519,14 @@ def mix(song, sec):
     sk = sec.get("s_kick") + sec.get("s_toms") + sec.get("s_perc") + sec.get("s_snare") + sec.get("s_cym") + sec.get("s_hats")
     if np.abs(sk).max() > 1e-6:
         L[0] = L[0] + sk + reverb(sk, fx["room"], 0.3, hp=150)
+    # the pump: pads and guitars breathe with the kick (polish, 0.8.45)
+    kk = sec.get("kick")
+    if np.abs(kk).max() > 1e-6:
+        env = D.smooth(np.abs(kk[0] + kk[1]), 18)
+        env = env / (np.percentile(env, 99.5) + 1e-9)
+        duck = 1.0 - 0.28 * np.clip(env, 0.0, 1.0)
+        L[0] = L[0] * (1.0 - (1.0 - duck) * 0.8)
+        L[2] = L[2] * duck
     for k in range(LAYERS):
         L[k] = fade_tail(L[k], sec)
     return L
@@ -516,8 +549,12 @@ GR_CH = {
 }
 GR_VERSE = mel("A4:1 C#5:1 E5:2 | D5:1.5 C#5:.5 B4:2 | A4:1 B4:1 D5:1 F#5:1 | E5:4 |"
                "A4:1 C#5:1 E5:1 G5:1 | F#5:1 E5:.5 D5:.5 B4:2 | A4:1 F#4:1 A4:1 D5:1 | E5:2 B4:1 G#4:1")
-GR_HOOK = mel("F#5:1 E5:.5 F#5:.5 A5:1 F#5:1 | E5:3 C#5:1 | D5:1 E5:1 G5:1 F#5:1 | E5:4 |"
-              "F#5:1 E5:.5 F#5:.5 A5:1 B5:1 | C#6:2 B5:1 A5:1 | B5:2 G#5:1 E5:1 | E5:3 r:1")
+# 0.8.45 (owner: "make it ADDICTIVE"): an earworm hook -- a short syncopated motif,
+# answered, lifted a step (sequence), then lifted again into the turnaround
+GR_HOOK = mel("F#5:.5 F#5:.5 A5:.75 F#5:.75 E5:.5 D5:1 | E5:.5 E5:.5 C#5:.5 A4:.5 r:1 E5:.5 F#5:.5 |"
+              "G5:.5 G5:.5 B5:.75 G5:.75 F#5:.5 E5:1 | E5:.5 C#5:.5 E5:1 r:1 E5:.5 F#5:.5 |"
+              "F#5:.5 F#5:.5 A5:.75 F#5:.75 E5:.5 D5:1 | E5:.5 E5:.5 C#5:.5 A4:.5 r:1 E5:.5 G#5:.5 |"
+              "B5:.5 B5:.5 B5:.75 G#5:.75 E5:.5 B5:1 | B5:1.5 A5:.5 G#5:1 E5:1")
 GR_ANSWER = mel("r:4 | r:2 E5:.5 D5:.5 B4:1 | r:4 | r:2 A4:.5 B4:.5 C#5:1 |"
                 "r:4 | r:2 G5:.5 F#5:.5 E5:1 | r:4 | r:2 G#4:1 B4:1")
 GR_SOLO = mel("C#5:1 E5:1 F#5:2 | A5:1.5 F#5:.5 E5:1 D5:1 | B4:1 D5:1 G5:2 | G#5:2 E5:1 B4:1 |"
@@ -597,8 +634,11 @@ BG_CH = {
 }
 BG_KAVAL_A = mel("D5:2 E5:2 F5:3 | G#5:1 F5:1 E5:2 D5:3 | E5:2 G5:2 E5:3 | D5:7 |"
                  "A5:2 G#5:2 F5:3 | D5:2 F5:2 D5:3 | E5:2 C5:2 E5:3 | D5:4 r:3")
-BG_HOOK = mel("A4:2 D5:2 F#5:3 | G5:2 F#5:2 E5:3 | D5:2 B4:2 D5:3 | A4:7 |"
-              "A4:2 D5:2 F#5:3 | A5:2 G5:2 E5:3 | G5:2 F#5:2 D5:3 | E5:4 C#5:3")
+# 0.8.45 earworm in 7/8 (2+2+3): short-short-long, then the same shape a step up
+BG_HOOK = mel("D5:1 F#5:1 A5:1 F#5:1 E5:1 D5:2 | E5:1 G5:1 E5:1 C5:1 D5:3 |"
+              "D5:1 G5:1 B5:1 G5:1 F#5:1 E5:2 | F#5:2 E5:2 D5:3 |"
+              "D5:1 F#5:1 A5:1 F#5:1 E5:1 D5:2 | E5:1 G5:1 E5:1 C5:1 D5:3 |"
+              "B5:1 B5:1 A5:1 G5:1 F#5:1 G5:2 | A5:2 E5:2 C#5:3")
 BG_ANSWER = mel("r:7 | r:7 | r:7 | r:3 D5:1 E5:1 F5:2 | r:7 | r:7 | r:7 | r:3 A5:1 G#5:1 F5:2")
 BG_SOLO = mel("G4:2 Bb4:2 D5:3 | F5:4 E5:1 D5:2 | G5:5 F5:2 | E5:2 C#5:2 A4:3 |"
               "D5:2 G5:2 Bb5:3 | A5:4 F5:3 | F5:2 D5:2 Bb4:3 | C#5:3 E5:2 A5:2")
@@ -725,8 +765,11 @@ DN_CH = {
 }
 DN_TOP = mel("G#5:3 F#5:1 E5:2 | D#5:3 B4:3 | E5:2 G#5:2 C#6:2 | C#6:6 |"
              "G#5:3 F#5:1 E5:2 | F#5:3 D#5:3 | E5:2 C#5:2 A4:2 | B4:6")
-DN_HOOK = mel("C#5:3 B4:1 C#5:2 | E5:4 B4:2 | D#5:3 E5:1 F#5:2 | G#5:6 |"
-              "A5:3 G#5:1 F#5:2 | E5:3 G#5:3 | F#5:2 E5:2 D#5:2 | F#5:4 r:2")
+# 0.8.45 earworm in 6/8: a swinging leap answered by a fall, sequenced up a step
+DN_HOOK = mel("C#5:2 E5:1 A5:2 G#5:1 | G#5:3 E5:2 B4:1 |"
+              "D#5:2 F#5:1 B5:2 A5:1 | G#5:3 E5:3 |"
+              "C#5:2 E5:1 A5:2 G#5:1 | G#5:3 E5:2 B4:1 |"
+              "F#5:2 A5:1 B5:2 A5:1 | G#5:1 F#5:1 D#5:1 F#5:3")
 DN_SOLO = mel("E5:3 G#5:3 | C#6:4 B5:2 | B5:3 G#5:3 | A#5:6 |"
               "G#5:2 B5:2 C#6:2 | E6:4 C#6:2 | A#5:3 C#6:3 | D#6:4 B5:2")
 ARP6 = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]
@@ -819,7 +862,13 @@ RO_SONG4 = ("D5:.5 F#5:.5 F#5:.5 F#5:.5 F#5:.5 E5:.5 E5:1 | E5:.5 D5:.5 D5:.5 C#
             "F#4:.25 G#4:.25 A4:.5 A4:1 G#4:.25 A4:.25 B4:.25 C#5:.25 C#5:1 | B4:.5 A4:.5 C#5:.5 B4:.5 A4:2 |")
 RO_SONG = mel(RO_SONG4 + RO_SONG4)
 RO_SONG_HI = [(p + 12 if p else p, d) for p, d in RO_SONG]
+# 0.8.45 chorus hook (original): the verse keeps the folk song, the chorus gets an earworm
+RO_HOOK = mel("F#5:.5 A5:.5 A5:.5 F#5:.5 A5:.75 B5:.75 A5:.5 | E5:.5 E5:.5 C#5:.5 E5:.5 A4:2 |"
+              "F#5:.5 A5:.5 A5:.5 F#5:.5 G#5:.75 B5:.75 G#5:.5 | A5:1 E5:.5 C#5:.5 A4:1 r:1 |"
+              "F#5:.5 A5:.5 A5:.5 F#5:.5 A5:.75 B5:.75 A5:.5 | E5:.5 E5:.5 C#5:.5 E5:.5 A4:2 |"
+              "D5:.5 F#5:.5 F#5:.5 D5:.5 E5:.75 G#5:.75 B5:.5 | A5:3 r:1")
 RO_NAI_S = mel("D5:2 F#5:2 | E5:2 A4:2 | F#4:1 A4:1 C#5:2 | B4:2 A4:2 | D5:2 F#5:2 | E5:2 C#5:2 | B4:2 G#4:2 | A4:4")
+HOOKS.update({0: GR_HOOK, 1: BG_HOOK, 2: DN_HOOK, 3: RO_HOOK})
 # the free intro: the call, rubato on the pan flute (seconds, seconds, midi, slide_from)
 RO_FREE = [(0.3, 0.6, nm("E4"), -1.0), (0.62, 0.95, nm("A4"), 0), (0.97, 1.3, nm("A4"), 0), (1.32, 1.62, nm("C#5"), 0),
            (1.64, 1.95, nm("C#5"), 0), (1.98, 2.3, nm("E5"), 0), (2.32, 2.62, nm("E5"), 0), (2.66, 4.6, nm("D5"), -1.0),
@@ -871,9 +920,9 @@ def compose_romania(sec):
             rhythm_part(sec, ch, "m.m.m.m.m.m.x---", side)
     elif s == "B":
         # chorus: the song an octave up on twin lead guitars (in thirds), the pan flute on top
-        nai(sec, sec.timed(RO_SONG_HI), "ctry", gain=0.5, pan=-0.25, breath=0.4)
-        sec.put("lead", D.lead_tone(sec.timed(RO_SONG, legato=0.99), sec.n, gain=6.5, vib=0.25, seed=31), 0.0, 0.9, -0.12)
-        harm = sec.timed(harmonize(RO_SONG, scale_pcs(9, "maj"), -2), legato=0.99)
+        nai(sec, sec.timed(RO_HOOK), "ctry", gain=0.7, pan=-0.25, breath=0.4)
+        sec.put("lead", D.lead_tone(sec.timed(RO_HOOK, legato=0.97), sec.n, gain=6.5, vib=0.25, seed=31), 0.0, 0.9, -0.12)
+        harm = sec.timed(harmonize(RO_HOOK, scale_pcs(9, "maj"), -2), legato=0.97)
         sec.put("lead2", D.lead_tone(harm, sec.n, gain=6.5, vib=0.22, seed=34), 0.0, 0.55, 0.22)
         drum_part(sec, kit, {"groove": {"k": "x.....x.x.....x.", "s": "....x.......x...", "r": "x.x.x.x.x.x.x.x."},
                              "bars": {0: {"c": "x..............."}, 4: {"c2": "x..............."}, 6: {"c": "........x......."}},
@@ -1025,6 +1074,7 @@ def render_song(song, out_dir, log):
     for name in ["I", "A", "B", "C", "S"]:
         sec = Sec(song, name, seed=song.idx * 100 + ord(name))
         song.compose(sec)
+        polish(sec)
         stems[name] = mix(song, sec)
         if DEBUG:
             log(f"    buses (LUFS, pre-fx): {sec.debug}")
