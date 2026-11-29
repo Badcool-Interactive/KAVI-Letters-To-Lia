@@ -1102,6 +1102,7 @@ func _page_story(animate := true) -> void:
 	_small(v, "Every line is provisional. Tap or Space goes on, Esc skips.", 22, Color(1, 1, 1, 0.6))
 	var back_here := func(): main.go_title(); show_settings(); _open_page("story")
 	var first := _row(v, "Play the whole opening", func(): main.storybook.play("opening", back_here, 0, false, true), 30)
+	_row(v, "Prototype: living map + comic panels", func(): main.comic.play(back_here), 30)
 	var titles: Array = SD.titles("opening")
 	for i in titles.size():
 		_row(v, "%d · %s" % [i + 1, titles[i]], func(): main.storybook.play("opening", back_here, i, true, true), 26)

@@ -10,6 +10,7 @@ const Tutorial = preload("res://scripts/tutorial.gd")
 const Maint = preload("res://scripts/maint.gd")
 const Missions = preload("res://scripts/missions.gd")
 const StoryData = preload("res://scripts/story/story_data.gd")
+const Comic = preload("res://scripts/story/comic.gd")
 const Score = preload("res://scripts/score.gd")
 const ScoreData = preload("res://scripts/score_data.gd")
 
@@ -48,6 +49,7 @@ func _initialize() -> void:
 	test_score_data()
 	test_missions()
 	test_story_data()
+	test_comic_beats()
 	test_score_logic()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
@@ -578,4 +580,23 @@ func test_story_data() -> void:
 				if st.has("event"):
 					check(EVENTS.has(str(st.event)), "story: %s event '%s' is known" % [p.id, st.event])
 	check(seqs.opening[8].steps[-1].get("event", "") == "title_card", "story: the opening ends on the title card")
+
+## The comic prototype (0.8.45): every face change and bubble refers to a
+## panel that is open at that beat; every panel that opens is closed again.
+func test_comic_beats() -> void:
+	var open := {}
+	var all: Array = Comic.beats()
+	check(all.size() > 10 and all[-1].has("end"), "comic: beats end by handing over to the game")
+	for i in all.size():
+		var b: Dictionary = all[i]
+		for id in b.get("close", []):
+			open.erase(id)
+		for o in b.get("open", []):
+			check(o.pts.size() >= 3, "comic: beat %d panel %s has a shape" % [i, o.id])
+			open[o.id] = true
+		for id in b.get("face", {}):
+			check(open.has(id), "comic: beat %d face for open panel %s" % [i, id])
+		for sy in b.get("say", []):
+			check(open.has(sy.p) and str(sy.text) != "", "comic: beat %d bubble in open panel %s" % [i, sy.p])
+	check(open.is_empty(), "comic: every panel is closed before the end (%s)" % [open.keys()])
 

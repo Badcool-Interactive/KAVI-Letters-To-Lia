@@ -39,6 +39,11 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - a stretch with a relay or tower now ends at it: a local greets Kavi, he repairs it, then sits with the view and writes in his notebook; Continue runs straight into the next stretch;
   - no separate rest after it, and no "harder or easier" route prompt any more: the game already adapts, so a flawless stretch takes the wild route (faster, x1.5) and any other the scenic one;
   - stretches without a station keep their short rest (eat, read, map).
+- **Prototype for review: a living storybook map with animated comic panels** (Story Lab › "Prototype: living map + comic panels"; does not replace the opening yet):
+  - a top-down map drawn in code: Kavi's home by the sea, Lia's by the mountains, the river and forests between, a chain of relay towers with little pulses of words, fireflies at night, the outage (the middle towers flicker and go dark first) and a sunrise sweeping in from Lia's side;
+  - comic panels grow out of each home: slanted, asymmetrical shapes with soft cream borders, clipped close-ups of Kavi and Lia in their rooms (the same moon in both windows, Lia's flowers, Kavi's toolbox and letters), several at once for simultaneous reactions, then they fold back into the map;
+  - four parts: a teasing night conversation (Lia takes the initiative), her heart travelling the tower line to him, the outage in a diagonal split panel, and Kavi's sunrise decision, handing over to the game;
+  - lines are provisional.
 - **The story begins: an animated storybook opening** (owner's narrative spec; every line PROVISIONAL until approved):
   - 9 panels drawn entirely in code (no images or video): two little robots beneath one sky, a goodnight and a little heart, the first letter (a work schedule), growing closer, the prince-charming answer Lia did not appreciate, the silly little robot practising his nicknames, falling in love, the night the network went silent, and Kavi deciding to walk to her;
   - the real Kavi (his screen faces and poses) and Lia (one new expression, a pout); messages appear on a little holo screen above them, speech in bubbles, narration on a soft card; hearts and letters fly across the valley; the relay towers on the far hills go dark one by one;

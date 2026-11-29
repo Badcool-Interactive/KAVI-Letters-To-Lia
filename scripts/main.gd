@@ -21,6 +21,7 @@ const Looks = preload("res://scripts/looks.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Missions = preload("res://scripts/missions.gd")
 const Storybook = preload("res://scripts/story/storybook.gd")
+const Comic = preload("res://scripts/story/comic.gd")
 const Maint = preload("res://scripts/maint.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
@@ -30,6 +31,7 @@ const PX_PER_M := 40.0
 var save = Save.new()
 var missions                # missions.gd: three active missions + the Stamp Book (0.8.45)
 var storybook               # story/storybook.gd: the story panels (0.8.45)
+var comic                   # story/comic.gd: PROTOTYPE living map + comic panels (Story Lab only)
 var story_on := false       # a story sequence is on screen (title overlay and chatter hidden)
 var _mission_t := 0.0
 var ads = Ads.new()
@@ -369,6 +371,9 @@ func _build_scene() -> void:
 	storybook = Storybook.new()
 	storybook.main = self
 	add_child(storybook)
+	comic = Comic.new()
+	comic.main = self
+	add_child(comic)
 	fx = Fx.new()
 	add_child(fx)
 
@@ -2761,6 +2766,12 @@ func _setup_capture() -> void:
 			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
 			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
 		return
+	if "--comic" in OS.get_cmdline_user_args():
+		# 0.8.45 prototype: the living map + comic panels; a shot after every beat
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "comic_play"}, {"until": "comic_done", "max": 240.0},
+			{"do": "wait", "s": 1.0}, {"shot": "c99-after"}, {"do": "quit"}]
+		return
 	if "--story" in OS.get_cmdline_user_args():
 		# 0.8.45: the opening storybook; the storybook takes a shot after every line
 		save.data.tutorial_done = true
@@ -3419,6 +3430,10 @@ func _capture_tick(dt: float) -> void:
 			start_quick_benchmark()
 		"missions_page":
 			ui.show_missions()
+		"comic_play":
+			comic.auto_step = 1.6
+			comic.shot_each = true
+			comic.play(go_title)
 		"story_play":
 			storybook.auto_step = 1.4
 			storybook.shot_each = true
