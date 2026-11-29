@@ -19,6 +19,7 @@ const Touch = preload("res://scripts/touch.gd")
 const UI = preload("res://scripts/ui.gd")
 const Looks = preload("res://scripts/looks.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
+const Missions = preload("res://scripts/missions.gd")
 const Maint = preload("res://scripts/maint.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
@@ -26,6 +27,8 @@ const PX_PER_M := 40.0
 
 # ------------------------------------------------------------------ nodes
 var save = Save.new()
+var missions                # missions.gd: three active missions + the Stamp Book (0.8.45)
+var _mission_t := 0.0
 var ads = Ads.new()
 var tw = Tailwind.new()
 var tut = null
@@ -251,6 +254,7 @@ func _ready() -> void:
 			save.isolated = true
 	save.load_data()
 	Looks.ensure(save.data)
+	missions = Missions.new(save)
 	ads.save = save
 	font = _load_font("res://assets/fonts/Fredoka.ttf", 600)
 	font_body = _load_font("res://assets/fonts/Nunito.ttf", 800)
@@ -651,6 +655,8 @@ func _new_world(b: int) -> void:
 	toasts.clear()
 	fx.parts.clear()
 	_apply_settings()
+	if missions != null:
+		missions.start_run()
 
 func set_biome(b: int, instant := false) -> void:
 	if instant:
@@ -872,6 +878,8 @@ func _enter_run() -> void:
 func _segment_finished() -> void:
 	# called when Kavi passes seg_end
 	_seg_clean = seg_hits == 0
+	if _seg_clean:
+		_mission("flawless")
 	if mode == "tutorial":
 		finish_tutorial()
 		return
@@ -942,6 +950,7 @@ func _stretch_turnover(next_chapter: bool) -> void:
 	if mode != "story":
 		set_biome((biome + 1) % 4)
 	elif next_chapter:
+		_mission("chapter")
 		var got := _bank_run(2)
 		_toast("Chapter done!  +%d Stamps   +%d Sparks" % [got.stamps, got.sparks], get_viewport_rect().size * Vector2(0.5, 0.22), Color(1.0, 0.85, 0.45), 44)
 		chapter += 1
@@ -1256,6 +1265,7 @@ func _add_memory(text: String) -> void:
 
 # ------------------------------------------------------------------ finale
 func _enter_finale() -> void:
+	_mission("chapter")
 	_ground_kite()
 	track.obs = track.obs.filter(func(o): return o.x + Track.obstacle_extent(o) < sim.x)
 	state = "finale"
@@ -1658,6 +1668,7 @@ func _on_event(e: Dictionary) -> void:
 		"hover":
 			synth.play("hover", 1.0, -8.0)
 		"swoop":
+			_mission("swoop")
 			_perfect("SWOOP!", Color(1.0, 0.6, 0.3))
 			shake = maxf(shake, 4.0)
 			fx.burst(Vector2(sim.x, 0), Color(1.0, 0.7, 0.3), 24, 500, 0.45, 4, 0, PI * 0.5, PI)
@@ -1666,10 +1677,12 @@ func _on_event(e: Dictionary) -> void:
 			fx.gust(Vector2(sim.x + 30.0, sim.y - 56.0))
 			kite.pose = "gust"
 		"gate_open":
+			_mission("gate")
 			fx.burst(Vector2(e.o.x + 20.0, -200), Color(0.5, 1.0, 0.6), 24, 380, 0.6, 5)
 			if e.perfect:
 				_perfect("PERFECT GUST", Color(0.5, 1.0, 0.6))
 		"flock_scatter":
+			_mission("shoo")
 			synth.play("flap", 1.0, -2.0)
 			fx.burst(Vector2(e.o.x + e.o.w * 0.5, -e.o.h - 40.0), Color(0.85, 0.87, 0.95), 18, 420, 0.8, 4, 200, PI * 0.8, -PI * 0.4)
 			if e.perfect:
@@ -1679,12 +1692,14 @@ func _on_event(e: Dictionary) -> void:
 		"letter":
 			synth.play("letter", 1.0, -4.0)
 		"bell":
+			_mission("bell")
 			synth.play("bell", 1.0, -2.0)
 			fx.ring(Vector2(e.o.bell_x - 20.0, e.o.bell_y + 26.0), Color(1.0, 0.85, 0.4), 160, 0.7, 6)
 			if e.perfect:
 				_perfect("BULLSEYE!", Color(1.0, 0.85, 0.4))
 		"bloom":
 			if e.strong:
+				_mission("bloom")
 				synth.play("jump", 0.7, -2.0)
 				fx.burst(Vector2(sim.x, 0), Color(1.0, 0.4, 0.8), 30, 520, 0.6, 5, 300, PI * 0.7, -PI * 0.5)
 				if e.perfect:
@@ -1743,10 +1758,26 @@ func _run_moments() -> void:
 		synth.fanfare(false)
 		_toast("%d m" % m, Vector2(get_viewport_rect().size.x * 0.5, get_viewport_rect().size.y * 0.24), Color(1, 1, 1, 0.8), 34)
 
+## Missions (0.8.45): report what happened; a finished mission pops up at once.
+func _mission(kind: String, amount := 1) -> void:
+	if missions == null or not (mode in ["story", "endless", "daily"]):
+		return
+	missions.note(kind, amount, biome % 4)
+	for c in missions.take_completed():
+		var sz := get_viewport_rect().size
+		_toast("MISSION COMPLETE!", sz * Vector2(0.5, 0.24), Color(1.0, 0.85, 0.45), 52)
+		_toast("%s   +%d Stamps" % [c.text, c.stamps], sz * Vector2(0.5, 0.31), Color(1, 0.97, 0.9), 30)
+		if c.page_full:
+			_toast("Stamp Book: %s page complete!  +%d Sparks" % [Art.biome(biome % 4).country, Missions.PAGE_SPARKS], sz * Vector2(0.5, 0.37), Color(0.65, 0.95, 1.0), 34)
+		synth.fanfare(true)
+		note_capture_event("mission")
+
 func _perfect(text: String, col: Color) -> void:
 	note_capture_event("perfect")
 	perfects_run += 1
+	_mission("perfect")
 	var up: bool = tw.perfect()
+	_mission("tier", tw.tier())
 	score += 50.0 * tw.tier()
 	synth.perfect_note(tw.tier())
 	var sp = _kite_screen()
@@ -1765,6 +1796,12 @@ var _state_logged := ""
 
 func _process(delta: float) -> void:
 	var real_dt = delta / maxf(Engine.time_scale, 0.01)
+	if state == "run" and missions != null:
+		_mission_t += real_dt
+		if _mission_t > 1.0:
+			_mission_t = 0.0
+			_mission("distance", int((sim.x - dist_start) / PX_PER_M))
+			_mission("score", int(score))
 	if capture_dir != "" and state != _state_logged:
 		_state_logged = state
 		print("[state] %.1f s %s (%s, stage %s, biome %d)" % [Time.get_ticks_msec() / 1000.0, state, mode, stage, biome])
@@ -2701,6 +2738,14 @@ func _setup_capture() -> void:
 			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
 			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
 		return
+	if "--missions" in OS.get_cmdline_user_args():
+		# 0.8.45: the Missions page, a mission finishing during a run, results
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "missions_page"}, {"do": "wait", "s": 1.2}, {"shot": "mi1-page"},
+			{"do": "autopilot", "on": true}, {"do": "endless"}, {"do": "wait", "s": 18.0}, {"shot": "mi2-run"},
+			{"do": "end_run"}, {"do": "wait", "s": 2.5}, {"shot": "mi3-results"},
+			{"do": "stamp_demo"}, {"do": "missions_page"}, {"do": "wait", "s": 1.2}, {"shot": "mi4-book"}, {"do": "quit"}]
+		return
 	if "--breaks" in OS.get_cmdline_user_args():
 		# 0.8.45: a whole story chapter on autopilot; the log shows every state change
 		save.data.tutorial_done = true
@@ -3343,6 +3388,12 @@ func _capture_tick(dt: float) -> void:
 			ui.show_about()
 		"quickbench":
 			start_quick_benchmark()
+		"missions_page":
+			ui.show_missions()
+		"stamp_demo":
+			# capture only (isolated save): a few stamps so the book shows its pages
+			for j in [0, 1, 2, 6, 7, 12, 18, 19, 20, 21, 22, 23]:
+				missions.data().book[j] = 1
 		"maint_lab":
 			start_lab(st.kind, st.task)
 		"maint_bot":

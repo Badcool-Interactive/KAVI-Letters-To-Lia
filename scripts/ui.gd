@@ -556,7 +556,7 @@ func show_title() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	v.add_child(row)
-	var row_items := [["Garage", show_garage.bind("scarf")], ["Settings", show_settings], ["Tutorial", confirm_tutorial]]
+	var row_items := [["Missions", show_missions], ["Garage", show_garage.bind("scarf")], ["Settings", show_settings], ["Tutorial", confirm_tutorial]]
 	# 0.8.41: on the handheld the power button is how you quit
 	if main.can_quit() and not deck:
 		row_items.append(["Quit", confirm_quit])
@@ -1495,6 +1495,10 @@ func show_results(r: Dictionary) -> void:
 	_small(v, "Spend them in the Garage. Sparks come from Tailwind x4 and every 10 perfect moves.", 22, Color(1, 1, 1, 0.55))
 	if not r.new_best and int(r.best) > 0 and int(r.score) >= int(r.best) * 0.8:
 		_small(v, "So close! Only %d points from your best." % (int(r.best) - int(r.score)), 28, Color(0.65, 1.0, 0.85))
+	# 0.8.45: where the missions stand after this run
+	if main.missions != null:
+		for m in main.missions.data().active:
+			_small(v, "◆  %s   %d / %d" % [Missions.text(m), mini(int(m.p), int(m.n)), int(m.n)], 22, Color(1, 1, 1, 0.7))
 	_gap(v, 14)
 	var b := _item(v, "Run again", main.menu_retry, 48)
 	# 0.8.44.2: the one ad slot, between runs and only if the player wants it.
@@ -1784,6 +1788,128 @@ func show_about() -> void:
 		_gap(v, 8)
 	var back := _item(v, "Back", show_settings, 32)
 	(first if first != null else back).grab_focus.call_deferred()
+
+# ------------------------------------------------------------------ missions + stamp book (0.8.45)
+const Missions = preload("res://scripts/missions.gd")
+
+## A thin progress bar.
+class Bar extends Control:
+	var k := 0.0
+	var col := Color(1.0, 0.85, 0.45)
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Color(1, 1, 1, 0.14))
+		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y)), col)
+
+## The Stamp Book: one row per country, six stamps each, drawn like real
+## postage stamps (serrated edge, the country's colours, a small picture).
+class StampBook extends Control:
+	var book: Array = []
+	var font: Font
+	const NAMES := ["Greece", "Bulgaria", "The Danube", "Romania"]
+	func _draw() -> void:
+		var sw := 92.0
+		var sh := 70.0
+		var gap := 18.0
+		var x0 := 190.0
+		for pg in 4:
+			var b: Dictionary = Art.biome(pg)
+			var y := pg * (sh + 22.0) + 6.0
+			if font:
+				draw_string(font, Vector2(0, y + sh * 0.62), NAMES[pg], HORIZONTAL_ALIGNMENT_LEFT, 180, 26, Color(1, 0.96, 0.9, 0.9))
+			for j in 6:
+				var r := Rect2(x0 + j * (sw + gap), y, sw, sh)
+				var have: bool = int(book[pg * 6 + j]) == 1 if pg * 6 + j < book.size() else false
+				if not have:
+					# an empty spot: a faint dashed outline
+					for e in 12:
+						var u := float(e) / 12.0
+						draw_line(r.position + Vector2(r.size.x * u, 0), r.position + Vector2(r.size.x * (u + 0.04), 0), Color(1, 1, 1, 0.25), 2.0)
+						draw_line(r.position + Vector2(r.size.x * u, r.size.y), r.position + Vector2(r.size.x * (u + 0.04), r.size.y), Color(1, 1, 1, 0.25), 2.0)
+					draw_line(r.position, r.position + Vector2(0, r.size.y), Color(1, 1, 1, 0.18), 2.0)
+					draw_line(r.end - Vector2(0, r.size.y), r.end, Color(1, 1, 1, 0.18), 2.0)
+					continue
+				_stamp(r, b, pg * 6 + j)
+	func _stamp(r: Rect2, b: Dictionary, idx: int) -> void:
+		var paper := Color(1.0, 0.97, 0.90)
+		draw_rect(r, paper)
+		# the serrated edge: notches punched along every side
+		var bg := Color(0.06, 0.07, 0.11)
+		for e in 9:
+			var u := (float(e) + 0.5) / 9.0
+			draw_circle(r.position + Vector2(r.size.x * u, 0), 3.4, bg)
+			draw_circle(r.position + Vector2(r.size.x * u, r.size.y), 3.4, bg)
+		for e in 7:
+			var u := (float(e) + 0.5) / 7.0
+			draw_circle(r.position + Vector2(0, r.size.y * u), 3.4, bg)
+			draw_circle(r.position + Vector2(r.size.x, r.size.y * u), 3.4, bg)
+		var inner := r.grow(-8.0)
+		var sky: Array = b.sky
+		draw_rect(inner, sky[1])
+		draw_rect(Rect2(inner.position + Vector2(0, inner.size.y * 0.55), Vector2(inner.size.x, inner.size.y * 0.45)), b.layers[1])
+		var c := inner.get_center()
+		var acc: Color = b.accent
+		var sun: Color = b.sun
+		match idx % 6:
+			0: draw_circle(c + Vector2(0, -4), 12.0, sun)                                           # sun
+			1: draw_colored_polygon(PackedVector2Array([c + Vector2(-22, 14), c + Vector2(0, -16), c + Vector2(22, 14)]), b.layers[0].lightened(0.2))   # mountain
+			2:                                                                                         # waves
+				for w in 3:
+					draw_arc(c + Vector2(-14 + w * 14, 4), 7.0, PI, TAU, 8, acc, 2.5)
+			3:                                                                                         # tree
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 10), c + Vector2(0, -16), c + Vector2(12, 10)]), b.layers[2].lightened(0.25))
+				draw_rect(Rect2(c + Vector2(-2, 10), Vector2(4, 6)), b.layers[2])
+			4:                                                                                         # a letter
+				var env := Rect2(c + Vector2(-16, -10), Vector2(32, 20))
+				draw_rect(env, paper)
+				draw_polyline(PackedVector2Array([env.position, c + Vector2(0, 2), env.position + Vector2(env.size.x, 0)]), Color(0.8, 0.3, 0.4), 2.0)
+			5:                                                                                         # a star
+				var pts := PackedVector2Array()
+				for q in 10:
+					var a := -PI / 2 + q * PI / 5
+					pts.append(c + Vector2(cos(a), sin(a)) * (14.0 if q % 2 == 0 else 6.0))
+				draw_colored_polygon(pts, sun)
+		# a postmark across one corner
+		draw_arc(r.position + Vector2(r.size.x * 0.82, r.size.y * 0.26), 13.0, 0.0, TAU, 20, Color(0.2, 0.2, 0.3, 0.45), 1.5)
+
+func show_missions() -> void:
+	main.garage_open = false
+	main.menu_dim = true
+	var ms = main.missions
+	var v := _center(1080)
+	_heading(v, "Missions", 56)
+	_small(v, "Finish a mission to earn Stamps and a stamp for your book. A new one takes its place.", 22, Color(1, 1, 1, 0.65))
+	_gap(v, 6)
+	for m in ms.data().active:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		v.add_child(row)
+		var l := _small(row, Missions.text(m), 28, Color(1, 0.97, 0.92))
+		l.custom_minimum_size.x = 600
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var pr := _small(row, "%d / %d" % [mini(int(m.p), int(m.n)), int(m.n)], 26, Color(0.65, 1.0, 0.85))
+		pr.custom_minimum_size.x = 150
+		pr.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var rw := _small(row, "+%d Stamps" % Missions.reward(m), 24, Color(1.0, 0.85, 0.45))
+		rw.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var bar := Bar.new()
+		bar.k = float(m.p) / maxf(float(m.n), 1.0)
+		bar.custom_minimum_size = Vector2(980, 6)
+		v.add_child(bar)
+		if Missions.per_run(m):
+			_small(v, "in one run", 18, Color(1, 1, 1, 0.45))
+		_gap(v, 4)
+	_gap(v, 10)
+	_heading(v, "Stamp Book   %d / %d" % [ms.stamps_total(), Missions.PAGE * Missions.PAGES], 40, Color(1.0, 0.93, 0.80))
+	_small(v, "Each finished mission sticks a stamp on the page of the country you were in. A full page: +%d Sparks." % Missions.PAGE_SPARKS, 20, Color(1, 1, 1, 0.6))
+	var bk := StampBook.new()
+	bk.book = ms.data().book
+	bk.font = font_body
+	bk.custom_minimum_size = Vector2(980, 4 * 92 + 10)
+	v.add_child(bk)
+	_gap(v, 8)
+	var back := _item(v, "Back", show_title, 36)
+	back.grab_focus.call_deferred()
 
 ## Results score counts up with soft ticks, then lands with a chime (0.8.29).
 func _count_up(l: Label, target: int, best: bool) -> void:

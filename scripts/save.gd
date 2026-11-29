@@ -54,6 +54,7 @@ var data := {
 	"owned": {},
 	"seen_hints": [],
 	"photos": 0,
+	"missions": {},           # 0.8.45: active missions and the Stamp Book (missions.gd)
 	"ads_date": "",
 	"ads_today": 0,
 	"settings": {

@@ -39,6 +39,11 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - a stretch with a relay or tower now ends at it: a local greets Kavi, he repairs it, then sits with the view and writes in his notebook; Continue runs straight into the next stretch;
   - no separate rest after it, and no "harder or easier" route prompt any more: the game already adapts, so a flawless stretch takes the wild route (faster, x1.5) and any other the scenic one;
   - stretches without a station keep their short rest (eat, read, map).
+- **Missions and the Stamp Book** (review: "no missions or meta goals"):
+  - three missions at a time, on a new **Missions** page from the title menu: perfect moves (in one run or in total), Tailwind x3/x4, ringing bells with letters, gusting gates, shooing pigeons, swoops, blooms, distance or score in one run, restoring relays and towers, flawless stretches, story chapters;
+  - a finished mission pops up at once during the run ("MISSION COMPLETE!"), pays Stamps (more for harder rounds) and is replaced by a new kind, a little harder each round;
+  - the **Stamp Book**: every finished mission sticks a postage stamp (serrated edge, the country's colours, a small picture) on the page of the country you were in; 4 pages of 6; a full page pays +5 Sparks;
+  - the results screen shows where each mission stands.
 - **Owner's branch comparison (2026-11-29):**
   - **even fewer breaks:** a stretch only stops if it has a station. Story: one stop per chapter (the tower at its end), Endless: every other stretch; other stretches run straight on, the country changing while you run;
   - **Romania's music is the pan-flute version again** (owner: "I like the flute music of Romania"): the free nai intro and the harmonic-minor anthem, now with the new choir, build-ups and pump; the Enescu folk-song arrangement is retired;

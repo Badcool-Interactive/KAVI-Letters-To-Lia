@@ -335,6 +335,7 @@ func _restore() -> void:
 	active.restore_t = 0.0
 	main.synth.play("restore", 1.0, -2.0)
 	main.synth.revive(active.kind == "tower")
+	main._mission("station")
 	_set_phase("restore")
 	if active.kind == "tower":
 		main.synth.stinger("tower")

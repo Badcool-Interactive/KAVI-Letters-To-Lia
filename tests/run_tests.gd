@@ -8,6 +8,7 @@ const Tailwind = preload("res://scripts/tailwind.gd")
 const Save = preload("res://scripts/save.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Maint = preload("res://scripts/maint.gd")
+const Missions = preload("res://scripts/missions.gd")
 const Score = preload("res://scripts/score.gd")
 const ScoreData = preload("res://scripts/score_data.gd")
 
@@ -513,3 +514,38 @@ func test_score_logic() -> void:
 	sc.stinger("tower")
 	check(sc._stinger_q == "zone", "score: the tower does not replace a queued Zone")
 	sc.free()
+
+## Missions and the Stamp Book (0.8.45): starters, progress, per-run reset,
+## completion pays and sticks a stamp, a full page pays Sparks, no duplicates.
+func test_missions() -> void:
+	var sv = Save.new()
+	sv.isolated = true
+	var ms = Missions.new(sv)
+	var act: Array = sv.data.missions.active
+	check(act.size() == 3 and act[0].k == "perfect_run" and act[1].k == "bell" and act[2].k == "distance", "missions: three starters")
+	ms.start_run()
+	for i in 5:
+		ms.note("perfect")
+	check(act[0].p == 5, "missions: perfect moves count toward the per-run mission (%d)" % act[0].p)
+	ms.start_run()
+	check(act[0].p == 0, "missions: a per-run mission restarts each run")
+	var stamps0: int = int(sv.data.stamps)
+	ms.note("bell", 3, 2)
+	var done: Array = ms.take_completed()
+	check(done.size() == 1 and int(sv.data.stamps) == stamps0 + 50, "missions: finishing pays Stamps (%s)" % [done])
+	check(int(sv.data.missions.book[2 * Missions.PAGE]) == 1, "missions: the stamp goes on the Danube page")
+	var kinds := {}
+	for m in sv.data.missions.active:
+		kinds[m.k] = true
+	check(kinds.size() == 3 and not kinds.has("bell"), "missions: the replacement is a different kind (%s)" % [kinds.keys()])
+	ms.note("distance", 300)
+	ms.note("distance", 200)
+	check(int(sv.data.missions.active[2].p) == 300, "missions: distance keeps the best of the run, not the sum")
+	var sparks0: int = int(sv.data.sparks)
+	for i in Missions.PAGE * Missions.PAGES:
+		ms._complete(sv.data.missions.active[0], 0)
+	check(ms.stamps_total() == Missions.PAGE * Missions.PAGES, "missions: the book fills up (%d)" % ms.stamps_total())
+	check(int(sv.data.sparks) == sparks0 + Missions.PAGE_SPARKS * Missions.PAGES, "missions: each full page pays Sparks")
+	for m in sv.data.missions.active:
+		check(Missions.text(m).length() > 5, "missions: text for %s" % m.k)
+
