@@ -9,6 +9,10 @@ export XDG_DATA_HOME="$ISO" KAVI_TEST_ISOLATED="$ISO"
 set +e
 "$GODOT" --headless --path . --script res://tests/run_tests.gd
 rc=$?
+# Live music check: the rock score chains its sections on time (about 10 s)
+LIVE="$("$GODOT" --headless --path . --script res://tests/score_live.gd 2>&1 || true)"
+grep "score live\|\[music\]" <<< "$LIVE" || true
+grep -q "score live: OK" <<< "$LIVE" || { echo "MUSIC LIVE FAIL"; rc=1; }
 # Smoke: boot the real game (title + first-launch tutorial) and fail on any script error.
 SMOKE="$("$GODOT" --headless --path . --quit-after 600 2>&1 || true)"
 # (here-string, not `echo | grep -q`: with pipefail, grep -q closing the pipe early

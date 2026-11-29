@@ -325,6 +325,7 @@ func _restore() -> void:
 	main.synth.play("hum", 1.0, -8.0)
 	_set_phase("restore")
 	if active.kind == "tower":
+		main.synth.stinger("tower")
 		main.maint_camera(true)
 		tower_restored.emit(_info())
 		main.tower_zone_up()

@@ -1,4 +1,36 @@
 # Changelog
+## Unreleased (branch claude/rock-score, 2026-11-29) · An adaptive rock score for every country
+
+Owner: "just because it's a kids game doesn't mean no guitar allowed". New music, made entirely in code (EUR 0): no recordings, samples, stock or AI audio, and no existing tune quoted.
+
+- **Four original rock pieces, one per country.** The identity comes from scales, metres and timbres:
+  - **Greece (Amber Shore):** sunny surf rock at 140 BPM in A Mixolydian with a Dorian bridge. A clean guitar in a spring reverb, a tremolo bouzouki and a combo organ.
+  - **Bulgaria (Lanternwood):** a 7/8 (2+2+3) drive in D with a raised 4th in the verse and a major chorus. A gaida-like drone and chanter doubled by guitar, a kaval-like flute and a tapan-like drum.
+  - **Danube (Mirrorwater):** a flowing 6/8 in E with a Lydian bridge. Cimbalom-like arpeggios and wide ping-pong delay guitars.
+  - **Romania (Starfall Heights):** a free pan-flute (nai-like) intro into a 144 BPM power-chord anthem in A harmonic minor, with twin guitars in the bridge.
+- **Real band sounds:**
+  - plucked-string guitars and bass, a valve-style overdrive with a cabinet, double-tracked rhythm guitars panned hard left and right;
+  - synthesized acoustic-style drums (kick, snare, hats, toms, crash, ride) with velocity and timing feel;
+  - stereo throughout, with generated hall, room and spring reverbs.
+- **Sections, not a 38 s loop:** intro, verse, chorus, bridge and a Scenic View arrangement, strung into a song form of about 2 minutes.
+  - **Game state picks the sections:** the intro when a run starts, the chorus when you play well, the bridge in a break.
+- **Four layers in sync, switched on bar lines:**
+  - pad + country instrument (menus);
+  - drums + bass (running);
+  - rhythm guitars (speed or Endless heat rising, or Tailwind x2);
+  - the lead hook (Tailwind x3).
+- **Stingers:** a musical hit on the next bar for a new Endless Zone and for a restored tower, and the song jumps into its chorus.
+- **Scenic View** has its own gentle arrangement per country.
+- **Mix:** every country's full mix is about -16 LUFS; the lead now sits 1 to 6 LU *below* the drums (it was about 6 LU above).
+- **Tailwind notes, stamp melodies and fanfares** follow the new keys.
+- **Size:**
+  - desktop and Android: full quality (44.1 kHz stereo);
+  - web and the portal: a compact encoding chosen from the measured spectra (pads and guitars at 16 kHz, drums mono), so the portal build stays under 50 MB.
+- Sound style **OG** still plays the original loops. Sound effects and world sounds are unchanged.
+- **Tools:**
+  - `tools/render-music.sh` renders (`tools/music/rock_score.py`, numpy) and encodes everything;
+  - `tools/music/previews.py` makes ear-check previews;
+  - `tests/score_live.gd` checks the section changes in real time.
 ## 0.8.44.2 (2026-11-28) · Relays and towers join the game, a faster Endless, a play-time reminder
 
 Owner playtest feedback on 0.8.44.
