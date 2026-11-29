@@ -45,6 +45,7 @@ func _initialize() -> void:
 	test_version_numbers()
 	test_maint_no_repeat()
 	test_score_data()
+	test_missions()
 	test_score_logic()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
