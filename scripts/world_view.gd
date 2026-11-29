@@ -823,25 +823,61 @@ func _feature(ci: Node2D, layer: int, kind: String, p: Vector2, s: float, col: C
 			for k in mini(4, sunny.size()):
 				ridge_line.append(sunny[sunny.size() - 1 - k])
 			ci.draw_polyline(ridge_line, Color(pal.rim, 0.5 * light * absf(sd)), 2.5, Art.AA)
-			# a jagged snow cap where it snows
-			if str(pal.get("surface", "")) in ["snow", "moss"]:
-				var cap_k := 0.30 if str(pal.surface) == "snow" else 0.18
-				var snow := Color(0.88, 0.92, 1.0, col.a).lerp(col, 0.35)
-				var cap := PackedVector2Array([top])
-				var m := 7
-				for k in m + 1:
-					var u := float(k) / m
-					var ql: Vector2 = top.lerp(lf, cap_k)
-					var qr: Vector2 = top.lerp(rf, cap_k)
-					var q: Vector2 = ql.lerp(qr, u)
-					q.y += (Art.hash01(seed * 3 + k, 40) * 0.6 + (0.4 if k % 2 == 1 else 0.0)) * phh * cap_k * 0.45
-					cap.append(q)
-				ci.draw_colored_polygon(cap, snow)
-				# its shaded half
-				var half := PackedVector2Array([top])
-				for k in range(m / 2 + 1):
-					half.append(cap[(k + 1) if sd > 0.0 else (cap.size() - 1 - k)])
-				ci.draw_colored_polygon(half, Color(0.2, 0.25, 0.4, 0.25 * col.a))
+			# a jagged snow cap where it snows: the silhouette above the snow
+			# line (so it follows every bump of the ridge), with a dripping
+			# lower edge inside the mountain
+			if str(pal.get("surface", "")) == "snow":
+				var cap_k := 0.30
+				var ys: float = top.y + (lf.y - top.y) * cap_k
+				var i0 := -1
+				var i1 := -1
+				for k in sil.size():
+					if sil[k].y < ys:
+						if i0 < 0:
+							i0 = k
+						i1 = k
+				if i0 > 0 and i1 < sil.size() - 1:
+					var cut := func(pa: Vector2, pb: Vector2) -> Vector2:
+						return pa.lerp(pb, clampf((ys - pa.y) / (pb.y - pa.y), 0.0, 1.0))
+					var ca: Vector2 = cut.call(sil[i0 - 1], sil[i0])
+					var cb: Vector2 = cut.call(sil[i1 + 1], sil[i1])
+					var ridge_up := PackedVector2Array([ca])
+					for k in range(i0, i1 + 1):
+						ridge_up.append(sil[k])
+					ridge_up.append(cb)
+					# lower edge from cb back to ca, with drips down into the slope
+					var jag := PackedVector2Array()
+					var m := 8
+					for k in range(1, m):
+						var u := float(k) / m
+						var q: Vector2 = cb.lerp(ca, u)
+						q.y += (Art.hash01(seed * 3 + k, 40) * 0.5 + (0.5 if k % 2 == 1 else 0.1)) * phh * cap_k * 0.35
+						jag.append(q)
+					var cap := ridge_up.duplicate()
+					cap.append_array(jag)
+					var snow := Color(0.88, 0.92, 1.0, col.a).lerp(col, 0.35)
+					ci.draw_colored_polygon(cap, snow)
+					# the half away from the sun in shade
+					var ti := 0
+					for k in ridge_up.size():
+						if ridge_up[k].y < ridge_up[ti].y:
+							ti = k
+					var tp: Vector2 = ridge_up[ti]
+					var shade := PackedVector2Array()
+					if sd > 0.0:
+						for k in range(ti, -1, -1):
+							shade.append(ridge_up[k])
+						for k in range(jag.size() - 1, -1, -1):
+							if jag[k].x < tp.x:
+								shade.append(jag[k])
+					else:
+						for k in range(ti, ridge_up.size()):
+							shade.append(ridge_up[k])
+						for k in jag.size():
+							if jag[k].x > tp.x:
+								shade.append(jag[k])
+					if shade.size() >= 3:
+						ci.draw_colored_polygon(shade, Color(0.2, 0.25, 0.4, 0.25 * col.a))
 		"lantern":
 			var bob = sin(t * 1.3 + seed) * 12.0
 			var lp = p + Vector2(0, -(120.0 + Art.hash01(seed, 2) * 160.0) * s + bob)
