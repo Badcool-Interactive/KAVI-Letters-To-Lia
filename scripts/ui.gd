@@ -1072,6 +1072,7 @@ func show_settings(animate := true) -> void:
 	_row(v, "About KAVI", show_about)
 	if Maint.lab_visible():
 		_row(v, "Maintenance Lab", func(): _open_page("maint"))
+		_row(v, "Story Lab", func(): _open_page("story"))
 	_help_area(v)
 	_gap(v, 6)
 	_item(v, "Back", main.go_title, 34)
@@ -1090,6 +1091,30 @@ func _open_page(pg: String, animate := true) -> void:
 		"perf": _page_perf(animate)
 		"scenic": _page_scenic(animate)
 		"maint": _page_maint(animate)
+		"story": _page_story(animate)
+
+## Story Lab (0.8.45, dev only; hidden with the Maintenance Lab): play the
+## whole opening or any single panel; nothing is marked as seen.
+func _page_story(animate := true) -> void:
+	const SD = preload("res://scripts/story/story_data.gd")
+	var v := _column(0.06, animate)
+	_heading(v, "Story Lab", 56)
+	_small(v, "Every line is provisional. Tap or Space goes on, Esc skips.", 22, Color(1, 1, 1, 0.6))
+	var back_here := func(): main.go_title(); show_settings(); _open_page("story")
+	var first := _row(v, "Play the whole opening", func(): main.storybook.play("opening", back_here, 0, false, true), 30)
+	var titles: Array = SD.titles("opening")
+	for i in titles.size():
+		_row(v, "%d · %s" % [i + 1, titles[i]], func(): main.storybook.play("opening", back_here, i, true, true), 26)
+	_row(v, "Reset: show the opening again", func():
+		main.save.data.story.seen = {}
+		main.save.save()
+		main._toast("The opening will play again", get_viewport().get_visible_rect().size * Vector2(0.5, 0.2), Color(1, 1, 1), 34), 26)
+	_gap(v, 4)
+	_item(v, "Back", show_settings, 32)
+	if _focus_text == "":
+		first.grab_focus.call_deferred()
+	else:
+		_refocus_or_first(v)
 
 ## Maintenance Lab (0.8.44, dev only; hidden when Maint.LAB is off).
 func _page_maint(animate := true) -> void:

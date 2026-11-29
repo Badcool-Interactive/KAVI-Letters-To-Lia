@@ -9,6 +9,7 @@ const Save = preload("res://scripts/save.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Maint = preload("res://scripts/maint.gd")
 const Missions = preload("res://scripts/missions.gd")
+const StoryData = preload("res://scripts/story/story_data.gd")
 const Score = preload("res://scripts/score.gd")
 const ScoreData = preload("res://scripts/score_data.gd")
 
@@ -46,6 +47,7 @@ func _initialize() -> void:
 	test_maint_no_repeat()
 	test_score_data()
 	test_missions()
+	test_story_data()
 	test_score_logic()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
@@ -549,4 +551,31 @@ func test_missions() -> void:
 	check(int(sv.data.sparks) == sparks0 + Missions.PAGE_SPARKS * Missions.PAGES, "missions: each full page pays Sparks")
 	for m in sv.data.missions.active:
 		check(Missions.text(m).length() > 5, "missions: text for %s" % m.k)
+
+## The story data (0.8.45): every line has a unique translation key and an
+## English text, every speaker and event is one the storybook knows.
+func test_story_data() -> void:
+	const WHO := ["", "narr", "kavi", "lia", "kholo", "lholo", "sys"]
+	const EVENTS := ["title_card", "reveal_world", "relays_dark", "night_passes", "static_big", "spot_kavi", "spot_lia",
+		"msg_out", "heart_to_kavi", "thanks_to_lia", "schedule_to_lia", "letters_many", "sparkles", "laugh", "hmph",
+		"hearts_burst", "hearts_meet", "static", "stand_up"]
+	var keys := {}
+	var ids := {}
+	var seqs: Dictionary = StoryData.sequences()
+	check(seqs.has("opening") and seqs.opening.size() == 9, "story: the opening has 9 panels")
+	for seq in seqs:
+		for p in seqs[seq]:
+			check(not ids.has(p.id), "story: panel id %s is unique" % p.id)
+			ids[p.id] = true
+			check(str(p.get("title", "")) != "", "story: panel %s has a title" % p.id)
+			for st in p.steps:
+				var who := str(st.get("who", ""))
+				check(WHO.has(who), "story: %s speaker '%s' is known" % [p.id, who])
+				if who != "":
+					var key := str(st.get("key", ""))
+					check(key.begins_with("STORY_") and not keys.has(key) and str(st.get("en", "")) != "", "story: %s line %s has a unique key and English text" % [p.id, key])
+					keys[key] = true
+				if st.has("event"):
+					check(EVENTS.has(str(st.event)), "story: %s event '%s' is known" % [p.id, st.event])
+	check(seqs.opening[8].steps[-1].get("event", "") == "title_card", "story: the opening ends on the title card")
 

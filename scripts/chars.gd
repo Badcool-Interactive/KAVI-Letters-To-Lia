@@ -179,6 +179,10 @@ static func lia(ci: Node2D, at: Vector2, add: bool, t: float, mood := "normal", 
 			"happy":
 				for c in [l, r]:
 					ci.draw_polyline(PackedVector2Array([c + Vector2(-4, 2), c + Vector2(0, -3), c + Vector2(4, 2)]), ec, 2.5, Art.AA)
+			"pout":
+				# 0.8.45 (story: "Lia did not appreciate that answer"): flat, slanted sulky eyes
+				ci.draw_line(l + Vector2(-4, -1), l + Vector2(3, 1.5), ec, 2.5)
+				ci.draw_line(r + Vector2(-3, 1.5), r + Vector2(4, -1), ec, 2.5)
 			_:
 				var blink := fmod(t, 4.0) < 0.12
 				for c in [l, r]:

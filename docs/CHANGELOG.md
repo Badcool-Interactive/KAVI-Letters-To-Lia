@@ -39,6 +39,12 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - a stretch with a relay or tower now ends at it: a local greets Kavi, he repairs it, then sits with the view and writes in his notebook; Continue runs straight into the next stretch;
   - no separate rest after it, and no "harder or easier" route prompt any more: the game already adapts, so a flawless stretch takes the wild route (faster, x1.5) and any other the scenic one;
   - stretches without a station keep their short rest (eat, read, map).
+- **The story begins: an animated storybook opening** (owner's narrative spec; every line PROVISIONAL until approved):
+  - 9 panels drawn entirely in code (no images or video): two little robots beneath one sky, a goodnight and a little heart, the first letter (a work schedule), growing closer, the prince-charming answer Lia did not appreciate, the silly little robot practising his nicknames, falling in love, the night the network went silent, and Kavi deciding to walk to her;
+  - the real Kavi (his screen faces and poses) and Lia (one new expression, a pout); messages appear on a little holo screen above them, speech in bubbles, narration on a soft card; hearts and letters fly across the valley; the relay towers on the far hills go dark one by one;
+  - the last panel dissolves into the live game world and the KAVI title card; "Begin your journey" starts the game;
+  - plays once: on first launch before the tutorial, otherwise the first time you press Play story; tap / Space / Enter goes on, Esc or Skip ends it; text has translation keys (localization-ready);
+  - dev **Story Lab** (Settings, hidden like the Maintenance Lab): play the whole opening or any single panel, or reset it.
 - **Owner's playtest of the missions build:**
   - **Story a bit harder** ("too easy, finished it without losing a heart"): about 6 % faster (550 to 730 by chapter), one step denser per chapter, obstacle combos from chapter 2, scenic routes a little busier; the first Greek stretch stays gentle;
   - **Title menu fits 16:9 again:** Missions moved into the main list ("Missions · 3 / 24 stamps"), so Quit is back on screen;

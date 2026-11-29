@@ -20,6 +20,7 @@ const UI = preload("res://scripts/ui.gd")
 const Looks = preload("res://scripts/looks.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Missions = preload("res://scripts/missions.gd")
+const Storybook = preload("res://scripts/story/storybook.gd")
 const Maint = preload("res://scripts/maint.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
@@ -28,6 +29,8 @@ const PX_PER_M := 40.0
 # ------------------------------------------------------------------ nodes
 var save = Save.new()
 var missions                # missions.gd: three active missions + the Stamp Book (0.8.45)
+var storybook               # story/storybook.gd: the story panels (0.8.45)
+var story_on := false       # a story sequence is on screen (title overlay and chatter hidden)
 var _mission_t := 0.0
 var ads = Ads.new()
 var tw = Tailwind.new()
@@ -309,7 +312,7 @@ func _ready() -> void:
 	if (capture_dir == "" or "--loading" in OS.get_cmdline_user_args()) and bench.size() == 0:
 		_start_loading()
 	elif _after_load == "tutorial":
-		start_tutorial()
+		play_opening_then(start_tutorial)
 
 func _build_scene() -> void:
 	env = Environment.new()
@@ -363,6 +366,9 @@ func _build_scene() -> void:
 	add_child(cast_add)
 	kite = KiteView.new()
 	add_child(kite)
+	storybook = Storybook.new()
+	storybook.main = self
+	add_child(storybook)
 	fx = Fx.new()
 	add_child(fx)
 
@@ -2215,7 +2221,7 @@ func _draw_hud(ci: Node2D) -> void:
 		var h = sz.y * 0.09 * ease(lb, 0.6)
 		ci.draw_rect(Rect2(0, 0, sz.x, h), Color(0, 0, 0, 0.92))
 		ci.draw_rect(Rect2(0, sz.y - h, sz.x, h), Color(0, 0, 0, 0.92))
-	if state == "title":
+	if state == "title" and not story_on:
 		_draw_title(ci, sz)
 	if state == "paused":
 		# paused: no HUD, captions, cards or toasts; only the pause menu (UI layer)
@@ -2650,7 +2656,22 @@ func _update_scenic(dt: float) -> void:
 func menu_story() -> void:
 	synth.play("ui")
 	var ch := int(save.data.story_chapter)
-	start_story(ch if (ch > 0 and not save.data.story_done) else 0)
+	var c0: int = ch if (ch > 0 and not save.data.story_done) else 0
+	if c0 == 0:
+		play_opening_then(start_story.bind(0))
+	else:
+		start_story(c0)
+
+## The opening story (0.8.45) plays once, before the first tutorial or the
+## first story run; afterwards it is replayable from the Story Lab / album.
+func play_opening_then(next: Callable) -> void:
+	if storybook == null or bool(save.data.story.seen.get("opening", false)) or bench.size() > 0 \
+			or (capture_dir != "" and not ("--story" in OS.get_cmdline_user_args())):
+		next.call()
+		return
+	if state != "title":
+		go_title()
+	storybook.play("opening", next)
 
 func menu_story_restart() -> void:
 	synth.play("ui")
@@ -2739,6 +2760,12 @@ func _setup_capture() -> void:
 		cap_steps = [{"do": "maint_lab", "kind": "tower", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw1-offline"},
 			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
 			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
+		return
+	if "--story" in OS.get_cmdline_user_args():
+		# 0.8.45: the opening storybook; the storybook takes a shot after every line
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "story_play", "seq": "opening"}, {"until": "story_done", "max": 240.0},
+			{"do": "wait", "s": 1.5}, {"shot": "s99-after"}, {"do": "quit"}]
 		return
 	if "--missions" in OS.get_cmdline_user_args():
 		# 0.8.45: the Missions page, a mission finishing during a run, results
@@ -3392,6 +3419,10 @@ func _capture_tick(dt: float) -> void:
 			start_quick_benchmark()
 		"missions_page":
 			ui.show_missions()
+		"story_play":
+			storybook.auto_step = 1.4
+			storybook.shot_each = true
+			storybook.play(str(st.seq), go_title, 0, false, true)
 		"stamp_demo":
 			# capture only (isolated save): a few stamps so the book shows its pages
 			for j in [0, 1, 2, 6, 7, 12, 18, 19, 20, 21, 22, 23]:
@@ -4320,7 +4351,7 @@ func _finish_intro() -> void:
 	print("intro: game ready after %.2f s (video %s)" % [_load_t, "skipped" if _intro_skip else "watched"])
 	if _after_load == "tutorial":
 		save.data.seen_version = _version()
-		start_tutorial()
+		play_opening_then(start_tutorial)
 	else:
 		go_title()
 		_maybe_whats_new()
@@ -4848,7 +4879,7 @@ var _bubble_painter: Node2D
 func _draw_bubble(ci: Node2D) -> void:
 	# above his head in world space, so it follows the Garage zoom (0.8.34)
 	var kp := _world_to_screen(Vector2(sim.x, sim.y - 168.0))
-	if not (state in ["title", "results"]) or _bubble_hidden() or loading:
+	if not (state in ["title", "results"]) or _bubble_hidden() or loading or story_on:
 		return
 	if state == "title" and not _life.is_empty() and _life.kind == "music" and not (garage_open or menu_dim):
 		for i in 3:
