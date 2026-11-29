@@ -162,6 +162,19 @@ var hint = ""
 var hint_t = 0.0
 var activity = {}
 var npc_x = 0.0
+## 0.8.45 (owner: "way too many breaks, combine them"): one rest stop per
+## stretch. A stretch with a relay or tower ends at it: a local greets Kavi,
+## he repairs it, then sits and writes. No separate rest and no route prompt
+## after it; the route follows how the stretch went (flawless = wild).
+var stop_act := {}          # the greeting and the notebook line of this stop
+var _rested := false        # this stretch already had its stop at a station
+var _seg_clean := true      # no hits in the stretch just finished
+const GREETINGS := [
+	{"npc": "yiayia", "text": "Yiayia Froso waves from her doorstep: \"The mast went dark again! Eat something after, little courier.\""},
+	{"npc": "shop", "text": "The shopkeeper calls out: \"Kavi! The signal's down since morning. Can you take a look?\""},
+	{"npc": "kid", "text": "A kid runs over: \"The tower's broken! Can you fix it? Can you? Can you?\""},
+	{"npc": "farmer", "text": "A farmer tips her hat: \"Welcome, courier. That old mast needs your hands.\""},
+]
 var rescue = {}
 var finale = {}
 var kite_override = false
@@ -616,6 +629,8 @@ func go_title() -> void:
 					start_lab.call_deferred("relay", k)
 
 func _new_world(b: int) -> void:
+	_rested = false
+	stop_act = {}
 	if maint:
 		maint.abort()
 	track = Track.new()
@@ -855,6 +870,7 @@ func _enter_run() -> void:
 
 func _segment_finished() -> void:
 	# called when Kavi passes seg_end
+	_seg_clean = seg_hits == 0
 	if mode == "tutorial":
 		finish_tutorial()
 		return
@@ -864,6 +880,7 @@ func _segment_finished() -> void:
 			_enter_recovery(true)
 		else:
 			if chapter >= 3:
+				_rested = false
 				_enter_finale()
 			else:
 				_enter_recovery(false)
@@ -891,6 +908,11 @@ const ACTIVITIES := [
 ]
 
 func _enter_recovery(then_junction: bool) -> void:
+	if _rested:
+		# the stop already happened at this stretch's station: no second break
+		_rested = false
+		_pass_stop(then_junction)
+		return
 	_apply_pending_quality()
 	_ground_kite()
 	_clear_ahead()
@@ -910,9 +932,14 @@ func _enter_recovery(then_junction: bool) -> void:
 	caption_t = activity.dur
 	if activity.pose == "photo":
 		save.data.photos = int(save.data.photos) + 1
+	_stretch_turnover(activity.next_chapter)
+	ui.show_skip()
+
+## The bookkeeping between stretches: next country (Endless) or next chapter (Story).
+func _stretch_turnover(next_chapter: bool) -> void:
 	if mode != "story":
 		set_biome((biome + 1) % 4)
-	elif activity.next_chapter:
+	elif next_chapter:
 		var got := _bank_run(2)
 		_toast("Chapter done!  +%d Stamps   +%d Sparks" % [got.stamps, got.sparks], get_viewport_rect().size * Vector2(0.5, 0.22), Color(1.0, 0.85, 0.45), 44)
 		chapter += 1
@@ -921,7 +948,15 @@ func _enter_recovery(then_junction: bool) -> void:
 		save.save()
 		set_biome(chapter)
 		_show_card(Art.biome(chapter).name, "Chapter %d · %s" % [chapter + 1, Art.biome(chapter).country], 2.0)
-	ui.show_skip()
+
+## End of a stretch whose rest stop was at its station: straight on.
+func _pass_stop(then_junction: bool) -> void:
+	_clear_ahead()
+	_stretch_turnover(mode == "story" and stage == "route")
+	if then_junction:
+		_auto_route()
+	else:
+		_begin_next_segment()
 
 func _update_recovery(dt: float) -> void:
 	var d: float = activity.dur
@@ -945,7 +980,7 @@ func _after_recovery() -> void:
 	caption_t = 0.0
 	ui.show_none()
 	if activity.get("junction", false):
-		_enter_junction()
+		_auto_route()
 	else:
 		_begin_next_segment()
 
@@ -957,6 +992,13 @@ func _begin_next_segment() -> void:
 	_enter_run()
 
 # ------------------------------------------------------------------ junction
+## 0.8.45 (owner: the game adapts anyway, so no harder/easier prompt): the
+## route follows the stretch just run. Flawless: the wild route (faster, x1.5);
+## otherwise the scenic one.
+func _auto_route() -> void:
+	state = "junction"
+	choose_route("wild" if _seg_clean else "scenic")
+
 func _enter_junction() -> void:
 	_ground_kite()
 	state = "junction"
@@ -1105,10 +1147,23 @@ func enter_maint() -> void:
 	ui.show_none()
 	synth.set_drive(0.0)
 	kite.expr = "focus"
+	stop_act = {}
+	if mode in ["story", "endless"]:
+		# the rest stop: a local greets Kavi before the repair
+		stop_act = GREETINGS[randi() % GREETINGS.size()].duplicate()
+		var notes := ACTIVITIES.filter(func(a): return a.pose == "read")
+		stop_act.note = notes[randi() % notes.size()].text
+		stop_act.noted = false
+		caption = stop_act.text
+		caption_t = 4.5
 
 ## Back to running after the rest. Held keys don't count as a fresh jump.
 func leave_maint() -> void:
 	_maint_wide = false
+	if not stop_act.is_empty():
+		_rested = true
+		stop_act = {}
+		caption_t = 0.0
 	input_latch = {"jump": true, "down": true, "gust": true, "letter": true}
 	_prev_x = sim.x
 	_prev_y = sim.y
@@ -1160,8 +1215,17 @@ func _update_maint_pose() -> void:
 			kite.pose = "front"
 			kite.expr = "wow"
 		"rest":
-			kite.pose = "front_wave" if fmod(maint.phase_t, 7.0) < 1.6 else "front"
-			kite.expr = "heart" if maint.phase_t < 2.5 else "happy"
+			if not stop_act.is_empty():
+				# the quiet part of the stop: Kavi sits with the view and writes
+				if not stop_act.noted:
+					stop_act.noted = true
+					caption = stop_act.note
+					caption_t = 9.0
+				kite.pose = "front_wave" if maint.phase_t < 1.4 else "read"
+				kite.expr = "heart" if maint.phase_t < 1.4 else "happy"
+			else:
+				kite.pose = "front_wave" if fmod(maint.phase_t, 7.0) < 1.6 else "front"
+				kite.expr = "heart" if maint.phase_t < 2.5 else "happy"
 
 ## Maintenance Lab (dev): a quiet road with one station ahead; after each
 ## repair another one of the same kind appears, so a mechanic can be tried
@@ -1249,6 +1313,8 @@ func _clear_ahead() -> void:
 		story_done_px += maxf(seg_end - sim.x, 0.0)
 	track.obs = track.obs.filter(func(o): return o.x + Track.obstacle_extent(o) < sim.x - 10.0 or (o.t == RESCUE and o.passed))
 	track.motes = track.motes.filter(func(m): return m.x < sim.x)
+	if mode in ["story", "endless"]:
+		maint.stations = maint.stations.filter(func(st): return st.x < sim.x or st.state != "offline")
 	seg_end = minf(seg_end, sim.x)
 
 func _ground_kite() -> void:
@@ -2016,6 +2082,9 @@ func _update_hints(dt: float) -> void:
 func _draw_cast(ci: Node2D, add: bool) -> void:
 	if state == "recovery" and activity.get("npc", "") != "":
 		Chars.npc(ci, Vector2(npc_x, 0), add, t, activity.npc, state_t > 2.0 and state_t < 4.0)
+	if state == "maint" and not stop_act.is_empty() and maint.phase in ["arrive", "open", "task", "task_done"]:
+		# the local who greeted Kavi stands behind him while he works
+		Chars.npc(ci, Vector2(maint._stop_x - 190.0, 0), add, t, stop_act.npc, maint.phase in ["arrive", "open"])
 	if state == "rescue" and rescue.size() > 0:
 		var r = rescue
 		Chars.biker(ci, Vector2(r.bx, r.by), add, t, r.v, r.lean, 1.0 if state_t > 2.9 and state_t < 5.0 else 0.0)
@@ -2616,6 +2685,13 @@ func _setup_capture() -> void:
 				["wave", 0.0, "heart", "k9-wave"], ["fall", 0.0, "scared", "k10-fall"], ["gust", 0.0, "focus", "k11-gust"]]:
 			cap_steps.append_array([{"do": "kpose", "pose": ps[0], "speed": ps[1], "expr": ps[2]}, {"do": "wait", "s": 0.55 if ps[0] == "run" else 1.0}, {"shot": ps[3]}])
 		cap_steps.append({"do": "quit"})
+		return
+	if "--reststop" in OS.get_cmdline_user_args():
+		# 0.8.45: one rest stop per stretch (greeting, repair, writing), then straight on
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "story", "ch": 0}, {"until_state": "maint", "max": 120.0}, {"do": "wait", "s": 1.6}, {"shot": "rs1-greeting"},
+			{"do": "wait", "s": 2.6}, {"shot": "rs2-repair"}, {"until_state": "run", "max": 40.0}, {"do": "wait", "s": 1.5}, {"shot": "rs3-after"},
+			{"do": "wait", "s": 3.0}, {"shot": "rs4-next-stretch"}, {"do": "quit"}]
 		return
 	if "--quickbench" in OS.get_cmdline_user_args():
 		# Settings > Graphics > Run benchmark: must end by itself after about 11.5 s

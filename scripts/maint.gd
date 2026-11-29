@@ -176,7 +176,9 @@ func plan_segment(x0: float, x1: float) -> void:
 			kind = "tower"
 		elif main.seg_idx % 2 == 0:
 			return
-	add_station(lerpf(x0, x1, clampf(float(cfg("maint_at")), 0.25, 0.8)), kind)
+	# 0.8.45 (owner: one rest stop per stretch): the station stands at the end
+	# of its stretch, so the repair, the greeting and the rest are one stop
+	add_station(maxf(x1 - 320.0, x0 + 3000.0), kind)
 
 # ------------------------------------------------------------------ the flow
 ## Every run tick: start an encounter when Kavi reaches an offline station.

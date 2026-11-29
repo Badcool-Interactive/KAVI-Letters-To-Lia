@@ -35,6 +35,10 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - after a tower repair, the keyboard A key (and any arrow) now continues, as the prompt says;
   - Settings › Graphics › Run benchmark really runs again and ends after about 11 s (since the Scenic View picker it cancelled itself and left you in Scenic View);
   - the practice-run dots fill as you go and are all lit at the end (a move done before its prompt never lit its dot).
+- **One rest stop per stretch** (owner: "way too many breaks, combine them"):
+  - a stretch with a relay or tower now ends at it: a local greets Kavi, he repairs it, then sits with the view and writes in his notebook; Continue runs straight into the next stretch;
+  - no separate rest after it, and no "harder or easier" route prompt any more: the game already adapts, so a flawless stretch takes the wild route (faster, x1.5) and any other the scenic one;
+  - stretches without a station keep their short rest (eat, read, map).
 - **Tests:** `run_tests.gd -- --only=test_a,test_b` runs just the named tests between small changes; `--results` captures the results screen.
 - **Store-safety:**
   - the finale line is now "Every letter was a step to you." (Kavi: "I promised I'd come.");
