@@ -31,6 +31,10 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - the keyboard bar shows for the first runs, then only for the first seconds of each stretch, then fades.
   - the results screen shows the run as four tiles (distance, perfect moves, best Tailwind, best score) instead of one long line (branch `claude/small-fixes`).
 - **Shorter tutorial** (branch `claude/small-fixes`): every move is still taught once (13 lessons), but the unprompted repeats are gone and the run-ups are shorter: 32 s of running instead of 49.5 s.
+- **Fixes from the owner's playtest** (branch `claude/small-fixes`):
+  - after a tower repair, the keyboard A key (and any arrow) now continues, as the prompt says;
+  - Settings › Graphics › Run benchmark really runs again and ends after about 11 s (since the Scenic View picker it cancelled itself and left you in Scenic View);
+  - the practice-run dots fill as you go and are all lit at the end (a move done before its prompt never lit its dot).
 - **Tests:** `run_tests.gd -- --only=test_a,test_b` runs just the named tests between small changes; `--results` captures the results screen.
 - **Store-safety:**
   - the finale line is now "Every letter was a step to you." (Kavi: "I promised I'd come.");

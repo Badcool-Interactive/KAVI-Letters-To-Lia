@@ -149,7 +149,16 @@ func filter(raw: Dictionary, sim, dt: float, autopilot: bool) -> Variant:
 		sim.frozen = false
 		return inp
 	var need := _need(bot, sim, sp)
-	if need != "" and (autopilot or not _does(need, raw)):
+	if need != "" and not autopilot and _does(need, raw):
+		# the player did the move on time before any prompt: that lesson is
+		# learned too (owner: the dots stayed unlit and the tutorial seemed to stop early)
+		var j: int = sim.track.first_index_after(sim.x - Sim.HALF_W)
+		if j < sim.track.obs.size():
+			var key0: String = need + str(sim.track.obs[j].t) + ("air" if not sim.on_ground else "")
+			if not prompted.has(key0):
+				prompted[key0] = true
+				lessons += 1
+	elif need != "" and (autopilot or not _does(need, raw)):
 		var i: int = sim.track.first_index_after(sim.x - Sim.HALF_W)
 		if i < sim.track.obs.size():
 			var o: Dictionary = sim.track.obs[i]

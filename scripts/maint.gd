@@ -384,8 +384,9 @@ func key(event: InputEvent) -> bool:
 	if d == Vector2i.ZERO and not act:
 		return false
 	if phase == "rest":
-		if act or d == Vector2i(0, -1):
-			leave()
+		# nothing to steer while resting: any of these keys continues
+		# (owner: the prompt says "A" and the keyboard A did nothing)
+		leave()
 		return true
 	if phase == "task" and task != null:
 		if act:

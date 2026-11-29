@@ -2345,7 +2345,9 @@ func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 	# progress / score
 	if mode == "tutorial":
 		_text(ci, "PRACTICE RUN", Vector2(sz.x * 0.5, top + 46), 34, Color(1, 1, 1, 0.85))
-		var n: int = mini(tut.lessons, Tutorial.TOTAL_LESSONS)
+		# lessons learned, or how far through the course (moves done before their
+		# prompt teach nothing new but still count): all lit at the finish
+		var n: int = mini(maxi(tut.lessons, int(Tutorial.TOTAL_LESSONS * clampf(sim.x / maxf(seg_end, 1.0), 0.0, 1.0))), Tutorial.TOTAL_LESSONS)
 		for i in Tutorial.TOTAL_LESSONS:
 			var px = sz.x * 0.5 + (i - (Tutorial.TOTAL_LESSONS - 1) * 0.5) * 30.0
 			ci.draw_circle(Vector2(px, top + 76), 7.0, Color(0.5, 1.0, 0.9, 0.95) if i < n else Color(1, 1, 1, 0.22))
@@ -2611,6 +2613,12 @@ func _setup_capture() -> void:
 				["wave", 0.0, "heart", "k9-wave"], ["fall", 0.0, "scared", "k10-fall"], ["gust", 0.0, "focus", "k11-gust"]]:
 			cap_steps.append_array([{"do": "kpose", "pose": ps[0], "speed": ps[1], "expr": ps[2]}, {"do": "wait", "s": 0.55 if ps[0] == "run" else 1.0}, {"shot": ps[3]}])
 		cap_steps.append({"do": "quit"})
+		return
+	if "--quickbench" in OS.get_cmdline_user_args():
+		# Settings > Graphics > Run benchmark: must end by itself after about 11.5 s
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "quickbench"}, {"do": "wait", "s": 3.0}, {"shot": "qb1-running"},
+			{"do": "wait", "s": 10.0}, {"shot": "qb2-done"}, {"do": "quit"}]
 		return
 	if "--results" in OS.get_cmdline_user_args():
 		# The results screen after a short Endless run (and with a new best).
@@ -3210,6 +3218,8 @@ func _capture_tick(dt: float) -> void:
 				_say(BAD_TRIES[0], 3.2)
 		"about":
 			ui.show_about()
+		"quickbench":
+			start_quick_benchmark()
 		"maint_lab":
 			start_lab(st.kind, st.task)
 		"maint_bot":
@@ -4375,7 +4385,9 @@ func start_quick_benchmark() -> void:
 	q_bad = 0
 	q_good = 0
 	q_upgraded = false
-	menu_scenic()
+	# straight into Scenic View: menu_scenic() only opens the picker (0.8.35),
+	# so the benchmark cancelled itself and Scenic View never ended (owner report)
+	start_scenic()
 	_toast("Benchmark: 10 seconds...", Vector2(get_viewport_rect().size.x * 0.5, get_viewport_rect().size.y * 0.2), Color(1, 1, 1, 0.85), 30)
 
 func _quick_bench_tick(dt: float) -> void:
