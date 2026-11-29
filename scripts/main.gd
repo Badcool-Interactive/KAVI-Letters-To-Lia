@@ -22,6 +22,9 @@ const Tutorial = preload("res://scripts/tutorial.gd")
 const Missions = preload("res://scripts/missions.gd")
 const Storybook = preload("res://scripts/story/storybook.gd")
 const Comic = preload("res://scripts/story/comic.gd")
+const ArtA = preload("res://scripts/story/art_a.gd")
+const ArtB = preload("res://scripts/story/art_b.gd")
+const ArtC = preload("res://scripts/story/art_c.gd")
 const Maint = preload("res://scripts/maint.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
@@ -32,6 +35,9 @@ var save = Save.new()
 var missions                # missions.gd: three active missions + the Stamp Book (0.8.45)
 var storybook               # story/storybook.gd: the story panels (0.8.45)
 var comic                   # story/comic.gd: PROTOTYPE living map + comic panels (Story Lab only)
+var art_a                   # story/art_a.gd: ART EXPERIMENT A, cinematic storybook (Story Lab only)
+var art_b                   # story/art_b.gd: ART EXPERIMENT B, living miniature world (3D)
+var art_c                   # story/art_c.gd: ART EXPERIMENT C, premium graphic novel
 var story_on := false       # a story sequence is on screen (title overlay and chatter hidden)
 var _mission_t := 0.0
 var ads = Ads.new()
@@ -374,6 +380,12 @@ func _build_scene() -> void:
 	comic = Comic.new()
 	comic.main = self
 	add_child(comic)
+	art_a = ArtA.new()
+	add_child(art_a)
+	art_b = ArtB.new()
+	add_child(art_b)
+	art_c = ArtC.new()
+	add_child(art_c)
 	fx = Fx.new()
 	add_child(fx)
 
@@ -2766,6 +2778,19 @@ func _setup_capture() -> void:
 			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
 			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
 		return
+	if "--art-c" in OS.get_cmdline_user_args():
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "art_play", "which": "c"}, {"until": "art_done", "max": 60.0}, {"do": "quit"}]
+		return
+	if "--art-b" in OS.get_cmdline_user_args():
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "art_play", "which": "b"}, {"until": "art_done", "max": 60.0}, {"do": "quit"}]
+		return
+	if "--art-a" in OS.get_cmdline_user_args():
+		# 0.8.45 art experiment A: shots at the key moments of the directed shot
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "art_play", "which": "a"}, {"until": "art_done", "max": 60.0}, {"do": "quit"}]
+		return
 	if "--comic" in OS.get_cmdline_user_args():
 		# 0.8.45 prototype: the living map + comic panels; a shot after every beat
 		save.data.tutorial_done = true
@@ -3430,6 +3455,12 @@ func _capture_tick(dt: float) -> void:
 			start_quick_benchmark()
 		"missions_page":
 			ui.show_missions()
+		"art_play":
+			var ex = {"a": art_a, "b": art_b, "c": art_c}[st.which]
+			ex.shots = [1.5, 5.0, 7.8, 9.6, 12.0, 14.6, 16.6, 18.8, 20.2, 22.9, 25.6, 29.0, 31.0]
+			if st.which == "c":
+				ex.shots = [1.0, 3.0, 5.2, 7.5, 9.6, 11.5, 14.0, 16.2, 17.6, 19.4, 22.0, 25.5, 28.5]
+			ex.play(self, go_title)
 		"comic_play":
 			comic.auto_step = 1.6
 			comic.shot_each = true
