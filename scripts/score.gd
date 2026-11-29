@@ -19,7 +19,9 @@ extends Node
 const Data = preload("res://scripts/score_data.gd")
 const GAME_BUS := &"Game"
 const JUMP_FADE := 0.12        # s: the old section fades this fast when we jump mid-section
-const COUNTRY_FADE := 1.6      # s: crossfade between countries
+const COUNTRY_OUT := 2.5       # s: a new country: the old song fades out calmly...
+const COUNTRY_GAP := 3.0       # s: ...then this much silence before the new song starts (no crossfade)
+const COUNTRY_BACK := 0.6      # s: back to the fading country before the gap ends: it fades back in
 const LAYER_IN := 0.05         # s: a layer enters on the bar line
 const LAYER_OUT_BARS := 0.5    # bars: a layer leaves over half a bar
 
@@ -53,6 +55,8 @@ var _st_players: Array = []
 var _prev_state := ""
 var _reg: Array = []           # web: files still to decode into browser samples
 var _reg_t := 0.0
+var _switch_t := -1.0          # s until the next country's song starts; -1: no switch waiting
+var _next_c := -1
 var history: Array = []        # recent sections (tests and the debug overlay)
 var last_late := 0.0           # s: how late the last section change was noticed (compensated)
 
@@ -124,7 +128,7 @@ func _drop_unused() -> void:
 	if not OS.has_feature("web"):
 		return
 	for c in _cache.keys():
-		if c != country and not _country_playing(c):
+		if c != country and c != _next_c and not _country_playing(c):
 			_cache.erase(c)
 
 func _country_playing(c: int) -> bool:
@@ -168,10 +172,44 @@ func available() -> bool:
 
 # ------------------------------------------------------------------ control
 func set_country(c: int) -> void:
-	if c < 0 or c >= Data.COUNTRIES.size() or (c == country and not _sets.is_empty()):
+	if c < 0 or c >= Data.COUNTRIES.size():
 		return
+	if _switch_t >= 0.0:
+		if c == country:
+			# back to the song that is fading out: bring it back instead
+			_switch_t = -1.0
+			_next_c = -1
+			_sets[-1].rate = -1.0 / COUNTRY_BACK
+		else:
+			_next_c = c
+			_load(c)
+		return
+	if c == country and not _sets.is_empty():
+		return
+	if _audible():
+		# one song goes out calmly, a moment of silence, then the next one starts
+		for s in _sets:
+			s.rate = maxf(s.rate, 1.0 / COUNTRY_OUT)
+		_switch_t = COUNTRY_OUT + COUNTRY_GAP
+		_next_c = c
+		_load(c)
+		return
+	_switch(c)
+
+func waiting() -> bool:
+	return _switch_t >= 0.0
+
+func _audible() -> bool:
+	if country < 0 or _sets.is_empty() or music_vol <= 0.001:
+		return false
+	for p in _sets[-1].p:
+		if p != null and p.playing:
+			return true
+	return false
+
+func _switch(c: int) -> void:
 	for s in _sets:
-		s.rate = maxf(s.rate, 1.0 / COUNTRY_FADE)
+		s.rate = maxf(s.rate, 1.0 / COUNTRY_OUT)
 	country = c
 	_c = Data.COUNTRIES[c]
 	_streams = _load(c)
@@ -376,6 +414,15 @@ func update(dt: float) -> void:
 	if country < 0 or _sets.is_empty():
 		return
 	_decode_tick(dt)
+	if _switch_t >= 0.0:
+		_switch_t -= dt
+		if _switch_t > 0.0:
+			_fade(dt)        # the old song only fades; no new sections or bars
+			return
+		_switch_t = -1.0
+		var c := _next_c
+		_next_c = -1
+		_switch(c)
 	var pos := position()
 	if pos >= _sec_len:
 		_start(_next(), pos - _sec_len, false)
@@ -388,9 +435,12 @@ func update(dt: float) -> void:
 		var target := 1.0 if _on[k] else 0.0
 		var rate := 1.0 / LAYER_IN if target > _gain[k] else 1.0 / (_bar_s * LAYER_OUT_BARS)
 		_gain[k] = move_toward(_gain[k], target, dt * rate)
+	_fade(dt)
+
+func _fade(dt: float) -> void:
 	var cur: Dictionary = _sets[-1]
 	for s in _sets.duplicate():
-		s.fade = maxf(s.fade - dt * s.rate, 0.0)
+		s.fade = clampf(s.fade - dt * s.rate, 0.0, 1.0)
 		var alive := false
 		for k in 4:
 			var p: AudioStreamPlayer = s.p[k]
@@ -399,6 +449,8 @@ func update(dt: float) -> void:
 			if p.playing and s.fade > 0.0:
 				p.volume_db = _db(k, s.fade * s.lift)
 				alive = true
+			elif p.playing:
+				p.volume_db = -80.0
 		if not alive and s != cur:
 			for p in s.p:
 				if p != null:
@@ -420,6 +472,8 @@ func stop_all() -> void:
 	_sets.clear()
 	for p in _st_players:
 		p.stop()
+	_switch_t = -1.0
+	_next_c = -1
 	country = -1
 	section = ""
 

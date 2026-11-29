@@ -9,6 +9,8 @@ var t := 0.0
 var fails := 0
 var lates: Array = []
 var _orig_start: Callable
+var phase := 0
+var t_switch := 0.0
 
 func _initialize() -> void:
 	if not OS.has_environment("KAVI_TEST_ISOLATED"):
@@ -17,23 +19,38 @@ func _initialize() -> void:
 		return
 	sc = Score.new()
 	root.add_child(sc)
-	sc.debug_log = true
 	sc.program = "run"
 	sc.drive = 1.0
-	sc.set_country(0)
 
 func _process(delta: float) -> bool:
+	if sc.country < 0:
+		# first frame: the player is in the tree now (play() needs it)
+		sc.debug_log = true
+		sc.set_country(0)
+		return false
 	t += delta
 	sc.update(delta)
-	if t > 9.5:
+	if phase == 0 and t > 9.5:
 		var h: Array = sc.history
 		_check(h.size() >= 2 and h[0] == "I" and h[1] == "A", "intro then verse (%s)" % [h])
 		_check(sc.last_late >= 0.0 and sc.last_late < 0.05, "section change noticed %.3f s late (compensated by the start offset)" % sc.last_late)
-		_check(not sc._use_wall, "audio clock available (not the wall-clock fallback)")
+		_check(not sc._use_wall and sc._master() != null and sc._master().playing, "audio clock available and the section is really playing")
 		_check(sc._gain[1] > 0.99 and sc._gain[3] < 0.01, "running: drums on, lead off (%s)" % [sc._gain])
 		_check(sc._sets.size() <= 2, "old section freed after its tail (%d sets)" % sc._sets.size())
+		# a new country: the old song fades out, 3 s of silence, then the new one starts
+		sc.set_country(1)
+		_check(sc.waiting() and sc.country == 0, "new country waits for the old song to fade out")
+		t_switch = t
+		phase = 1
+	elif phase == 1 and t > t_switch + sc.COUNTRY_OUT + 0.5:
+		_check(sc.waiting() and sc.country == 0, "silence between countries (still waiting)")
+		_check(sc._sets[-1].fade == 0.0, "old song faded out (fade %.2f)" % sc._sets[-1].fade)
+		phase = 2
+	elif phase == 2 and t > t_switch + sc.COUNTRY_OUT + sc.COUNTRY_GAP + 0.5:
+		_check(not sc.waiting() and sc.country == 1 and sc.history[-1] == "I", "new country starts with its intro after the gap (%s)" % [sc.history])
 		print("score live: %s" % ("OK" if fails == 0 else "%d failures" % fails))
 		sc.shutdown()
+		sc.free()
 		quit(1 if fails > 0 else 0)
 	return false
 
