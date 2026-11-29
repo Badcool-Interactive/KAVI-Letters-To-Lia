@@ -628,6 +628,45 @@ func _parcel(ci: Node2D, r: Rect2, seed: int) -> void:
 	# scuffed corner
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(r.position.x + 3, r.end.y - 3), Vector2(r.position.x + 14, r.end.y - 3), Vector2(r.position.x + 3, r.end.y - 11)]), Color(kc.darkened(0.25), 0.6))
 
+## 0.8.45 (review: modern cardboard looked cheap and out of place): the
+## stacked tower is built from each country's own containers: wicker
+## baskets, painted beehives, fish crates, snow-capped hay bales.
+func _crate(ci: Node2D, r: Rect2, seed: int) -> void:
+	var cty := _country()
+	var hv := Art.hash01(seed, 3)
+	match cty:
+		"pavers":
+			var wc := Color(0.86, 0.68, 0.42).lerp(pal.rim, 0.1).darkened(hv * 0.08)
+			_solid(ci, Art.rrect(r, 8.0), wc, 2.6, true)
+			for k in int(r.size.y / 7.0):
+				var yy := r.position.y + 4.0 + k * 7.0
+				ci.draw_line(Vector2(r.position.x + 4, yy), Vector2(r.end.x - 4, yy), wc.darkened(0.22), 1.6, Art.AA)
+			ci.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 4), wc.darkened(0.3))
+		"moss":
+			var hc: Color = [Color(0.96, 0.76, 0.28), Color(0.40, 0.62, 0.78), Color(0.90, 0.46, 0.32)][int(hv * 3.0) % 3]
+			_solid(ci, Art.rrect(r, 4.0), hc.lerp(pal.rim, 0.1), 2.6, true)
+			ci.draw_rect(Rect2(r.position.x - 3, r.position.y - 5, r.size.x + 6, 7), Color(0.55, 0.36, 0.22))
+			ci.draw_rect(Rect2(r.get_center().x - 9, r.end.y - 10, 18, 4), INK)
+			for k in 3:
+				ci.draw_circle(Vector2(r.get_center().x - 12 + k * 11 + sin(t * 6.0 + k + seed) * 3.0, r.end.y - 16 - k * 3), 1.8, Color(0.15, 0.12, 0.05))
+		"boards":
+			var bc := Color(0.38, 0.55, 0.66).lerp(pal.rim, 0.1).darkened(hv * 0.1)
+			_solid(ci, Art.rrect(r, 3.0), bc, 2.6, true)
+			for k in 3:
+				var yy := r.position.y + (k + 0.5) * r.size.y / 3.0
+				ci.draw_line(Vector2(r.position.x + 3, yy), Vector2(r.end.x - 3, yy), bc.darkened(0.3), 2.0, Art.AA)
+			ci.draw_colored_polygon(Art.ellipse(Vector2(r.end.x - 14, r.position.y + 2), Vector2(10, 4), 10), Color(0.74, 0.80, 0.86))
+		"snow":
+			var hy := Color(0.86, 0.72, 0.40).lerp(pal.rim, 0.1).darkened(hv * 0.1)
+			_solid(ci, Art.rrect(r, 6.0), hy, 2.6, true)
+			for k in 5:
+				var xx := r.position.x + 6 + k * (r.size.x - 12) / 4.0
+				ci.draw_line(Vector2(xx, r.position.y + 6), Vector2(xx + 3, r.end.y - 4), hy.darkened(0.2), 1.4, Art.AA)
+			ci.draw_line(Vector2(r.position.x + 2, r.get_center().y), Vector2(r.end.x - 2, r.get_center().y), Color(0.45, 0.28, 0.18), 2.5, Art.AA)
+			ci.draw_colored_polygon(Art.rrect(Rect2(r.position.x - 2, r.position.y - 6, r.size.x + 4, 9), 4.0), Color(0.94, 0.97, 1.0))
+		_:
+			_parcel(ci, r, seed)
+
 ## Country flavour for obstacles (0.8.18). Same hitboxes everywhere.
 func _country() -> String:
 	return str(pal.get("surface", "pavers"))
@@ -799,16 +838,39 @@ func _cart(ci: Node2D, o: Dictionary) -> void:
 	var top: float = -o.h + 18.0
 	var body := Rect2(o.x, top + jig * 0.3, o.w, o.h - 40.0)
 	# fruit heap first so the box rim covers its base
-	var fruit: Array = [Color(1.0, 0.55, 0.12), Color(0.95, 0.25, 0.22), Color(0.98, 0.80, 0.20)]
-	var fc: Color = fruit[int(Art.hash01(int(o.seed), 5) * 3.0) % 3]
+	# 0.8.45 (review: oranges in the snow broke the world): each country
+	# loads its own cargo: lemons and olives, roses, fish, firewood
+	var cty := _country()
 	var n := int(o.w / 15.0)
 	for row in 2:
 		for k in n - row:
 			var fx: float = o.x + 9.0 + (k + row * 0.5) * ((o.w - 18.0) / maxf(n - 1, 1))
 			var fy: float = top - 4.0 - row * 11.0 + jig + sin(k * 1.7 + roll * 0.05) * (1.5 if rolling else 0.0)
-			ci.draw_circle(Vector2(fx, fy), 8.0, INK)
-			ci.draw_circle(Vector2(fx, fy), 6.5, fc.darkened(Art.hash01(k + row * 9, int(o.seed)) * 0.15))
-			ci.draw_circle(Vector2(fx - 2.0, fy - 2.5), 2.0, Color(1, 1, 1, 0.45))
+			var hv: float = Art.hash01(k + row * 9, int(o.seed))
+			match cty:
+				"moss":
+					ci.draw_circle(Vector2(fx, fy), 8.0, INK)
+					ci.draw_circle(Vector2(fx, fy), 6.5, Color(0.92, 0.30, 0.45).darkened(hv * 0.2))
+					ci.draw_arc(Vector2(fx, fy), 3.4, 0.0, 4.5, 8, Color(0.70, 0.12, 0.28), 1.6, Art.AA)
+					ci.draw_colored_polygon(Art.ellipse(Vector2(fx + 6.0, fy + 4.0), Vector2(4, 2), 8, 0.5), LEAF)
+				"boards":
+					var fsh := Color(0.70, 0.78, 0.86).darkened(hv * 0.15)
+					ci.draw_colored_polygon(Art.ellipse(Vector2(fx, fy), Vector2(10, 5.5), 12, 0.2), INK)
+					ci.draw_colored_polygon(Art.ellipse(Vector2(fx, fy), Vector2(8.5, 4.2), 12, 0.2), fsh)
+					ci.draw_colored_polygon(PackedVector2Array([Vector2(fx + 7, fy + 1), Vector2(fx + 13, fy - 3), Vector2(fx + 13, fy + 5)]), fsh.darkened(0.2))
+					ci.draw_circle(Vector2(fx - 5, fy - 1), 1.2, INK)
+				"snow":
+					var lc2 := Color(0.55, 0.36, 0.22).darkened(hv * 0.2)
+					ci.draw_circle(Vector2(fx, fy), 8.0, INK)
+					ci.draw_circle(Vector2(fx, fy), 6.5, lc2)
+					ci.draw_arc(Vector2(fx, fy), 3.5, 0.0, TAU, 10, Color(0.85, 0.66, 0.44), 1.4, Art.AA)
+					if row == 1:
+						ci.draw_colored_polygon(Art.ellipse(Vector2(fx, fy - 6.0), Vector2(7, 2.5), 8), Color(0.94, 0.97, 1.0))
+				_:
+					var fc: Color = Color(0.98, 0.86, 0.22) if hv < 0.6 else Color(0.42, 0.52, 0.20)
+					ci.draw_circle(Vector2(fx, fy), 8.0, INK)
+					ci.draw_circle(Vector2(fx, fy), 6.5, fc.darkened(hv * 0.12))
+					ci.draw_circle(Vector2(fx - 2.0, fy - 2.5), 2.0, Color(1, 1, 1, 0.45))
 	_solid(ci, Art.rrect(body, 5.0), wood, 3.0, true)
 	for k in 3:
 		var py: float = body.position.y + 8.0 + k * (body.size.y - 16.0) / 2.0
@@ -874,11 +936,8 @@ func _tower(ci: Node2D, o: Dictionary) -> void:
 	for k in 3:
 		var ph: float = h * sizes[k]
 		var inset: float = o.w * (0.04 * k) + (Art.hash01(seed, 20 + k) - 0.5) * 6.0
-		_parcel(ci, Rect2(o.x + inset, y - ph, o.w - inset * 2.0, ph), seed + k * 5)
+		_crate(ci, Rect2(o.x + inset, y - ph, o.w - inset * 2.0, ph), seed + k * 5)
 		y -= ph
-	# striped "this way up" tape on the middle parcel
-	var my := -h * 0.55
-	ci.draw_line(Vector2(o.x + 6, my), Vector2(o.x + o.w - 6, my), Color(0.92, 0.32, 0.30, 0.85), 4.0, Art.AA)
 	# a little cat napping on top, tail swishing
 	var c := Vector2(o.x + o.w * 0.5, -h - 7.0)
 	var fur := Color(0.95, 0.62, 0.32).lerp(pal.rim, 0.12)
@@ -995,13 +1054,23 @@ func _beam(ci: Node2D, o: Dictionary) -> void:
 func _gate(ci: Node2D, o: Dictionary) -> void:
 	var body := _mat()
 	var x: float = o.x
-	_solid(ci, Art.rrect(Rect2(x - 10, -o.h, 14, o.h), 6.0), _wood().darkened(0.35))
-	_solid(ci, Art.rrect(Rect2(x + o.w - 4, -o.h, 14, o.h), 6.0), _wood().darkened(0.35))
+	# 0.8.45 (review: the same gate everywhere): each country has its own gate
+	# (Aegean-blue door between whitewashed posts, a carved folk gate, a reed
+	# fence, a snowy log gate). Same size, same hitbox, same swing.
+	var cty := _country()
+	var post_c: Color = {"pavers": Color(0.93, 0.91, 0.86), "moss": Color(0.42, 0.27, 0.17), "boards": Color(0.55, 0.45, 0.30), "snow": Color(0.36, 0.26, 0.20)}.get(cty, _wood().darkened(0.35))
+	post_c = post_c.lerp(pal.rim, 0.10)
+	_solid(ci, Art.rrect(Rect2(x - 10, -o.h, 14, o.h), 6.0), post_c)
+	_solid(ci, Art.rrect(Rect2(x + o.w - 4, -o.h, 14, o.h), 6.0), post_c)
+	if cty == "snow":
+		for px0 in [x - 12.0, x + o.w - 6.0]:
+			ci.draw_colored_polygon(Art.ellipse(Vector2(px0 + 9.0, -o.h - 1.0), Vector2(11, 5), 12), Color(0.94, 0.97, 1.0))
 	var f = clampf(o.open_t / 0.45, 0.0, 1.0)
 	var swing = ease(f, 0.4) * 1.45
 	var hinge = Vector2(x + o.w * 0.5, -o.h)
 	ci.draw_set_transform(hinge, -swing, Vector2.ONE)
-	var wood := _wood()
+	var wood: Color = {"pavers": Color(0.20, 0.45, 0.80), "moss": Color(0.62, 0.38, 0.22), "boards": Color(0.84, 0.72, 0.44), "snow": Color(0.52, 0.36, 0.24)}.get(cty, _wood())
+	wood = wood.lerp(pal.rim, 0.10)
 	# 0.8.44.2: a real garden gate: pointed pickets, rails and a Z brace,
 	# iron hinge straps with a ring latch, ivy creeping up one side
 	var gw: float = o.w - 8.0
@@ -1024,10 +1093,40 @@ func _gate(ci: Node2D, o: Dictionary) -> void:
 		for bx in [gx0 + 4.0, gx0 + gw * 0.2, gx0 + gw * 0.38]:
 			ci.draw_circle(Vector2(bx, ry), 2.0, Color(0.6, 0.62, 0.68))
 	ci.draw_arc(Vector2(gx0 + gw - 10, o.h * 0.5), 7.0, 0.0, TAU, 14, iron, 3.0, Art.AA)
-	for k in 7:
-		var iy: float = o.h - 16.0 - k * o.h * 0.1
-		var ix: float = gx0 + 6.0 + sin(k * 1.9) * 5.0
-		ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 4.5), 10, 0.6 + k), LEAF.darkened(0.35 + 0.05 * (k % 2)))
+	match cty:
+		"pavers":
+			# bougainvillea spilling down one side
+			for k in 9:
+				var iy: float = o.h - 18.0 - k * o.h * 0.09
+				var ix: float = gx0 + 6.0 + sin(k * 1.9) * 6.0
+				ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 5), 10, 0.6 + k), LEAF.darkened(0.3))
+				ci.draw_circle(Vector2(ix + 4.0, iy - 3.0), 3.6, Color(0.95, 0.30, 0.62))
+		"moss":
+			# a carved folk rosette with painted dots
+			var rc := Vector2(0, o.h * 0.48)
+			ci.draw_circle(rc, 15.0, wood.darkened(0.35))
+			for k in 8:
+				var a8: float = TAU * k / 8.0
+				ci.draw_circle(rc + Vector2(cos(a8), sin(a8)) * 10.0, 2.6, Color(0.92, 0.25, 0.22) if k % 2 == 0 else Color(0.98, 0.93, 0.80))
+			ci.draw_circle(rc, 4.0, Color(0.98, 0.80, 0.30))
+		"boards":
+			# twine ties binding the reeds
+			for ry in [o.h * 0.35, o.h * 0.6]:
+				ci.draw_line(Vector2(gx0, ry), Vector2(gx0 + gw, ry), Color(0.45, 0.28, 0.18), 3.0, Art.AA)
+		"snow":
+			# snow resting on the rails and picket tips
+			for ry in [o.h * 0.18, o.h * 0.78]:
+				ci.draw_colored_polygon(Art.rrect(Rect2(gx0 - 2, ry - 10, gw + 4, 6), 3.0), Color(0.94, 0.97, 1.0))
+			for k in np:
+				ci.draw_circle(Vector2(gx0 + k * pw + pw * 0.5, 8.0), 4.0, Color(0.94, 0.97, 1.0))
+		_:
+			for k in 7:
+				var iy: float = o.h - 16.0 - k * o.h * 0.1
+				var ix: float = gx0 + 6.0 + sin(k * 1.9) * 5.0
+				ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 4.5), 10, 0.6 + k), LEAF.darkened(0.35 + 0.05 * (k % 2)))
+	if cty in ["snow", "moss"]:
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return   # no garden pinwheel on a forest or mountain gate
 	var hub = Vector2(0, o.h * 0.55)
 	var spin = t * (0.8 + f * 14.0)
 	for k in 4:
