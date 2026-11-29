@@ -799,7 +799,9 @@ func _feature(ci: Node2D, layer: int, kind: String, p: Vector2, s: float, col: C
 			var foot: Vector2 = p + Vector2((Art.hash01(seed, 6) - 0.5) * pw * 0.3, 60)
 			# the face away from the sun in shade, the sunny face warmed by the rim light
 			for side in [1.0, -1.0]:
-				var e: PackedVector2Array = right if side > 0.0 else left
+				# the edge runs foot -> summit; the face goes summit -> down the edge -> foot
+				var e: PackedVector2Array = (right if side > 0.0 else left).duplicate()
+				e.reverse()
 				var face := PackedVector2Array([top])
 				face.append_array(e)
 				face.append(rf if side > 0.0 else lf)
