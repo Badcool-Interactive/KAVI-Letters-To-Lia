@@ -2612,6 +2612,12 @@ func _setup_capture() -> void:
 			cap_steps.append_array([{"do": "kpose", "pose": ps[0], "speed": ps[1], "expr": ps[2]}, {"do": "wait", "s": 0.55 if ps[0] == "run" else 1.0}, {"shot": ps[3]}])
 		cap_steps.append({"do": "quit"})
 		return
+	if "--results" in OS.get_cmdline_user_args():
+		# The results screen after a short Endless run (and with a new best).
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "endless"}, {"do": "wait", "s": 8.0}, {"do": "end_run"}, {"do": "wait", "s": 2.5}, {"shot": "r1-results"},
+			{"do": "endless"}, {"do": "wait", "s": 4.0}, {"do": "end_run"}, {"do": "wait", "s": 2.5}, {"shot": "r2-results"}, {"do": "quit"}]
+		return
 	if "--loading" in OS.get_cmdline_user_args():
 		# The loading screen, the reveal and the menu slide-in.
 		save.data.tutorial_done = true

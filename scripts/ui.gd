@@ -1484,7 +1484,12 @@ func show_results(r: Dictionary) -> void:
 	_heading(v, "NEW BEST!" if r.new_best else "Run complete", 80, Color(1.0, 0.85, 0.45) if r.new_best else Color(1, 0.96, 0.9))
 	var sc_l := _heading(v, "Score  0", 54)
 	_count_up(sc_l, int(r.score), bool(r.new_best))
-	_small(v, "%d m   ·   %d perfect moves   ·   best Tailwind x%d   ·   best score %d" % [r.dist, r.perfects, r.tier, r.best], 26, Color(1, 1, 1, 0.8))
+	# 0.8.45 (review "a flat results screen"): the run's numbers as a row of
+	# tiles (big number, small label) instead of one long line
+	_stat_tiles(v, [[str(int(r.dist)) + " m", "distance", Color(1, 0.97, 0.9)],
+		[str(int(r.perfects)), "perfect moves", Color(0.65, 1.0, 0.85)],
+		["x%d" % int(r.tier), "best Tailwind", Color(0.65, 0.95, 1.0)],
+		[str(int(r.best)), "best score", Color(1.0, 0.85, 0.45) if r.new_best else Color(1, 1, 1, 0.85)]])
 	_gap(v, 6)
 	_small(v, "Collected:  +%d Stamps    +%d Sparks" % [r.get("banked", r.stamps), r.sparks], 30, Color(1.0, 0.86, 0.5))
 	_small(v, "Spend them in the Garage. Sparks come from Tailwind x4 and every 10 perfect moves.", 22, Color(1, 1, 1, 0.55))
@@ -1498,6 +1503,22 @@ func show_results(r: Dictionary) -> void:
 		_item(v, "Double my Stamps (+%d) with a short ad" % int(r.stamps), main.watch_ad_double, 28)
 	_item(v, "Main menu", main.go_title, 40)
 	b.grab_focus.call_deferred()
+
+func _stat_tiles(v: Container, tiles: Array) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 40)
+	v.add_child(row)
+	for t in tiles:
+		var tile := VBoxContainer.new()
+		tile.add_theme_constant_override("separation", -4)
+		row.add_child(tile)
+		var n := _small(tile, t[0], 42, t[2])
+		var l := _small(tile, t[1], 20, Color(1, 1, 1, 0.6))
+		for x in [n, l]:
+			x.custom_minimum_size.x = 0
+			x.autowrap_mode = TextServer.AUTOWRAP_OFF
+			x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func show_story_over(ch: int) -> void:
 	var v := _center(720)

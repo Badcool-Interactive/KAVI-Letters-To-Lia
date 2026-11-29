@@ -29,6 +29,9 @@ This build follows three reviews (visual per country, music, whole game), saved 
 - **Screens:**
   - results, out-of-hearts, pause and other messages sit on a soft card instead of on the busy scene;
   - the keyboard bar shows for the first runs, then only for the first seconds of each stretch, then fades.
+  - the results screen shows the run as four tiles (distance, perfect moves, best Tailwind, best score) instead of one long line (branch `claude/small-fixes`).
+- **Shorter tutorial** (branch `claude/small-fixes`): every move is still taught once (13 lessons), but the unprompted repeats are gone and the run-ups are shorter: 32 s of running instead of 49.5 s.
+- **Tests:** `run_tests.gd -- --only=test_a,test_b` runs just the named tests between small changes; `--results` captures the results screen.
 - **Store-safety:**
   - the finale line is now "Every letter was a step to you." (Kavi: "I promised I'd come.");
   - Lia's letter reads "You promised you'd come. Every letter is a step closer.";

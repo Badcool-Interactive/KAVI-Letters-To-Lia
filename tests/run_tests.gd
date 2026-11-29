@@ -18,6 +18,14 @@ func _initialize() -> void:
 		push_error("Refusing to run: user data dir is not isolated (%s)" % data_dir)
 		quit(2)
 		return
+	# Quick runs between small changes: --only=test_tutorial,test_verbs (after `--`)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			for t in a.trim_prefix("--only=").split(","):
+				call(t)
+			print("checks: %d  failures: %d (only %s)" % [checks, failures, a.trim_prefix("--only=")])
+			quit(1 if failures > 0 or checks == 0 else 0)
+			return
 	test_fairness()
 	test_unfair_detected()
 	test_smooth_start()

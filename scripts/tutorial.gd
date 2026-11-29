@@ -26,10 +26,13 @@ static func build(track) -> float:
 	rng.seed = 4242
 	var sp := SPEED
 	# [type, seconds of running before it]
-	var seq := [[HURDLE, 3.0], [HURDLE, 2.4], [BEAM, 2.6], [GAP, 2.6], [WIDE_GAP, 2.8],
-		[GATE, 2.8], [BELL, 3.4], [BLOOM, 3.0], [HURDLE, 3.0], [-1, 0.0], [HURDLE, 2.6], [GAP, 2.2],
+	# 0.8.45 (review "a long tutorial"): every move is taught once, with no
+	# unprompted repeats and shorter run-ups (the game freezes on each prompt,
+	# so the player still has time to read). About 40 % shorter; same 13 lessons.
+	var seq := [[HURDLE, 2.6], [BEAM, 2.0], [GAP, 2.0], [WIDE_GAP, 2.2],
+		[GATE, 2.0], [BELL, 2.2], [BLOOM, 2.2], [HURDLE, 2.0], [-1, 0.0],
 		# 0.8.41 (owner): the newer obstacles get a lesson too
-		[CART, 3.4], [FLOCK, 3.0], [TOWER, 3.0]]
+		[CART, 2.4], [FLOCK, 2.2], [TOWER, 2.2]]
 	var placed: Array = []
 	var t := 0.0
 	for step in seq:
@@ -45,7 +48,7 @@ static func build(track) -> float:
 			o.h = 64.0
 		placed.append(o)
 		t += Track.obstacle_extent(o) / sp
-	var end_x := (t + 3.0) * sp
+	var end_x := (t + 2.0) * sp
 	for o in placed:
 		track.obs.append(o)
 	track._place_motes(placed, 0.0, end_x, sp, rng)
