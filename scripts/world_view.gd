@@ -811,20 +811,12 @@ func _feature(ci: Node2D, layer: int, kind: String, p: Vector2, s: float, col: C
 					ci.draw_colored_polygon(face, Color(pal.rim, 0.10 * light * wgt))
 				else:
 					ci.draw_colored_polygon(face, Color(0, 0, 0, 0.16 * col.a))
-			# crease lines running down from the summit
-			for c in 3:
-				var cx: float = (Art.hash01(seed, 20 + c) - 0.5) * pw * 0.9
-				var cend: Vector2 = p + Vector2(cx, 40)
-				var cmid: Vector2 = top.lerp(cend, 0.5) + Vector2((Art.hash01(seed, 30 + c) - 0.5) * pw * 0.15, 0)
-				var lit_c: bool = (cx > 0.0) == (sd > 0.0)
-				var cc := Color(pal.rim, 0.13 * light) if lit_c else Color(0, 0, 0, 0.12 * col.a)
-				ci.draw_polyline(PackedVector2Array([top.lerp(cmid, 0.12), top.lerp(cmid, 0.55), cmid.lerp(top, 0.15)]), cc, 1.5 * s + 1.0, Art.AA)
 			# bright ridge on the sunny edge
 			var sunny: PackedVector2Array = right if sd > 0.0 else left
 			var ridge_line := PackedVector2Array([top])
 			for k in mini(4, sunny.size()):
 				ridge_line.append(sunny[sunny.size() - 1 - k])
-			ci.draw_polyline(ridge_line, Color(pal.rim, 0.5 * light * absf(sd)), 2.5, Art.AA)
+			ci.draw_polyline(ridge_line, Color(pal.rim, 0.2 * light * absf(sd)), 2.0, Art.AA)
 			# a jagged snow cap where it snows: the silhouette above the snow
 			# line (so it follows every bump of the ridge), with a dripping
 			# lower edge inside the mountain
@@ -1086,19 +1078,19 @@ func _draw_shafts(ci: Node2D) -> void:
 	var c0 = _sun_screen()
 	var sc: Color = pal.sun
 	if pal.get("day", false):
-		sc = Color(sc, sc.a * 0.45)   # softer beams in daylight
+		sc = Color(sc, sc.a * 0.3)   # softer beams in daylight (0.8.45: 0.45 -> 0.3)
 	var swap := 1.0 if tr_from.is_empty() else absf(_sky_k() - 0.5) * 2.0
 	var r0: float = pal.sun_r * 0.35
 	for k in 7:
 		var a = 1.80 + (k - 3) * 0.20 + sin(t * 0.13 + k * 1.7) * 0.03
-		var len = size.y * 1.4
+		var len = size.y * 0.95   # 0.8.45: the cones reached the ground and washed it out
 		var w0 = 6.0 + Art.hash01(k, 3) * 14.0
 		var w1 = 180.0 + Art.hash01(k, 4) * 220.0
 		var dir = Vector2(cos(a), sin(a))
 		var nrm = Vector2(-dir.y, dir.x)
 		var sp = c0 + dir * r0
 		var e = sp + dir * len
-		var al = (0.025 + 0.015 * sin(t * 0.4 + k * 2.1)) * (1.0 + calm * 0.5) * sun_vis * swap
+		var al = (0.014 + 0.008 * sin(t * 0.4 + k * 2.1)) * (1.0 + calm * 0.5) * sun_vis * swap
 		ci.draw_polygon(PackedVector2Array([sp + nrm * w0, sp - nrm * w0, e - nrm * w1, e + nrm * w1]),
 			PackedColorArray([Color(sc, al), Color(sc, al), Color(sc, 0.0), Color(sc, 0.0)]))
 
@@ -1766,7 +1758,7 @@ func _draw_hero(ci: Node2D) -> void:
 			continue
 		var sil: Color = side.layers[0].lerp(side.layers[1], 0.55).lerp(side.fog, 0.10)
 		sil.a = fade
-		var rimc: Color = Color(side.rim, 0.32 * fade)
+		var rimc: Color = Color(side.rim, 0.10 * fade)   # 0.8.45: was 0.32, read as a wireframe
 		var sc: float = 0.85 + Art.hash01(c, 953) * 0.35
 		match str(side.get("surface", "pavers")):
 			"pavers": pass   # owner (0.8.45 playtest): the hill village looked ugly; Greece keeps its own skyline
@@ -1849,20 +1841,8 @@ func _hero_ridge(ci: Node2D, p: Vector2, sc: float, sil: Color, rim: Color, seed
 	for m in 3:
 		var my: float = p.y - 40.0 - m * 26.0
 		ci.draw_texture_rect(Art.dot(), Rect2(p.x - hw * (0.9 - m * 0.2), my - 30.0, hw * (1.8 - m * 0.4), 70.0), false, Color(mist, 0.22 * fade))
-	# a monastery on the shoulder: walls, a domed church, warm windows
-	var mx: float = p.x - hw * 0.35
-	var my2: float = p.y - 120.0 * sc
-	var mw: Color = Color(sil.lightened(0.22), fade)
-	ci.draw_rect(Rect2(mx - 60 * sc, my2 - 34 * sc, 120 * sc, 34 * sc), mw)
-	ci.draw_rect(Rect2(mx - 16 * sc, my2 - 62 * sc, 32 * sc, 28 * sc), mw)
-	ci.draw_colored_polygon(Art.ellipse(Vector2(mx, my2 - 62 * sc), Vector2(18 * sc, 16 * sc), 14), mw.darkened(0.2))
-	for k in 6:
-		ci.draw_rect(Rect2(mx - 52 * sc + k * 19 * sc, my2 - 24 * sc, 5 * sc, 8 * sc), Color(WARM, 0.95 * fade))
-	# lanterns strung down the path
-	for k in 7:
-		var lp := Vector2(mx + 70 * sc + k * 34 * sc, my2 + k * 12 * sc + sin(k * 1.3) * 4.0)
-		Art.glow(ci, lp, 14.0 * sc, Color(WARM, 0.55 * fade))
-		ci.draw_circle(lp, 2.6 * sc, Color(WARM.lightened(0.3), fade))
+	# 0.8.45: the monastery block and the lantern string are gone (they read as random shapes)
+	pass
 
 func _hero_bridge(ci: Node2D, p: Vector2, sc: float, sil: Color, rim: Color, seed: int, fade: float) -> void:
 	var span := 900.0 * sc

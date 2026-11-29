@@ -2776,6 +2776,15 @@ func _setup_capture() -> void:
 			cap_steps.append_array([{"do": "wait", "s": 0.9}, {"shot": "lia%d" % k}])
 		cap_steps.append({"do": "quit"})
 		return
+	if "--backgrounds" in OS.get_cmdline_user_args():
+		# 0.8.45 background pass: every country by day and in the evening (Scenic View, no HUD)
+		save.data.tutorial_done = true
+		cap_steps = []
+		for look in ["day", "evening"]:
+			for ch in [0, 1, 2, 3]:
+				cap_steps.append_array([{"do": "scenic_look", "b": ch, "look": look}, {"do": "wait", "s": 6.5}, {"do": "clean"}, {"shot": "bg%d-%s" % [ch, look]}])
+		cap_steps.append({"do": "quit"})
+		return
 	if "--mountains" in OS.get_cmdline_user_args():
 		# 0.8.45: the far peaks in Bulgaria and Romania, plus a tower revive
 		save.data.tutorial_done = true
@@ -3277,6 +3286,10 @@ func _capture_tick(dt: float) -> void:
 			card = {}
 		"autopilot":
 			autopilot = bool(st.on)
+		"scenic_look":
+			save.data.settings.scenic_country = int(st.b)
+			save.data.settings.scenic_look = str(st.look)
+			start_scenic()
 		"scenic_set":
 			save.data.settings.scenic_country = 2
 			save.data.settings.scenic_look = "day"

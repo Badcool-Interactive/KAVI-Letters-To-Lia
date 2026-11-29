@@ -48,6 +48,7 @@ This build follows three reviews (visual per country, music, whole game), saved 
 - **Futuristic relays and towers** (owner: "robots with feelings, the towers should look futuristic"): sleek pearl pylons with light seams, floating halo rings and a hovering core. Offline the rings hang low and blink amber; the repair lights the seams bottom to top and lifts the rings. Sleeker cabinet.
 - **A station comes back to life** (owner: "like you revived it"): a band of light climbs the pylon, the core flares with ring bursts, sparks and a ground shockwave, a gentle shake (if screen shake is on), and a rising chime in the country's key that ends in a boom.
 - **Far mountains polished:** jagged ridgelines with a shoulder peak, a sunlit and a shaded face, haze at the foot and, in Romania, snow caps cut from each peak's own outline (so they follow the ridge), instead of flat triangles.
+- **Cleaner backgrounds** (owner: "they look out of place"): the bright outline strokes on the big ridges and peaks are now a faint edge light (they crossed each other and read as a wireframe); the crease lines on peaks are gone; the sun and moon light cones are about half as strong and stop well above the ground; Bulgaria's ridge loses the grey monastery block and its lantern string.
 - **Greece:** the hill village landmark is gone (owner: it looked ugly); Greece keeps its own skyline.
 - **Tests:** `run_tests.gd -- --only=test_a,test_b` runs just the named tests between small changes; `--results` captures the results screen.
 - **Store-safety:**
