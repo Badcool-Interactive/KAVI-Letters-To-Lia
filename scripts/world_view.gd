@@ -1691,21 +1691,21 @@ func _hero_village(ci: Node2D, p: Vector2, sc: float, sil: Color, rim: Color, se
 	_fill_profile(ci, pts, size.y + 10.0, sil, rim)
 	# a whitewashed village crowning the hill: houses packed in terraces that
 	# follow the slope, lit faces towards the sky, blue domes, warm windows
-	var lit: Color = Color(sil.lerp(Color(1.0, 0.95, 0.88), 0.62).lerp(side_rim_tint(), 0.10), fade)
-	var shade: Color = Color(sil.lerp(Color(0.85, 0.88, 0.95), 0.30), fade)
+	var lit: Color = Color(sil.lerp(Color(0.95, 0.90, 0.86), 0.50).lerp(side_rim_tint(), 0.08), fade)
+	var shade: Color = Color(lit.darkened(0.16), fade)
 	var rows: int = [2, 3, 4][Art.Q]
 	for r in rows:
-		var span: float = 0.62 - r * 0.12
+		var span: float = 0.70 - r * 0.10
 		var n: int = 7 + (rows - r) * 2
 		for k in n:
 			var u: float = -0.15 - span * 0.5 + span * (float(k) + Art.hash01(seed * 13 + r * 31 + k, 961) * 0.6) / n
 			var gx: float = p.x + u * hw
 			var top_y: float = p.y - hh * pow(maxf(1.0 - absf(u), 0.0), 0.65)
-			var gy: float = top_y + 8.0 * sc + r * 26.0 * sc
-			var bw: float = (20.0 + Art.hash01(seed * 13 + r * 31 + k, 964) * 16.0) * sc
-			var bh: float = (16.0 + Art.hash01(seed * 13 + r * 31 + k, 965) * 12.0) * sc
+			var bw: float = (26.0 + Art.hash01(seed * 13 + r * 31 + k, 964) * 18.0) * sc
+			var bh: float = (15.0 + Art.hash01(seed * 13 + r * 31 + k, 965) * 9.0) * sc
+			var gy: float = top_y + bh * 0.85 + 2.0 * sc + r * 22.0 * sc   # sits into the hill, never above its outline
 			ci.draw_rect(Rect2(gx - bw * 0.5, gy - bh, bw, bh + 10.0 * sc), lit)
-			ci.draw_rect(Rect2(gx - bw * 0.5, gy - bh, bw * 0.3, bh + 10.0 * sc), shade)
+			ci.draw_rect(Rect2(gx - bw * 0.5, gy - bh, bw * 0.2, bh + 10.0 * sc), shade)
 			ci.draw_rect(Rect2(gx - bw * 0.5 - 1.0, gy - bh - 2.5 * sc, bw + 2.0, 2.5 * sc), Color(lit.lightened(0.12), fade))
 			if Art.hash01(seed * 13 + r * 31 + k, 966) < 0.55:
 				ci.draw_rect(Rect2(gx + bw * 0.08, gy - bh * 0.62, 3.5 * sc, 5.0 * sc), Color(WARM, 0.95 * fade))
