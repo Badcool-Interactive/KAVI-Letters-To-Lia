@@ -123,6 +123,25 @@ func fanfare(big := false) -> void:
 		get_tree().create_timer(0.07 * n).timeout.connect(func():
 			play("bell", pow(2.0, (k.root - 69 + 12 + int(notes[n])) / 12.0), -3.0 if big else -6.0))
 
+## A station comes back to life (0.8.45, owner: "like you revived it"): a
+## low swell, a bright arpeggio climbing two octaves in the country's key, and
+## a boom with a shimmering top as the core lights.
+func revive(big := false) -> void:
+	var k := _key()
+	var third := 3 if k.scale.has(3) else 4
+	var notes := [0, 7, 12, 12 + third, 19, 24] if big else [0, 7, 12, 19]
+	play("whoosh", 0.6, -6.0)
+	play("hum", 0.5, -4.0)
+	for n in notes.size():
+		get_tree().create_timer(0.35 + 0.085 * n).timeout.connect(func():
+			play("bell", pow(2.0, (k.root - 69 + int(notes[n])) / 12.0), -4.0 + n * 0.4))
+	var t_boom := 0.35 + 0.085 * notes.size() + 0.05
+	get_tree().create_timer(t_boom).timeout.connect(func():
+		play("pulse", 0.8, 0.0)
+		play("bell", pow(2.0, (k.root - 69 + 36) / 12.0), -8.0)
+		if big:
+			play("bell", pow(2.0, (k.root - 69 + 31) / 12.0), -9.0))
+
 ## Load every country's pre-rendered music up front, on background threads
 ## (0.8.19; 0.8.17 loaded them on the main thread as the menu appeared, which
 ## stuttered on phones). A country change then never touches the disk.

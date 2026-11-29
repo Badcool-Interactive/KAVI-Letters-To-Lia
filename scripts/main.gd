@@ -2776,6 +2776,16 @@ func _setup_capture() -> void:
 			cap_steps.append_array([{"do": "wait", "s": 0.9}, {"shot": "lia%d" % k}])
 		cap_steps.append({"do": "quit"})
 		return
+	if "--mountains" in OS.get_cmdline_user_args():
+		# 0.8.45: the far peaks in Bulgaria and Romania, plus a tower revive
+		save.data.tutorial_done = true
+		cap_steps = []
+		for ch in [1, 3]:
+			cap_steps.append_array([{"do": "scenic_country", "b": ch}, {"do": "wait", "s": 6.0}, {"do": "clean"}, {"shot": "m%d-1" % ch},
+				{"do": "wait", "s": 7.0}, {"do": "clean"}, {"shot": "m%d-2" % ch}])
+		cap_steps.append_array([{"do": "maint_lab", "kind": "tower", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 5.2}, {"shot": "rv1"},
+			{"do": "wait", "s": 0.35}, {"shot": "rv2"}, {"do": "wait", "s": 0.4}, {"shot": "rv3"}, {"do": "quit"}])
+		return
 	if "--countries" in OS.get_cmdline_user_args():
 		# Review set (0.8.45): per country two clean Scenic View shots (no HUD,
 		# no obstacles), two obstacle rows on a frozen run, and one live run.

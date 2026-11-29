@@ -750,22 +750,98 @@ func _feature(ci: Node2D, layer: int, kind: String, p: Vector2, s: float, col: C
 			if Art.hash01(seed, 5) < 0.7:
 				L.append([p + Vector2(-flip * hw * 0.18, -hh * 0.55), 5.0 * s, Art.hdr(pal.mote, 1.1)])
 		"peak":
-			var pw = (380.0 + Art.hash01(seed, 2) * 300.0) * s
-			var phh = (300.0 + Art.hash01(seed, 3) * 260.0) * s
-			var top = p + Vector2(Art.hash01(seed, 4) * 60.0 - 30.0, -phh)
-			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-pw, 60), top, p + Vector2(pw, 60)]), col)
+			# 0.8.45 (owner: "the mountains aren't polished"): a real mountain
+			# instead of a flat triangle: a jagged ridgeline with a shoulder
+			# peak, a sunlit and a shadowed face, crease lines, haze at the
+			# foot and (in snowy countries) a jagged snow cap.
+			var pw: float = (380.0 + Art.hash01(seed, 2) * 300.0) * s
+			var phh: float = (300.0 + Art.hash01(seed, 3) * 260.0) * s
+			var top: Vector2 = p + Vector2(Art.hash01(seed, 4) * 60.0 - 30.0, -phh)
+			var lf: Vector2 = p + Vector2(-pw, 60)
+			var rf: Vector2 = p + Vector2(pw, 60)
 			if layer < 2:
 				_peaks.append([p.x - pw, top.x, top.y, p.x + pw, p.y + 60.0])
+			var shoulder_side := -1.0 if Art.hash01(seed, 5) < 0.5 else 1.0
+			var edge := func(foot: Vector2, sgn: float) -> PackedVector2Array:
+				var e := PackedVector2Array()
+				var n := 9
+				for k in range(1, n):
+					var u := float(k) / n
+					var q: Vector2 = foot.lerp(top, u)
+					# rocky steps along the ridge
+					var j: float = (Art.hash01(seed * 7 + k, 11 if sgn < 0 else 12) - 0.5) * 0.10 * pw * (1.0 - u)
+					q += Vector2(0, j)
+					# a shoulder: a little sub-peak part-way up one side
+					if sgn == shoulder_side:
+						q.y -= sin(clampf((u - 0.35) / 0.3, 0.0, 1.0) * PI) * phh * 0.10
+					e.append(q)
+				return e
+			var left: PackedVector2Array = edge.call(lf, -1.0)
+			var right: PackedVector2Array = edge.call(rf, 1.0)
+			var sil := PackedVector2Array([lf])
+			sil.append_array(left)
+			sil.append(top)
+			var rr: PackedVector2Array = right.duplicate()
+			rr.reverse()
+			sil.append_array(rr)
+			sil.append(rf)
+			var fogc: Color = pal.get("fog", col)
+			var cols := PackedColorArray()
+			for q in sil:
+				var hk := clampf((q.y - top.y) / maxf(lf.y - top.y, 1.0), 0.0, 1.0)
+				var c2: Color = col.lightened(0.05 * (1.0 - hk)).lerp(Color(fogc, col.a), 0.22 * hk * hk)
+				c2.a = col.a
+				cols.append(c2)
+			ci.draw_polygon(sil, cols)
 			var sun := sun_light(top)
 			var sd := sun_side(top)
-			var foot: Vector2 = p + Vector2(0, 60)
+			var light: float = sun.length() * col.a
+			var foot: Vector2 = p + Vector2((Art.hash01(seed, 6) - 0.5) * pw * 0.3, 60)
+			# the face away from the sun in shade, the sunny face warmed by the rim light
 			for side in [1.0, -1.0]:
+				var e: PackedVector2Array = right if side > 0.0 else left
+				var face := PackedVector2Array([top])
+				face.append_array(e)
+				face.append(rf if side > 0.0 else lf)
+				face.append(foot)
 				var wgt := maxf(sd * side, 0.0)
 				if wgt > 0.02:
-					var lit_base: Vector2 = p + Vector2(pw * side, 60)
-					var face_light: float = sun.length() * col.a * wgt
-					ci.draw_colored_polygon(PackedVector2Array([top, lit_base, foot]), Color(pal.rim, 0.12 * face_light))
-					ci.draw_line(top, top.lerp(lit_base, 0.35), Color(pal.rim, 0.55 * face_light), 3.0)
+					ci.draw_colored_polygon(face, Color(pal.rim, 0.10 * light * wgt))
+				else:
+					ci.draw_colored_polygon(face, Color(0, 0, 0, 0.16 * col.a))
+			# crease lines running down from the summit
+			for c in 3:
+				var cx: float = (Art.hash01(seed, 20 + c) - 0.5) * pw * 0.9
+				var cend: Vector2 = p + Vector2(cx, 40)
+				var cmid: Vector2 = top.lerp(cend, 0.5) + Vector2((Art.hash01(seed, 30 + c) - 0.5) * pw * 0.15, 0)
+				var lit_c: bool = (cx > 0.0) == (sd > 0.0)
+				var cc := Color(pal.rim, 0.13 * light) if lit_c else Color(0, 0, 0, 0.12 * col.a)
+				ci.draw_polyline(PackedVector2Array([top.lerp(cmid, 0.12), top.lerp(cmid, 0.55), cmid.lerp(top, 0.15)]), cc, 1.5 * s + 1.0, Art.AA)
+			# bright ridge on the sunny edge
+			var sunny: PackedVector2Array = right if sd > 0.0 else left
+			var ridge_line := PackedVector2Array([top])
+			for k in mini(4, sunny.size()):
+				ridge_line.append(sunny[sunny.size() - 1 - k])
+			ci.draw_polyline(ridge_line, Color(pal.rim, 0.5 * light * absf(sd)), 2.5, Art.AA)
+			# a jagged snow cap where it snows
+			if str(pal.get("surface", "")) in ["snow", "moss"]:
+				var cap_k := 0.30 if str(pal.surface) == "snow" else 0.18
+				var snow := Color(0.88, 0.92, 1.0, col.a).lerp(col, 0.35)
+				var cap := PackedVector2Array([top])
+				var m := 7
+				for k in m + 1:
+					var u := float(k) / m
+					var ql: Vector2 = top.lerp(lf, cap_k)
+					var qr: Vector2 = top.lerp(rf, cap_k)
+					var q: Vector2 = ql.lerp(qr, u)
+					q.y += (Art.hash01(seed * 3 + k, 40) * 0.6 + (0.4 if k % 2 == 1 else 0.0)) * phh * cap_k * 0.45
+					cap.append(q)
+				ci.draw_colored_polygon(cap, snow)
+				# its shaded half
+				var half := PackedVector2Array([top])
+				for k in range(m / 2 + 1):
+					half.append(cap[(k + 1) if sd > 0.0 else (cap.size() - 1 - k)])
+				ci.draw_colored_polygon(half, Color(0.2, 0.25, 0.4, 0.25 * col.a))
 		"lantern":
 			var bob = sin(t * 1.3 + seed) * 12.0
 			var lp = p + Vector2(0, -(120.0 + Art.hash01(seed, 2) * 160.0) * s + bob)

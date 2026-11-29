@@ -280,6 +280,10 @@ func update(dt: float) -> void:
 					_restore()
 		"restore":
 			var len_r: float = RESTORE_LEN[active.kind]
+			if not active.get("boomed", false) and phase_t > REVIVE_BOOM:
+				active.boomed = true
+				if main.save.data.settings.get("shake", true) and not main.save.data.settings.reduced_motion:
+					main.shake = maxf(main.shake, 9.0 if active.kind == "tower" else 5.0)
 			if active.pulse_t < 0.0 and phase_t > len_r * 0.45:
 				active.pulse_t = 0.0
 				main.synth.play("pulse", 1.0, -3.0)
@@ -324,7 +328,7 @@ func _restore() -> void:
 	active.state = "online"
 	active.restore_t = 0.0
 	main.synth.play("restore", 1.0, -2.0)
-	main.synth.play("hum", 1.0, -8.0)
+	main.synth.revive(active.kind == "tower")
 	_set_phase("restore")
 	if active.kind == "tower":
 		main.synth.stinger("tower")
@@ -539,6 +543,54 @@ func _pylon(ci: Node2D, x: float, h: float, w0: float, w1: float, fill: float, l
 		Art.glow(ci, Vector2(x, -12.0 - fh * 0.5), cw * 10.0, Color(lit_col, 0.22))
 		ci.draw_rect(Rect2(x - cw + 1.0, -12.0 - fh, cw * 2.0 - 2.0, fh), lit_col)
 
+## The revive (0.8.45): a band of light climbs the pylon, then the core
+## flares with a ring burst, sparks and a ground shockwave.
+const REVIVE_BOOM := 0.95
+
+func _revive_fx(ci: Node2D, st: Dictionary, x: float, h: float, big: bool) -> void:
+	var rt: float = st.restore_t
+	if rt < 0.0 or rt > 3.2:
+		return
+	var reduced: bool = main.save.data.settings.reduced_motion
+	var climb := clampf(rt / REVIVE_BOOM, 0.0, 1.0)
+	if climb < 1.0:
+		# a bright band of light climbing the body
+		var y := -h * (1.0 - pow(1.0 - climb, 2.0))
+		Art.glow(ci, Vector2(x, y), (120.0 if big else 70.0), Color(1, 1, 1, 0.55))
+		Art.glow(ci, Vector2(x, y), (260.0 if big else 150.0), Color(TEAL, 0.35))
+		return
+	var u := rt - REVIVE_BOOM
+	var top := Vector2(x, -h - (70.0 if big else 34.0))
+	# the core flare
+	var fl := exp(-u * 2.2)
+	Art.glow(ci, top, (520.0 if big else 280.0) * (0.6 + 0.4 * fl), Color(1, 1, 1, 0.45 * fl))
+	Art.glow(ci, top, (900.0 if big else 480.0), Color(TEAL, 0.3 * fl))
+	# ring burst from the core
+	for i in (3 if big else 2):
+		var k := u * 1.1 - i * 0.12
+		if k <= 0.0 or k >= 1.0:
+			continue
+		var rad := 30.0 + k * (900.0 if big else 520.0)
+		ci.draw_arc(top, rad, 0.0, TAU, 72, Color(TEAL.lerp(Color.WHITE, 0.4), (1.0 - k) * 0.7), (10.0 if big else 6.0) * (1.0 - k) + 1.0, Art.AA)
+	# ground shockwave
+	var g := clampf(u / 1.2, 0.0, 1.0)
+	if g < 1.0:
+		var pts := PackedVector2Array()
+		for j in 33:
+			var a := PI + PI * float(j) / 32.0
+			pts.append(Vector2(x, -4.0) + Vector2(cos(a) * (60.0 + g * (1100.0 if big else 600.0)), sin(a) * (14.0 + g * 60.0)))
+		ci.draw_polyline(pts, Color(TEAL, (1.0 - g) * 0.6), 5.0 * (1.0 - g) + 1.0, Art.AA)
+	# sparks
+	if not reduced:
+		var n := 22 if big else 12
+		for j in n:
+			var a := Art.hash01(st.id * 31 + j, 71) * TAU
+			var sp := (380.0 if big else 240.0) * (0.5 + Art.hash01(st.id * 31 + j, 72))
+			var p := top + Vector2(cos(a), sin(a)) * sp * u + Vector2(0, 260.0 * u * u)
+			var al := clampf(1.0 - u / 1.6, 0.0, 1.0)
+			if al > 0.0:
+				ci.draw_circle(p, (5.0 if big else 3.5) * al + 1.0, Color(TEAL.lerp(Color.WHITE, 0.5), al))
+
 ## Floating halo ring around a pylon: back half before, front half after the body.
 func _halo(ci: Node2D, c: Vector2, rx: float, ry: float, col: Color, width: float, front: bool) -> void:
 	var pts := PackedVector2Array()
@@ -574,6 +626,7 @@ func _draw_relay(ci: Node2D, st: Dictionary) -> void:
 	_beacon(ci, top, st, false)
 	_signal(ci, top, st, false)
 	_cabinet(ci, st.x - 20.0, 92.0, 150.0, st)
+	_revive_fx(ci, st, x, hgt, false)
 
 func _draw_tower(ci: Node2D, st: Dictionary) -> void:
 	var x: float = st.x + 150.0
@@ -627,6 +680,7 @@ func _draw_tower(ci: Node2D, st: Dictionary) -> void:
 		Art.glow(ci, top, 160.0, Color(TEAL, 0.25))
 	_beacon(ci, top, st, true)
 	_signal(ci, top, st, true)
+	_revive_fx(ci, st, x, h, true)
 	# the maintenance cabin at the foot
 	_cabinet(ci, st.x - 20.0, 130.0, 190.0, st)
 	# a little name plate
