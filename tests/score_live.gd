@@ -37,17 +37,17 @@ func _process(delta: float) -> bool:
 		_check(not sc._use_wall and sc._master() != null and sc._master().playing, "audio clock available and the section is really playing")
 		_check(sc._gain[1] > 0.99 and sc._gain[3] < 0.01, "running: drums on, lead off (%s)" % [sc._gain])
 		_check(sc._sets.size() <= 2, "old section freed after its tail (%d sets)" % sc._sets.size())
-		# a new country: the old song fades out, 3 s of silence, then the new one starts
+		# a new country: the old song fades out over 3 s, then the new one starts
 		sc.set_country(1)
 		_check(sc.waiting() and sc.country == 0, "new country waits for the old song to fade out")
 		t_switch = t
 		phase = 1
-	elif phase == 1 and t > t_switch + sc.COUNTRY_OUT + 0.5:
-		_check(sc.waiting() and sc.country == 0, "silence between countries (still waiting)")
-		_check(sc._sets[-1].fade == 0.0, "old song faded out (fade %.2f)" % sc._sets[-1].fade)
+	elif phase == 1 and t > t_switch + sc.COUNTRY_OUT - 0.4:
+		_check(sc.waiting() and sc.country == 0, "no overlap: the new song waits while the old one fades")
+		_check(sc._sets[-1].fade < 0.2 and sc._sets[-1].fade > 0.0, "old song almost faded out (fade %.2f)" % sc._sets[-1].fade)
 		phase = 2
 	elif phase == 2 and t > t_switch + sc.COUNTRY_OUT + sc.COUNTRY_GAP + 0.5:
-		_check(not sc.waiting() and sc.country == 1 and sc.history[-1] == "I", "new country starts with its intro after the gap (%s)" % [sc.history])
+		_check(not sc.waiting() and sc.country == 1 and sc.history[-1] == "I", "new country starts with its intro right after the fade (%s)" % [sc.history])
 		print("score live: %s" % ("OK" if fails == 0 else "%d failures" % fails))
 		sc.shutdown()
 		sc.free()

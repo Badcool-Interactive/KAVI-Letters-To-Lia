@@ -19,9 +19,9 @@ extends Node
 const Data = preload("res://scripts/score_data.gd")
 const GAME_BUS := &"Game"
 const JUMP_FADE := 0.12        # s: the old section fades this fast when we jump mid-section
-const COUNTRY_OUT := 2.5       # s: a new country: the old song fades out calmly...
-const COUNTRY_GAP := 3.0       # s: ...then this much silence before the new song starts (no crossfade)
-const COUNTRY_BACK := 0.6      # s: back to the fading country before the gap ends: it fades back in
+const COUNTRY_OUT := 3.0       # s: a new country: the old song fades out calmly over the whole change...
+const COUNTRY_GAP := 0.0       # s: ...and the new song starts as it ends (no crossfade, no silence)
+const COUNTRY_BACK := 0.6      # s: back to the fading country before it is gone: it fades back in
 const LAYER_IN := 0.05         # s: a layer enters on the bar line
 const LAYER_OUT_BARS := 0.5    # bars: a layer leaves over half a bar
 
@@ -187,7 +187,7 @@ func set_country(c: int) -> void:
 	if c == country and not _sets.is_empty():
 		return
 	if _audible():
-		# one song goes out calmly, a moment of silence, then the next one starts
+		# one song goes out calmly, then the next one starts (they never overlap)
 		for s in _sets:
 			s.rate = maxf(s.rate, 1.0 / COUNTRY_OUT)
 		_switch_t = COUNTRY_OUT + COUNTRY_GAP

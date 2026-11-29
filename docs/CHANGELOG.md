@@ -21,7 +21,7 @@ Owner: "just because it's a kids game doesn't mean no guitar allowed". New music
   - the lead hook (Tailwind x3).
 - **Stingers:** a musical hit on the next bar for a new Endless Zone and for a restored tower, and the song jumps into its chorus.
 - **Scenic View** has its own gentle arrangement per country.
-- **Between countries the songs never mix:** the old song fades out calmly (2.5 s), then 3 s of silence, then the new country starts from its intro or verse (owner request).
+- **Between countries the songs never mix:** the old song fades out calmly over 3 s and the new country starts as it ends, from its intro or verse (owner request).
 - **Mix:** every country's full mix is about -16 LUFS; the lead now sits 1 to 6 LU *below* the drums (it was about 6 LU above).
 - **Tailwind notes, stamp melodies and fanfares** follow the new keys.
 - **Size:**
