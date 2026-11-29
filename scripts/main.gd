@@ -169,6 +169,7 @@ var npc_x = 0.0
 var stop_act := {}          # the greeting and the notebook line of this stop
 var _rested := false        # this stretch already had its stop at a station
 var _seg_clean := true      # no hits in the stretch just finished
+var _stop_planned := false  # this stretch ends at a station (its rest stop)
 const GREETINGS := [
 	{"npc": "yiayia", "text": "Yiayia Froso waves from her doorstep: \"The mast went dark again! Eat something after, little courier.\""},
 	{"npc": "shop", "text": "The shopkeeper calls out: \"Kavi! The signal's down since morning. Can you take a look?\""},
@@ -767,7 +768,7 @@ func _begin_story_segment() -> void:
 	var with_rescue: bool = rescue_planned.get("chapter", -1) == chapter and rescue_planned.get("stage", "") == stage
 	var x0: float = sim.x + 40.0
 	seg_end = track.gen_segment(x0, p.secs, p.v, p.diff, p.types, randi(), with_rescue, p.combos)
-	maint.plan_segment(x0, seg_end)
+	_stop_planned = maint.plan_segment(x0, seg_end)
 	if with_rescue:
 		rescue_planned = {}
 
@@ -850,7 +851,7 @@ func _begin_endless_segment() -> void:
 		seed_v = hash(_daily_key()) + seg_idx * 7919 + (1 if route == "wild" else 0)
 	var ex0: float = sim.x + 40.0
 	seg_end = track.gen_segment(ex0, p.secs, p.v, p.diff, p.types, seed_v, with_rescue, p.combos)
-	maint.plan_segment(ex0, seg_end)
+	_stop_planned = maint.plan_segment(ex0, seg_end)
 	if with_rescue:
 		rescue_planned = {}
 
@@ -908,8 +909,9 @@ const ACTIVITIES := [
 ]
 
 func _enter_recovery(then_junction: bool) -> void:
-	if _rested:
-		# the stop already happened at this stretch's station: no second break
+	if _rested or (mode in ["story", "endless"] and not _stop_planned and maint.enabled()):
+		# the stop already happened at this stretch's station, or this stretch
+		# has none: no break, straight on (owner: "still too many breaks")
 		_rested = false
 		_pass_stop(then_junction)
 		return
@@ -1759,8 +1761,13 @@ func _perfect(text: String, col: Color) -> void:
 			slowmo_t = 0.22
 
 # ------------------------------------------------------------------ frame update
+var _state_logged := ""
+
 func _process(delta: float) -> void:
 	var real_dt = delta / maxf(Engine.time_scale, 0.01)
+	if capture_dir != "" and state != _state_logged:
+		_state_logged = state
+		print("[state] %.1f s %s (%s, stage %s, biome %d)" % [Time.get_ticks_msec() / 1000.0, state, mode, stage, biome])
 	_adapt_quality(real_dt)
 	if loading:
 		_update_loading(real_dt)
@@ -1775,7 +1782,8 @@ func _process(delta: float) -> void:
 	synth.set_lead(clampf((tw.tier() - 1) / 2.0, 0.0, 1.0) if state in ["run", "recovery", "rescue", "junction"] else 0.0)
 	# 2026-11-29 rock score: sections follow the state; guitars join with speed / Endless heat
 	synth.music_state(state, maxf(clampf((sim.v - 600.0) / 120.0, 0.0, 1.0) if sim != null else 0.0, heat * 0.5))
-	synth.world_level = {"scenic": 1.0, "title": 0.55, "recovery": 0.9, "maint": (0.3 if maint.panel.full() else 0.95), "finale": 0.7, "paused": 0.25}.get(state, 0.6)
+	# 0.8.45 (owner liked hearing the birds): world sounds a little more present under the rock score
+	synth.world_level = {"scenic": 1.0, "title": 0.72, "recovery": 0.95, "maint": (0.3 if maint.panel.full() else 1.0), "finale": 0.75, "paused": 0.25}.get(state, 0.78)
 	_fg_debug_tick(real_dt)
 	_perf_tick(real_dt)
 	_quick_bench_tick(real_dt)
@@ -2692,6 +2700,12 @@ func _setup_capture() -> void:
 		cap_steps = [{"do": "maint_lab", "kind": "tower", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw1-offline"},
 			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
 			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
+		return
+	if "--breaks" in OS.get_cmdline_user_args():
+		# 0.8.45: a whole story chapter on autopilot; the log shows every state change
+		save.data.tutorial_done = true
+		autopilot = true
+		cap_steps = [{"do": "story", "ch": 0}, {"do": "wait", "s": 150.0}, {"shot": "br-end"}, {"do": "quit"}]
 		return
 	if "--reststop" in OS.get_cmdline_user_args():
 		# 0.8.45: one rest stop per stretch (greeting, repair, writing), then straight on

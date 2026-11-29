@@ -39,12 +39,18 @@ This build follows three reviews (visual per country, music, whole game), saved 
   - a stretch with a relay or tower now ends at it: a local greets Kavi, he repairs it, then sits with the view and writes in his notebook; Continue runs straight into the next stretch;
   - no separate rest after it, and no "harder or easier" route prompt any more: the game already adapts, so a flawless stretch takes the wild route (faster, x1.5) and any other the scenic one;
   - stretches without a station keep their short rest (eat, read, map).
+- **Owner's branch comparison (2026-11-29):**
+  - **even fewer breaks:** a stretch only stops if it has a station. Story: one stop per chapter (the tower at its end), Endless: every other stretch; other stretches run straight on, the country changing while you run;
+  - **Romania's music is the pan-flute version again** (owner: "I like the flute music of Romania"): the free nai intro and the harmonic-minor anthem, now with the new choir, build-ups and pump; the Enescu folk-song arrangement is retired;
+  - **far-away tree groves** on the hills of every country (owner liked them in the premium-look test): olives and cypresses in Greece, pines in Bulgaria and Romania, birches on the Danube;
+  - **world sounds a little more present** under the rock score (birds, waves, river, wind);
+  - **more realistic clouds:** cumulus with a flat shaded belly, puffy tops lit on the side facing the sun or moon, smaller and fainter toward the horizon.
 - **Addictive, more polished music** (owner: "make it ADDICTIVE AND MORE POLISHED"):
   - every country has a new earworm chorus hook: a short syncopated motif, answered, then lifted a step (Greece and Romania in 4/4, Bulgaria's in 7/8, the Danube's in 6/8); all original;
   - a sing-along "oh-oh" gang choir doubles the hook on the chorus, on the guitar layer, so it plays whenever you run fast (not only at Tailwind x3);
   - a rising build across the last bar of each verse and a deep boom when the chorus lands;
   - pads and guitars breathe with the kick (a gentle pump) for a tighter, driving mix.
-- **Romania's music is now an epic rock arrangement of a public-domain folk song** (owner: "try old songs that are free"): "Am un leu și vreau să-l beau", the tune that opens George Enescu's Romanian Rhapsody No. 1, read from the 1909 public-domain score. The pan flute plays the clarinet's free opening call in the intro and the song in the verse; the chorus puts it on twin lead guitars in thirds; the bridge turns the call into a half-time anthem. Romania is now in A major (as in Enescu), and its Tailwind notes follow.
+- **(Retired the same day)** Romania's music as an epic rock arrangement of a public-domain folk song (owner: "try old songs that are free"): "Am un leu și vreau să-l beau", the tune that opens George Enescu's Romanian Rhapsody No. 1, read from the 1909 public-domain score. The pan flute plays the clarinet's free opening call in the intro and the song in the verse; the chorus puts it on twin lead guitars in thirds; the bridge turns the call into a half-time anthem. Romania is now in A major (as in Enescu), and its Tailwind notes follow.
 - **Futuristic relays and towers** (owner: "robots with feelings, the towers should look futuristic"): sleek pearl pylons with light seams, floating halo rings and a hovering core. Offline the rings hang low and blink amber; the repair lights the seams bottom to top and lifts the rings. Sleeker cabinet.
 - **A station comes back to life** (owner: "like you revived it"): a band of light climbs the pylon, the core flares with ring bursts, sparks and a ground shockwave, a gentle shake (if screen shake is on), and a rising chime in the country's key that ends in a boom.
 - **Far mountains polished:** jagged ridgelines with a shoulder peak, a sunlit and a shaded face, haze at the foot and, in Romania, snow caps cut from each peak's own outline (so they follow the ridge), instead of flat triangles.

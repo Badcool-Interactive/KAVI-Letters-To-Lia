@@ -117,7 +117,7 @@ const COUNTRIES := [{
 	"bpm": 144.0,
 	"bpb": 4,
 	"bar_s": 1.666667,
-	"scenic_boost_db": 4.66,
+	"scenic_boost_db": 4.78,
 	"sections": {
 		"I": {
 			"bars": 6,

@@ -840,41 +840,31 @@ def compose_danube(sec):
 
 
 # ------------------------------------------------------------- b3 ROMANIA: pan flute -> anthem
-# Romania (0.8.45, owner: "yes try Romania first"): a rock arrangement of the
-# public-domain folk song "Am un leu si vreau sa-l beau" as it opens George
-# Enescu's Romanian Rhapsody No. 1 (1901; Enescu died 1955: public domain in
-# the EU since 2026 and in the US). Notes read from the 1909 Enoch full score
-# (IMSLP #17444, clarinet in A, sounding a minor third lower), in A major.
-# The arrangement, harmony, rhythm and parts are our own.
+# Romania (0.8.45, owner: "I like the flute music of Romania"): back to the
+# original pan-flute version (free nai intro, harmonic-minor anthem); the
+# Enescu folk-song arrangement is retired.
 RO_CH = {
-    "I": "A | A | A | A | D | E",
-    "A": "D | A | F#m | E | D | A | Bm,E | A",
-    "B": "D | A | F#m,E | A | D | A | Bm,E | A",
-    "C": "A | A | D | E | A | A | D | E",
-    "S": "A | D | A | E | A | D | E | A",
+    "I": "Am | Am | Am | Am | Am | E",
+    "A": "Am | F | G | E | Am | F | Dm | E",
+    "B": "Am | G | F | E | Am | G | F,E | Am",
+    "C": "Dm | Am | Dm | E | F | G | E | E",
+    "S": "Am | F | Dm | E | Am | F | E | Am",
 }
-# the call: E | A A C# C# E E D (held) -- the clarinet's opening phrase
-RO_CALL = mel("r:3.5 E4:.5 | A4:.5 A4:.5 C#5:.5 C#5:.5 E5:.5 E5:.5 D5:1 | D5:3 r:.5 E4:.5 |"
-              "A4:.5 A4:.5 C#5:.5 C#5:.5 E5:.5 E5:.5 D5:1 | D5:4 |"
-              "A4:.5 A4:.5 C#5:.5 C#5:.5 E5:.5 E5:.5 D5:1 | D5:2 C#5:1 B4:1 | A4:4 | E4:4")
-# the song ("gai, plus vite"): D F# F# F# F# E E | E D D C# B A A | F# G# A A G# A B C# C# | B A ...
-RO_SONG4 = ("D5:.5 F#5:.5 F#5:.5 F#5:.5 F#5:.5 E5:.5 E5:1 | E5:.5 D5:.5 D5:.5 C#5:.5 B4:.5 A4:.5 A4:1 |"
-            "F#4:.25 G#4:.25 A4:.5 A4:1 G#4:.25 A4:.25 B4:.25 C#5:.25 C#5:1 | B4:.5 A4:.5 C#5:.5 B4:.5 A4:2 |")
-RO_SONG = mel(RO_SONG4 + RO_SONG4)
-RO_SONG_HI = [(p + 12 if p else p, d) for p, d in RO_SONG]
-# 0.8.45 chorus hook (original): the verse keeps the folk song, the chorus gets an earworm
-RO_HOOK = mel("F#5:.5 A5:.5 A5:.5 F#5:.5 A5:.75 B5:.75 A5:.5 | E5:.5 E5:.5 C#5:.5 E5:.5 A4:2 |"
-              "F#5:.5 A5:.5 A5:.5 F#5:.5 G#5:.75 B5:.75 G#5:.5 | A5:1 E5:.5 C#5:.5 A4:1 r:1 |"
-              "F#5:.5 A5:.5 A5:.5 F#5:.5 A5:.75 B5:.75 A5:.5 | E5:.5 E5:.5 C#5:.5 E5:.5 A4:2 |"
-              "D5:.5 F#5:.5 F#5:.5 D5:.5 E5:.75 G#5:.75 B5:.5 | A5:3 r:1")
-RO_NAI_S = mel("D5:2 F#5:2 | E5:2 A4:2 | F#4:1 A4:1 C#5:2 | B4:2 A4:2 | D5:2 F#5:2 | E5:2 C#5:2 | B4:2 G#4:2 | A4:4")
+RO_VERSE = mel("A4:1 C5:1 E5:2 | F5:1.5 E5:.5 D5:1 C5:1 | D5:1 B4:1 G4:2 | G#4:2 B4:1 E5:1 |"
+               "A4:1 C5:1 E5:1 A5:1 | F5:1.5 E5:.5 D5:1 F5:1 | E5:1 D5:1 C5:1 B4:1 | B4:2 G#4:2")
+RO_HOOK = mel("E5:1.5 A5:.5 A5:1 B5:1 | C6:1.5 B5:.5 A5:1 G5:1 | A5:2 F5:1 E5:1 | G#5:2 B5:2 |"
+              "E5:1.5 A5:.5 A5:1 B5:1 | C6:1.5 D6:.5 C6:1 B5:1 | A5:1 C6:1 B5:1 G#5:1 | A5:4")
+RO_SOLO = mel("F5:2 E5:1 D5:1 | E5:2 C5:2 | D5:1 F5:1 A5:2 | G#5:3 B5:1 |"
+              "C6:2 A5:2 | B5:2 D6:2 | G#5:2 B5:2 | E6:4")
+RO_NAI_S = mel("E5:3 D5:1 | C5:2 A4:2 | F5:2 E5:1 D5:1 | B4:4 | C5:1 D5:1 E5:2 | A5:3 G#5:1 | B5:2 G#5:2 | A5:4")
+# the free intro: (seconds, seconds, midi, slide_from) -- rubato, no pulse
+RO_FREE = [(0.25, 1.55, nm("E5"), -2.0), (1.6, 1.85, nm("D5"), 0), (1.88, 2.15, nm("C5"), 0), (2.18, 3.3, nm("B4"), 0),
+           (3.35, 3.6, nm("C5"), 0), (3.62, 3.9, nm("D5"), 0), (3.95, 5.1, nm("E5"), -1.0), (5.15, 5.38, nm("F5"), 0),
+           (5.4, 5.62, nm("E5"), 0), (5.65, 5.9, nm("D5"), 0), (5.92, 6.3, nm("C5"), 0), (6.33, 6.6, nm("B4"), 0),
+           (6.62, 6.95, nm("G#4"), 0), (7.0, 9.6, nm("A4"), -1.0)]
+
+
 HOOKS.update({0: GR_HOOK, 1: BG_HOOK, 2: DN_HOOK, 3: RO_HOOK})
-# the free intro: the call, rubato on the pan flute (seconds, seconds, midi, slide_from)
-RO_FREE = [(0.3, 0.6, nm("E4"), -1.0), (0.62, 0.95, nm("A4"), 0), (0.97, 1.3, nm("A4"), 0), (1.32, 1.62, nm("C#5"), 0),
-           (1.64, 1.95, nm("C#5"), 0), (1.98, 2.3, nm("E5"), 0), (2.32, 2.62, nm("E5"), 0), (2.66, 4.6, nm("D5"), -1.0),
-           (4.9, 5.15, nm("E4"), 0), (5.18, 5.42, nm("A4"), 0), (5.45, 5.7, nm("A4"), 0), (5.73, 5.98, nm("C#5"), 0),
-           (6.0, 6.25, nm("C#5"), 0), (6.28, 6.55, nm("E5"), 0), (6.58, 6.85, nm("E5"), 0), (6.9, 7.6, nm("D5"), 0),
-           (7.62, 7.95, nm("C#5"), 0), (7.98, 8.3, nm("B4"), 0), (8.35, 9.7, nm("A4"), -1.0)]
 
 
 def nai(sec, notes, bus, gain=1.0, pan=0.0, breath=0.5):
@@ -910,8 +900,7 @@ def compose_romania(sec):
         return
     pad_part(sec, ch, cutoff=1800, gain=0.6, lo=50)
     if s == "A":
-        # verse: the song on the pan flute over the band
-        nai(sec, sec.timed(RO_SONG), "ctry", gain=1.0, pan=-0.2)
+        nai(sec, sec.timed(RO_VERSE), "ctry", gain=1.0, pan=-0.2)
         drum_part(sec, kit, {"groove": {"k": "x......xx.......", "s": "........x.......", "h": "x.o.x.o.x.o.x.o."},
                              "bars": {0: {"c": "x..............."}},
                              "fill": {"s": "........x.xxXxXX", "t2": "............x...", "t3": "..............x."}})
@@ -919,11 +908,8 @@ def compose_romania(sec):
         for side in "LR":
             rhythm_part(sec, ch, "m.m.m.m.m.m.x---", side)
     elif s == "B":
-        # chorus: the song an octave up on twin lead guitars (in thirds), the pan flute on top
-        nai(sec, sec.timed(RO_HOOK), "ctry", gain=0.7, pan=-0.25, breath=0.4)
-        sec.put("lead", D.lead_tone(sec.timed(RO_HOOK, legato=0.97), sec.n, gain=6.5, vib=0.25, seed=31), 0.0, 0.9, -0.12)
-        harm = sec.timed(harmonize(RO_HOOK, scale_pcs(9, "maj"), -2), legato=0.97)
-        sec.put("lead2", D.lead_tone(harm, sec.n, gain=6.5, vib=0.22, seed=34), 0.0, 0.55, 0.22)
+        nai(sec, sec.timed([(p + 12 if p else p, d) for p, d in RO_HOOK]), "ctry", gain=0.55, pan=-0.25, breath=0.4)
+        sec.put("lead", D.lead_tone(sec.timed(RO_HOOK, legato=0.99), sec.n, gain=6.5, vib=0.25, seed=31), 0.0, 0.9, 0.06)
         drum_part(sec, kit, {"groove": {"k": "x.....x.x.....x.", "s": "....x.......x...", "r": "x.x.x.x.x.x.x.x."},
                              "bars": {0: {"c": "x..............."}, 4: {"c2": "x..............."}, 6: {"c": "........x......."}},
                              "fill": {}})
@@ -931,11 +917,11 @@ def compose_romania(sec):
         for side in "LR":
             rhythm_part(sec, ch, "X-------x---x-x-", side)
     elif s == "C":
-        # bridge: the call as a huge half-time anthem, low lead + harmony, toms
-        nai(sec, sec.timed(mel("A5:4 | A5:4 | F#5:4 | G#5:4 | A5:4 | A5:4 | F#5:4 | E5:4")), "ctry", gain=0.45, pan=0.3)
-        sec.put("lead", D.lead_tone(sec.timed(RO_CALL, legato=0.99), sec.n, gain=6.5, vib=0.25, seed=32), 0.0, 0.85, -0.2)
-        harm = sec.timed(harmonize(RO_CALL, scale_pcs(9, "maj"), -2), legato=0.99)
-        sec.put("lead2", D.lead_tone(harm, sec.n, gain=6.5, vib=0.22, seed=33), 0.0, 0.55, 0.3)
+        nai(sec, sec.timed(mel("D5:4 | E5:4 | F5:4 | G#5:4 | A5:4 | B5:4 | G#5:4 | E5:4")), "ctry", gain=0.5, pan=0.3)
+        solo = sec.timed(RO_SOLO, legato=0.99)
+        harm = sec.timed(harmonize(RO_SOLO, scale_pcs(9, "hmin"), -2), legato=0.99)
+        sec.put("lead", D.lead_tone(solo, sec.n, gain=6.5, vib=0.25, seed=32), 0.0, 0.8, -0.25)
+        sec.put("lead2", D.lead_tone(harm, sec.n, gain=6.5, vib=0.22, seed=33), 0.0, 0.6, 0.3)
         drum_part(sec, kit, {"groove": {"k": "x...x...x...x...", "s": "........x.......", "t3": "x..x..x.x..x..x.",
                                         "t2": "........o.......", "r": "x...x...x...x..."},
                              "bars": {0: {"c": "x..............."}},
@@ -971,7 +957,7 @@ def stinger(song, kind):
         rhythm_part(sec, chs, hit, side)
     # country flourish: a quick run up the scale into the tonic
     root = {0: nm("A5"), 1: nm("D5"), 2: nm("E5"), 3: nm("A5")}[song.idx]
-    mode = {0: "mix", 1: "mix", 2: "maj", 3: "maj"}[song.idx]
+    mode = {0: "mix", 1: "mix", 2: "maj", 3: "hmin"}[song.idx]
     sc = sorted({(root + s) % 12 for s in [0]} | set(scale_pcs(root % 12, mode)))
     run = []
     m = root - 12

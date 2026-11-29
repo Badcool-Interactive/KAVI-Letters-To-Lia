@@ -21,7 +21,7 @@ const ROCK_KEYS := [
 	{"root": 57, "scale": [0, 2, 4, 7, 9]},    # Greece: A Mixolydian song (major pentatonic is safe)
 	{"root": 62, "scale": [0, 2, 7, 9, 10]},   # Bulgaria: D, no third (fits the Dorian verse and the major chorus)
 	{"root": 52, "scale": [0, 2, 4, 7, 9]},    # Danube: E major pentatonic (no A, so the Lydian bridge is fine)
-	{"root": 57, "scale": [0, 2, 4, 7, 9]},   # Romania: A major (0.8.45: Enescu's folk song)
+	{"root": 57, "scale": [0, 3, 5, 7, 11]},   # Romania: A harmonic minor colour (G#)
 ]
 
 var sfx := {}

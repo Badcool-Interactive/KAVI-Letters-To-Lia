@@ -239,30 +239,49 @@ func _draw_clouds(ci: Node2D) -> void:
 	var sp: Vector2 = sun_position
 	var body: Color = Color(1, 1, 1) if day else pal.sky[1].lerp(pal.sky[0], 0.35).lerp(pal.fog, 0.12)
 	var lit: Color = Color(0.80, 0.86, 0.95) if day else pal.sky[2].lerp(pal.rim, 0.5)
+	# 0.8.45 (owner: "make the clouds nicer and more realistic"): cumulus
+	# shapes -- a flat shaded belly, puffy towers tallest in the middle, the
+	# side facing the sun or moon lit, farther clouds smaller and fainter.
+	var shade: Color = Color(0.70, 0.77, 0.88) if day else body.darkened(0.25)
+	var hi: Color = Color(1, 1, 1) if day else pal.sky[2].lerp(pal.sun, 0.6)
 	for i in n:
 		var span := w * 1.9
 		var x: float = fposmod(Art.hash01(i, 801) * span - cam_x * (0.012 + 0.01 * Art.hash01(i, 803)) - t * (3.0 + 5.0 * Art.hash01(i, 804)), span) - w * 0.45
-		var y: float = h * (0.07 + Art.hash01(i, 802) * 0.24)
-		var sc: float = 1.0 + Art.hash01(i, 805) * 1.3
-		var puffs := 4 + int(Art.hash01(i, 806) * 4.0)
-		var base_w := 64.0 * sc * puffs
+		var yk: float = Art.hash01(i, 802)
+		var y: float = h * (0.08 + yk * 0.26)
+		var far: float = yk                                   # lower in the sky = farther away
+		var sc: float = (1.0 + Art.hash01(i, 805) * 1.2) * lerpf(1.1, 0.6, far)
+		var fade: float = lerpf(1.0, 0.6, far)
+		var puffs := 3 + int(Art.hash01(i, 806) * 3.0)
+		var base_w := 70.0 * sc * puffs
 		var near: float = clampf(1.0 - Vector2(x, y).distance_to(sp) / (w * 0.75), 0.0, 1.0)
-		var glow: Color = lit
-		glow.a = (0.55 if day else 0.30 + 0.55 * near)
-		var bc: Color = body
-		bc.a = 0.92 if day else 0.82
-		# the lit (or shaded) underside first, a little lower and wider
+		# the flat belly
+		var belly := Color(shade, (0.9 if day else 0.85) * fade)
+		ci.draw_texture_rect(dot, Rect2(x - base_w * 0.7, y - 30.0 * sc, base_w * 1.4, 64.0 * sc), false, belly)
+		if not day:
+			ci.draw_texture_rect(dot, Rect2(x - base_w * 0.55, y - 4.0 * sc, base_w * 1.1, 30.0 * sc), false, Color(lit, (0.25 + 0.55 * near) * fade))
+		var centers: Array = []
 		for k in puffs:
 			var u := (float(k) + 0.5) / float(puffs)
-			var r: float = (24.0 + 26.0 * sin(u * PI) + 12.0 * Art.hash01(i * 7 + k, 807)) * sc
-			var c := Vector2(x - base_w * 0.5 + u * base_w, y + r * 0.18)
-			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.5, c.y - r * 0.55, r * 3.0, r * 1.25), false, glow)
-		for k in puffs:
-			var u := (float(k) + 0.5) / float(puffs)
-			var r: float = (24.0 + 26.0 * sin(u * PI) + 12.0 * Art.hash01(i * 7 + k, 807)) * sc
-			var c := Vector2(x - base_w * 0.5 + u * base_w, y - r * 0.32)
-			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.6, c.y - r * 1.15, r * 3.2, r * 2.3), false, bc)
-			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.0, c.y - r * 0.8, r * 2.0, r * 1.5), false, bc)
+			var hf: float = exp(-pow((u - 0.5) / 0.3, 2.0))
+			var r: float = (34.0 + 46.0 * hf + 14.0 * Art.hash01(i * 7 + k, 807)) * sc
+			var c := Vector2(x - base_w * 0.5 + u * base_w, y - 14.0 * sc - r * 0.45 * hf)
+			centers.append([c, r])
+		# the body
+		var bc := Color(body, (0.95 if day else 0.85) * fade)
+		for cr in centers:
+			var c: Vector2 = cr[0]
+			var r: float = cr[1]
+			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.5, c.y - r * 1.2, r * 3.0, r * 2.4), false, bc)
+			ci.draw_texture_rect(dot, Rect2(c.x - r * 1.0, c.y - r * 0.85, r * 2.0, r * 1.7), false, bc)
+		# the side facing the light
+		var ha: float = (0.45 if day else 0.10 + 0.3 * near) * fade
+		for cr in centers:
+			var c: Vector2 = cr[0]
+			var r: float = cr[1]
+			var dir: Vector2 = (sp - c).normalized() if sp.distance_to(c) > 1.0 else Vector2.UP
+			var hc: Vector2 = c + dir * r * 0.35 + Vector2(0, -r * 0.3)
+			ci.draw_texture_rect(dot, Rect2(hc.x - r * 1.2, hc.y - r * 0.9, r * 2.4, r * 1.8), false, Color(hi, ha))
 	# long low streaks near the horizon catch the last light
 	if not day:
 		for i in 3:
@@ -692,6 +711,21 @@ func _feature(ci: Node2D, layer: int, kind: String, p: Vector2, s: float, col: C
 				ci.draw_rect(Rect2(p.x - 26 * s, p.y - hh - 14 * s, 52 * s, 14 * s), col)
 			if Art.hash01(seed, 66) < 0.5:
 				L.append([p + Vector2(0, -hh - 30 * s), 5.0 * s, acc])
+		"grove":
+			# 0.8.45 (owner liked the far-away trees of the premium test): a row of
+			# small trees along the hill, the country's own kind, getting smaller
+			# and hazier toward the back
+			var tree_kind: String = {"pavers": "olive", "moss": "pine", "boards": "birch", "snow": "pine"}.get(str(pal.get("surface", "")), "olive")
+			var nt := 5 + int(Art.hash01(seed, 71) * 6.0)
+			var span := (260.0 + Art.hash01(seed, 72) * 260.0) * s
+			for k in nt:
+				var u := float(k) / maxf(nt - 1, 1)
+				var q: Vector2 = p + Vector2((u - 0.5) * span + (Art.hash01(seed * 5 + k, 73) - 0.5) * 30.0 * s, Art.hash01(seed * 5 + k, 74) * 14.0 * s)
+				var ks := s * (0.26 + Art.hash01(seed * 5 + k, 75) * 0.12)
+				var kk := tree_kind
+				if tree_kind == "olive" and Art.hash01(seed * 5 + k, 76) < 0.3:
+					kk = "cypress"
+				_feature(ci, layer, kk, q, ks, col, seed * 7 + k)
 		"olive":
 			ci.draw_line(p, p + Vector2(6 * s, -70 * s), col, 12.0 * s)
 			ci.draw_line(p + Vector2(4 * s, -50 * s), p + Vector2(-30 * s, -90 * s), col, 7.0 * s)

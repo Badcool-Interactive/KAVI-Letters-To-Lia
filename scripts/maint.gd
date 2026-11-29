@@ -164,21 +164,27 @@ func _pick_tasks(kind: String) -> Array:
 ## Story: a relay mid-way through each stretch, the country's tower on its
 ## last stretch. Endless (0.8.44.2): a relay every other stretch and a tower
 ## every Nth, which opens the next zone (main.tower_zone_up).
-func plan_segment(x0: float, x1: float) -> void:
+## 0.8.45 (owner: "still too many breaks"): a stretch only stops if it has a
+## station. Story: one stop per chapter, the country's tower at its end.
+## Endless: every other stretch (a relay, every 4th a tower). Returns true
+## when this stretch got a station (main then plans its rest stop there).
+func plan_segment(x0: float, x1: float) -> bool:
 	if not enabled() or main.mode == "lab" or x1 - x0 < 6000.0:
-		return
+		return false
 	var kind := "relay"
 	var every := int(cfg("maint_tower_every"))
-	if main.mode == "story" and main.stage == "route":
+	if main.mode == "story":
+		if main.stage != "route":
+			return false
 		kind = "tower"
 	elif main.mode == "endless":
 		if every > 0 and main.seg_idx % every == every - 1:
 			kind = "tower"
 		elif main.seg_idx % 2 == 0:
-			return
-	# 0.8.45 (owner: one rest stop per stretch): the station stands at the end
-	# of its stretch, so the repair, the greeting and the rest are one stop
+			return false
+	# the station stands at the end of its stretch: repair, greeting and rest are one stop
 	add_station(maxf(x1 - 320.0, x0 + 3000.0), kind)
+	return true
 
 # ------------------------------------------------------------------ the flow
 ## Every run tick: start an encounter when Kavi reaches an offline station.
