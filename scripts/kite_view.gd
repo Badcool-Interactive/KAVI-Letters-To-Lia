@@ -1206,6 +1206,10 @@ func _scarf_colors(n: int, dark := 0.0) -> PackedColorArray:
 	return cols
 
 static func _heart(ci: Node2D, c: Vector2, r: float, col: Color) -> void:
+	# a heart shrinking to nothing (bursts, the story's hearts) would be a
+	# degenerate triangle: Godot logs "triangulation failed" every frame
+	if r < 0.75 or col.a <= 0.003:
+		return
 	ci.draw_circle(c + Vector2(-r * 0.5, -r * 0.2), r * 0.55, col)
 	ci.draw_circle(c + Vector2(r * 0.5, -r * 0.2), r * 0.55, col)
 	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, 0), c + Vector2(r, 0), c + Vector2(0, r)]), col)
