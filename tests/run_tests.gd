@@ -11,6 +11,7 @@ const Maint = preload("res://scripts/maint.gd")
 const Missions = preload("res://scripts/missions.gd")
 const StoryData = preload("res://scripts/story/story_data.gd")
 const Comic = preload("res://scripts/story/comic.gd")
+const Film = preload("res://scripts/story/film.gd")
 const Score = preload("res://scripts/score.gd")
 const ScoreData = preload("res://scripts/score_data.gd")
 
@@ -50,6 +51,7 @@ func _initialize() -> void:
 	test_missions()
 	test_story_data()
 	test_comic_beats()
+	test_film_timeline()
 	test_score_logic()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
@@ -599,4 +601,22 @@ func test_comic_beats() -> void:
 		for sy in b.get("say", []):
 			check(open.has(sy.p) and str(sy.text) != "", "comic: beat %d bubble in open panel %s" % [i, sy.p])
 	check(open.is_empty(), "comic: every panel is closed before the end (%s)" % [open.keys()])
+
+## The Director's Cut (0.8.45): lines in order and never on screen together,
+## camera keys in order, everything inside the film, the story's last line kept.
+func test_film_timeline() -> void:
+	var prev_end := -1.0
+	var has_last := false
+	for l in Film.LINES:
+		check(float(l[0]) < float(l[1]) and float(l[0]) >= prev_end - 0.001, "film: line '%s' starts after the previous one ends" % l[3])
+		check(float(l[1]) <= Film.END, "film: line '%s' ends inside the film" % l[3])
+		check(str(l[2]) in ["narr", "kavi", "lia", "sys"], "film: speaker of '%s'" % l[3])
+		prev_end = float(l[1])
+		has_last = has_last or str(l[3]).contains("perhaps he could")
+	check(has_last, "film: keeps the original last line")
+	var pt := -1.0
+	for k in Film.CAM:
+		check(float(k[0]) >= pt, "film: camera key at %.1f in order" % float(k[0]))
+		pt = float(k[0])
+	check(ResourceLoader.exists("res://assets/music/story/opening_theme.ogg"), "film: the score exists")
 

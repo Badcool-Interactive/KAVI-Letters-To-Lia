@@ -42,6 +42,23 @@ var heart_u := -1.0                      # 0..1: the heart crossing the valley
 var heart_form := 0.0                    # 0..1: the heart forming in Lia's hands
 var burst_t := -1.0
 var star_born := false
+# the film (0.8.45 Director's Cut): colour script, relays, montage, hearts meeting, the moving moon
+var lia_facing := -1.0
+var moon := MOON
+var relay_out_t := -1.0                  # the relay lights on the far ridge die one by one
+var letters_t := -1.0                    # a hundred letters flying both ways
+var meet_t := -1.0                       # two hearts rise from both homes and meet above the river
+var pal_from := {}
+var pal_to := {}
+var pal_k := 1.0
+var pal_dur := 2.5
+const RELAYS := [560.0, 690.0, 820.0, 950.0, 1080.0, 1210.0, 1340.0]
+const PALETTES := {
+	"night": {"top": Color(0.03, 0.05, 0.13), "mid": Color(0.10, 0.12, 0.28), "hor": Color(0.38, 0.26, 0.42), "fog": Color(0.26, 0.27, 0.48), "mist": Color(0.55, 0.58, 0.80), "land": Color(1.0, 1.0, 1.0), "moon": 0.0},
+	"rose": {"top": Color(0.09, 0.05, 0.17), "mid": Color(0.30, 0.13, 0.32), "hor": Color(0.86, 0.44, 0.56), "fog": Color(0.50, 0.30, 0.50), "mist": Color(0.98, 0.66, 0.80), "land": Color(1.3, 0.95, 1.15), "moon": 0.0},
+	"cold": {"top": Color(0.015, 0.02, 0.05), "mid": Color(0.05, 0.07, 0.12), "hor": Color(0.15, 0.17, 0.23), "fog": Color(0.15, 0.17, 0.23), "mist": Color(0.32, 0.36, 0.44), "land": Color(0.8, 0.86, 0.98), "moon": 0.35},
+	"dawn": {"top": Color(0.20, 0.30, 0.56), "mid": Color(0.64, 0.56, 0.72), "hor": Color(1.0, 0.74, 0.54), "fog": Color(0.66, 0.54, 0.62), "mist": Color(1.0, 0.86, 0.76), "land": Color(1.9, 1.55, 1.45), "moon": 0.9},
+}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -92,6 +109,9 @@ func _ready() -> void:
 	_glow("heart", Vector2.ZERO, 1.0, 150.0, Color(1.0, 0.52, 0.78), 0.0)
 	_glow("goodnight", Vector2.ZERO, 1.0, 90.0, Color(0.55, 1.0, 0.95), 0.0)
 	_glow("thanks", Vector2.ZERO, 0.9, 70.0, Color(0.55, 1.0, 0.95), 0.0)
+	_glow("meet", Vector2(980, 360), 0.6, 420.0, Color(1.0, 0.55, 0.78), 0.0)
+	for i in RELAYS.size():
+		_glow("relay%d" % i, Vector2(RELAYS[i], _relay_y(i)), 0.32, 46.0, Color(0.45, 1.0, 0.92), 0.75)
 	fireflies = CPUParticles2D.new()
 	fireflies.amount = 46
 	fireflies.lifetime = 6.0
@@ -136,6 +156,55 @@ func _ready() -> void:
 	heart_trail.material = cm
 	world.add_child(heart_trail)
 
+## The colour script: blend the whole valley to another palette.
+func set_palette(name: String, dur := 2.5) -> void:
+	pal_from = _pal_now()
+	pal_to = PALETTES[name]
+	pal_k = 0.0
+	pal_dur = maxf(dur, 0.01)
+
+func _pal_now() -> Dictionary:
+	if pal_to.is_empty():
+		return PALETTES.night.duplicate()
+	if pal_k >= 1.0:
+		return pal_to.duplicate()
+	var out := {}
+	var e := pal_k * pal_k * (3.0 - 2.0 * pal_k)
+	for k in pal_to:
+		if pal_to[k] is Color:
+			out[k] = (pal_from[k] as Color).lerp(pal_to[k], e)
+		else:
+			out[k] = lerpf(float(pal_from[k]), float(pal_to[k]), e)
+	return out
+
+func _apply_palette() -> void:
+	var p := _pal_now()
+	for l in layers:
+		var r: ColorRect = l[0]
+		var m: ShaderMaterial = r.material
+		var path: String = m.shader.resource_path
+		if path.ends_with("sky.gdshader"):
+			m.set_shader_parameter("c_top", p.top)
+			m.set_shader_parameter("c_mid", p.mid)
+			m.set_shader_parameter("c_hor", p.hor)
+			m.set_shader_parameter("dawn", p.moon)
+			m.set_shader_parameter("stars_k", 1.0 - float(p.moon) * 0.9)
+			m.set_shader_parameter("moon", moon)
+		elif path.ends_with("ridge.gdshader"):
+			m.set_shader_parameter("c_fog", p.fog)
+			var land: Color = p.land
+			var top: Color = r.get_meta("top")
+			var bot: Color = r.get_meta("bot")
+			m.set_shader_parameter("c_top", Color(top.r * land.r, top.g * land.g, top.b * land.b))
+			m.set_shader_parameter("c_bot", Color(bot.r * land.r, bot.g * land.g, bot.b * land.b))
+			m.set_shader_parameter("moon", moon)
+		elif path.ends_with("mist.gdshader"):
+			m.set_shader_parameter("c_mist", p.mist)
+			m.set_shader_parameter("moon", moon)
+		elif path.ends_with("water.gdshader"):
+			m.set_shader_parameter("c_sky", p.mid.lerp(p.hor, 0.4))
+			m.set_shader_parameter("moon", Vector2(moon.x, 800.0))
+
 func setup(m) -> void:
 	main = m
 	if main != null:
@@ -176,6 +245,8 @@ func _ridge(depth: float, base_y: float, amp: float, freq: float, seed: float, t
 	m.set_shader_parameter("seed", seed)
 	m.set_shader_parameter("c_top", top)
 	m.set_shader_parameter("c_bot", bot)
+	r.set_meta("top", top)
+	r.set_meta("bot", bot)
 	m.set_shader_parameter("c_fog", Color(0.26, 0.27, 0.48))
 	m.set_shader_parameter("fog_k", fog)
 	m.set_shader_parameter("trees_k", trees)
@@ -255,6 +326,19 @@ func _process(dt: float) -> void:
 		r.visible = float(g[5]) > 0.01
 	fireflies.position = to_px(Vector2(980, 780), 0.6)
 	fireflies.scale = Vector2.ONE * px_scale(0.6)
+	if pal_k < 1.0:
+		pal_k = minf(pal_k + dt / pal_dur, 1.0)
+	_apply_palette()
+	if relay_out_t >= 0.0:
+		relay_out_t += dt
+	if letters_t >= 0.0:
+		letters_t += dt
+	if meet_t >= 0.0:
+		meet_t += dt
+	else:
+		set_glow("meet", Vector2(980, 360), 0.0)   # gone at once when the film cuts away (the outage)
+	for i in RELAYS.size():
+		set_glow("relay%d" % i, Vector2(RELAYS[i], _relay_y(i)), relay_k(i) * 0.75)
 	_story(dt)
 	for p in [props, props_add, lia_base, lia_add]:
 		p.queue_redraw()
@@ -286,6 +370,21 @@ func _story(dt: float) -> void:
 			burst_t = 0.0
 	if burst_t >= 0.0:
 		burst_t += dt
+
+## The relay lights along the far ridge: 1 lit, 0 dark. In the outage the
+## middle goes first, flickering, then outwards.
+func relay_k(i: int) -> float:
+	if relay_out_t < 0.0:
+		return 1.0
+	var off := 0.4 + absf(i - 3) * 0.55
+	if relay_out_t < off - 0.7:
+		return 1.0
+	if relay_out_t < off:
+		return 1.0 if fmod(relay_out_t * 11.0 + i * 0.37, 1.0) < 0.5 else 0.1
+	return 0.0
+
+func _relay_y(i: int) -> float:
+	return 652.0 - (i % 2) * 6.0
 
 ## The heart's path: up out of Lia's hands, a long arc over the river, down to Kavi.
 func heart_pos() -> Vector2:
@@ -329,6 +428,46 @@ func _draw_props(ci: Node2D, add: bool) -> void:
 			var fp := to_px(Vector2(1560 + i * 22.0, 796.0 - (i % 2) * 6.0), LIA_DEPTH)
 			var s := px_scale(LIA_DEPTH)
 			ci.draw_circle(fp, 4.5 * s, Color(1.0, 0.55, 0.78) if i % 2 == 0 else Color(1.0, 0.86, 0.55))
+	# relay poles on the far ridge (thin, dark; their lights are glows)
+	if not add:
+		for i in RELAYS.size():
+			var top := to_px(Vector2(RELAYS[i], _relay_y(i)), 0.32)
+			var s2 := px_scale(0.32)
+			ci.draw_line(top, top + Vector2(0, 44.0 * s2), Color(0.06, 0.07, 0.15, 0.9), maxf(2.0 * s2, 1.0))
+			if relay_k(i) < 0.2:
+				ci.draw_circle(top, 3.0 * s2, Color(0.35, 0.22, 0.2, 0.9))
+	# a hundred letters, flying both ways above the river
+	if letters_t >= 0.0 and letters_t < 9.0 and not add:
+		for j in 26:
+			var start := Art.hash01(j, 91) * 6.5
+			var u := (letters_t - start) / 2.4
+			if u <= 0.0 or u >= 1.0:
+				continue
+			var to_lia := j % 2 == 0
+			var a := (KAVI_AT + Vector2(0, -150)) if to_lia else (LIA_AT + Vector2(0, -110))
+			var b := (LIA_AT + Vector2(0, -110)) if to_lia else (KAVI_AT + Vector2(0, -150))
+			var p := a.lerp(b, u) + Vector2(0, -sin(u * PI) * (180.0 + Art.hash01(j, 92) * 200.0))
+			var pp := to_px(p, 0.9)
+			var es := 15.0 * px_scale(0.9)
+			var col := Color(1.0, 0.96, 0.88, sin(u * PI))
+			var rr := Rect2(pp - Vector2(es, es * 0.66) * 0.5, Vector2(es, es * 0.66))
+			ci.draw_rect(rr, col)
+			ci.draw_polyline(PackedVector2Array([rr.position, rr.get_center() + Vector2(0, es * 0.06), Vector2(rr.end.x, rr.position.y)]), Color(0.75, 0.45, 0.5, col.a), maxf(1.0, es * 0.06))
+	# two hearts rise from both homes and meet above the river
+	if meet_t >= 0.0:
+		var k2 := clampf(meet_t / 3.0, 0.0, 1.0)
+		var meet := Vector2(980, 360)
+		var e2 := k2 * k2 * (3.0 - 2.0 * k2)
+		if k2 < 1.0 and not add:
+			var pa := to_px((KAVI_AT + Vector2(0, -150)).lerp(meet, e2) + Vector2(0, -sin(e2 * PI) * 60.0), 0.75)
+			var pb := to_px((LIA_AT + Vector2(0, -110)).lerp(meet, e2) + Vector2(0, -sin(e2 * PI) * 60.0), 0.75)
+			KiteView._heart(ci, pa, 12.0 * px_scale(0.75), Color(1.0, 0.62, 0.84))
+			KiteView._heart(ci, pb, 12.0 * px_scale(0.75), Color(1.0, 0.62, 0.84))
+		elif k2 >= 1.0 and not add:
+			var pulse := 1.0 + 0.07 * sin(t * 2.6)
+			var grow := minf((meet_t - 3.0) * 2.0 + 0.3, 1.0)
+			KiteView._heart(ci, to_px(meet, 0.6), 30.0 * px_scale(0.6) * pulse * grow, Color(1.0, 0.66, 0.86))
+		set_glow("meet", meet, (0.0 if k2 < 1.0 else minf((meet_t - 3.0), 1.0)) * 1.2)
 	# the goodnight star, once born, stays among the stars
 	if star_born and add:
 		var sp := to_px(Vector2(870, 150), 0.05)
@@ -352,4 +491,4 @@ func _draw_props(ci: Node2D, add: bool) -> void:
 
 func _draw_lia(ci: Node2D, add: bool) -> void:
 	var s := px_scale(LIA_DEPTH)
-	Chars.lia(ci, to_px(LIA_AT, LIA_DEPTH), add, t, lia_mood, -1.0, 1.1 * s)
+	Chars.lia(ci, to_px(LIA_AT, LIA_DEPTH), add, t, lia_mood, lia_facing, 1.1 * s)

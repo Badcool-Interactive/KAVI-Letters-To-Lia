@@ -1102,6 +1102,7 @@ func _page_story(animate := true) -> void:
 	_small(v, "Every line is provisional. Tap or Space goes on, Esc skips.", 22, Color(1, 1, 1, 0.6))
 	var back_here := func(): main.go_title(); show_settings(); _open_page("story")
 	var first := _row(v, "Play the whole opening", func(): main.storybook.play("opening", back_here, 0, false, true), 30)
+	_row(v, "THE OPENING · Director's Cut (film + score)", func(): main.film.play(main, back_here), 32)
 	_row(v, "Prototype: living map + comic panels", func(): main.comic.play(back_here), 30)
 	_row(v, "Art A: cinematic storybook", func(): main.art_a.play(main, back_here), 30)
 	_row(v, "Art B: living miniature world (3D)", func(): main.art_b.play(main, back_here), 30)

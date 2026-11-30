@@ -25,6 +25,7 @@ const Comic = preload("res://scripts/story/comic.gd")
 const ArtA = preload("res://scripts/story/art_a.gd")
 const ArtB = preload("res://scripts/story/art_b.gd")
 const ArtC = preload("res://scripts/story/art_c.gd")
+const Film = preload("res://scripts/story/film.gd")
 const Maint = preload("res://scripts/maint.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
@@ -38,6 +39,7 @@ var comic                   # story/comic.gd: PROTOTYPE living map + comic panel
 var art_a                   # story/art_a.gd: ART EXPERIMENT A, cinematic storybook (Story Lab only)
 var art_b                   # story/art_b.gd: ART EXPERIMENT B, living miniature world (3D)
 var art_c                   # story/art_c.gd: ART EXPERIMENT C, premium graphic novel
+var film                    # story/film.gd: THE OPENING, DIRECTOR'S CUT (Story Lab until approved)
 var story_on := false       # a story sequence is on screen (title overlay and chatter hidden)
 var _mission_t := 0.0
 var ads = Ads.new()
@@ -386,6 +388,8 @@ func _build_scene() -> void:
 	add_child(art_b)
 	art_c = ArtC.new()
 	add_child(art_c)
+	film = Film.new()
+	add_child(film)
 	fx = Fx.new()
 	add_child(fx)
 
@@ -2778,6 +2782,10 @@ func _setup_capture() -> void:
 			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
 			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
 		return
+	if "--film" in OS.get_cmdline_user_args():
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "film_play"}, {"until": "film_done", "max": 200.0}, {"do": "quit"}]
+		return
 	if "--art-c" in OS.get_cmdline_user_args():
 		save.data.tutorial_done = true
 		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "art_play", "which": "c"}, {"until": "art_done", "max": 60.0}, {"do": "quit"}]
@@ -3455,6 +3463,10 @@ func _capture_tick(dt: float) -> void:
 			start_quick_benchmark()
 		"missions_page":
 			ui.show_missions()
+		"film_play":
+			film.shots = [3.0, 6.0, 11.0, 17.5, 22.5, 25.5, 28.5, 31.5, 35.5, 38.0, 42.5, 47.0, 51.0, 55.0, 59.5, 61.5, 64.0,
+				68.5, 73.5, 78.0, 82.0, 86.5, 90.5, 94.5, 97.0, 99.5, 101.5, 103.0, 105.0, 108.0, 111.0, 114.5, 119.0, 123.0, 127.5, 130.5]
+			film.play(self, go_title)
 		"art_play":
 			var ex = {"a": art_a, "b": art_b, "c": art_c}[st.which]
 			ex.shots = [1.5, 5.0, 7.8, 9.6, 12.0, 14.6, 16.6, 18.8, 20.2, 22.9, 25.6, 29.0, 31.0]

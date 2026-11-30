@@ -4,6 +4,7 @@ shader_type canvas_item;
 // depth-of-field style blur for close-ups (blur_k) and letterbox bars.
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float bloom_k = 0.55;
+uniform float bloom_thr = 0.45;   // only light brighter than this blooms
 uniform float vignette_k = 0.55;
 uniform float grain_k = 0.035;
 uniform float blur_k = 0.0;
@@ -18,7 +19,7 @@ void fragment() {
 	vec3 base = textureLod(screen_tex, uv, blur_k).rgb;
 	vec3 b1 = textureLod(screen_tex, uv, 3.0).rgb;
 	vec3 b2 = textureLod(screen_tex, uv, 5.0).rgb;
-	vec3 bloom = max(b1 - 0.45, 0.0) * 0.8 + max(b2 - 0.35, 0.0) * 1.2;
+	vec3 bloom = max(b1 - bloom_thr, 0.0) * 0.8 + max(b2 - bloom_thr + 0.1, 0.0) * 1.2;
 	vec3 col = base + bloom * bloom_k;
 	col = lift + col * gain;
 	vec2 d = uv - 0.5;
