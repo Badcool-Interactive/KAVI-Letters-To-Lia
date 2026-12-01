@@ -1,5 +1,7 @@
 # Changelog
-## 0.8.45 work in progress (branch `claude/epic-polish`, 2026-11-29, local only)
+## 0.8.45 (2026-12-01)
+
+The story (opening film, storybook, Story Lab experiments) is NOT in this release; its code stays switched off (`main.STORY_ON`) for a later version.
 
 This build follows three reviews (visual per country, music, whole game), saved in `studio/docs/evidence/2026-11-29-country-review/REVIEWS.md`.
 

@@ -2685,8 +2685,12 @@ func menu_story() -> void:
 
 ## The opening story (0.8.45) plays once, before the first tutorial or the
 ## first story run; afterwards it is replayable from the Story Lab / album.
+## 0.8.45 release (owner): the story is not in this release; its code stays
+## for later. STORY_ON = true brings back the opening and the Story Lab.
+const STORY_ON := false
+
 func play_opening_then(next: Callable) -> void:
-	if storybook == null or bool(save.data.story.seen.get("opening", false)) or bench.size() > 0 \
+	if not STORY_ON or storybook == null or bool(save.data.story.seen.get("opening", false)) or bench.size() > 0 \
 			or (capture_dir != "" and not ("--story" in OS.get_cmdline_user_args())):
 		next.call()
 		return

@@ -1072,7 +1072,8 @@ func show_settings(animate := true) -> void:
 	_row(v, "About KAVI", show_about)
 	if Maint.lab_visible():
 		_row(v, "Maintenance Lab", func(): _open_page("maint"))
-		_row(v, "Story Lab", func(): _open_page("story"))
+		if main.STORY_ON:
+			_row(v, "Story Lab", func(): _open_page("story"))
 	_help_area(v)
 	_gap(v, 6)
 	_item(v, "Back", main.go_title, 34)
