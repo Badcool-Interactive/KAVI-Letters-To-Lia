@@ -93,7 +93,65 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <style>#status-progress{-webkit-appearance:none;appearance:none;height:4px;border:0;border-radius:3px;background:rgba(255,255,255,0.10);overflow:hidden;bottom:9%;width:40%;max-width:420px}#status-progress::-webkit-progress-bar{background:rgba(255,255,255,0.10);border-radius:3px}#status-progress::-webkit-progress-value{background:linear-gradient(90deg,#9aa1ab,#f2f4f7,#b9bfc8);border-radius:3px}#status-progress::-moz-progress-bar{background:linear-gradient(90deg,#9aa1ab,#f2f4f7,#b9bfc8);border-radius:6px}body,#status{background-color:#000}#status-splash{display:none}</style>
-	</head>
+	<style>
+#status {
+    background: radial-gradient(ellipse at 50% 30%, #26384b 0%, #131c2a 52%, #0c111a 100%);
+    color: #fff3da;
+    font-family: system-ui, sans-serif;
+}
+.kavi-loading {
+    display: none;
+    order: -1;
+    text-align: center;
+    padding: 1rem;
+}
+#status-progress[style*="block"] + .kavi-loading {
+    display: block;
+}
+.kavi-loading h1 {
+    margin: 0;
+    padding-left: .14em;
+    font-size: clamp(2.75rem, 11vw, 6.5rem);
+    letter-spacing: .14em;
+    line-height: 1;
+}
+.kavi-loading .kavi-subtitle {
+    margin: .55rem 0 2.5rem;
+    font-size: clamp(.78rem, 2.5vw, 1.15rem);
+    font-weight: 650;
+    letter-spacing: .27em;
+    text-transform: uppercase;
+}
+.kavi-loading .kavi-loading-label {
+    margin: 0;
+    color: #e5cda8;
+    font-size: .875rem;
+}
+#status-progress {
+    position: static;
+    width: min(74vw, 23rem);
+    max-width: none;
+    height: 6px;
+    margin: 0;
+    background: #394251;
+    accent-color: #efb668;
+}
+#status-progress::-webkit-progress-bar { background: #394251; }
+#status-progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #c9804b, #ffdb9c);
+}
+#status-progress::-moz-progress-bar {
+    background: linear-gradient(90deg, #c9804b, #ffdb9c);
+}
+#status-progress:indeterminate {
+    background: linear-gradient(90deg, #394251 25%, #c9804b 50%, #394251 75%);
+}
+#status-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+@media (max-height: 360px) {
+    .kavi-loading .kavi-subtitle { margin-bottom: .95rem; }
+}
+</style>
+</head>
 	<body>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
@@ -105,7 +163,12 @@ body {
 
 		<div id="status">
 			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
+			<progress id="status-progress" aria-label="Game download progress"></progress>
+<div class="kavi-loading">
+    <h1>KAVI</h1>
+    <p class="kavi-subtitle">Letters to Lia</p>
+    <p class="kavi-loading-label">Loading the game…</p>
+</div>
 			<div id="status-notice"></div>
 		</div>
 
