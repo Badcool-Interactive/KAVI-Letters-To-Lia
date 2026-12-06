@@ -1834,6 +1834,7 @@ func _process(delta: float) -> void:
 	if capture_dir != "" and state != _state_logged:
 		_state_logged = state
 		print("[state] %.1f s %s (%s, stage %s, biome %d)" % [Time.get_ticks_msec() / 1000.0, state, mode, stage, biome])
+	_smoke_tick()
 	_adapt_quality(real_dt)
 	if loading:
 		_update_loading(real_dt)
@@ -4999,3 +5000,19 @@ func _draw_letter_preview(ci: Node2D) -> void:
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(16, 0), Vector2(-12, -9), Vector2(-6, 0), Vector2(-12, 9)]), c)
 	ci.draw_line(Vector2(16, 0), Vector2(-6, 0), c.darkened(0.3), 1.5)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Smoke test (tools/test.sh, 0.8.46): with `-- --smoke` the game boots
+## normally, prints a marker once the title screen is live and has run for
+## 120 more frames, then quits. test.sh fails if the marker never appears, so
+## a crash or a hang at boot can't pass silently.
+var _smoke_frames := -1
+
+func _smoke_tick() -> void:
+	if _smoke_frames == -1:
+		_smoke_frames = 0 if "--smoke" in _args() else -2
+	if _smoke_frames < 0 or state != "title":
+		return
+	_smoke_frames += 1
+	if _smoke_frames == 120:
+		print("smoke: title screen live (%.1f s)" % (Time.get_ticks_msec() / 1000.0))
+		get_tree().quit(0)
