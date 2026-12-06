@@ -5111,9 +5111,13 @@ func _pace_tick(real_dt: float) -> void:
 	var med := _median(Array(_pace_dt))
 	var late := 0
 	for v in _pace_dt:
-		if v > budget * _pace_n * 1.25:
+		if v > budget * _pace_n * 1.15:
 			late += 1
 	var late_frac := float(late) / maxf(_pace_dt.size(), 1.0)
+	# frames that are a little too slow every time (15 ms against a 13.9 ms
+	# slot) are never "late" one by one but still miss every other refresh:
+	# the median shows it (owner's PC, 2026-12-07: 72 held at 15.3 ms = judder)
+	var slow := med > budget * _pace_n * 1.05
 	_pace_dt.clear()
 	_pace_t = 0.0
 	var was := _pace_n
@@ -5128,12 +5132,12 @@ func _pace_tick(real_dt: float) -> void:
 			_pace_set(ceili(minf(_pace_first, med) * 1.08 / budget), hz)
 	elif _pace_probing:
 		_pace_probing = false
-		if late_frac > 0.03:
+		if late_frac > 0.03 or slow:
 			_pace_set(_pace_n + 1, hz)   # the faster rate didn't hold: back
 			_pace_probe_wait = minf(_pace_probe_wait * 2.0, 120.0)
 		else:
 			_pace_probe_wait = 20.0
-	elif late_frac > 0.08:
+	elif late_frac > 0.08 or slow:
 		_pace_set(_pace_n + 1, hz)
 	else:
 		_pace_probe_t += 2.0
