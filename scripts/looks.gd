@@ -7,8 +7,10 @@ extends RefCounted
 ## running, ~300 per run); special items (suits, patterned scarves) cost Sparks
 ## (rare). The Garage exchange converts between them, not 1:1.
 ## Pace: the first scarf + visor take about 3 runs; everything ~35 runs.
-## DEV_FREE: while the game is in development every item is free (owner).
-const DEV_FREE := true
+## DEV_FREE: while the game was in development every item was free (owner).
+## Off from 0.8.46 (owner: "enable prices"); items picked while it was on and
+## still worn are kept (see ensure()).
+const DEV_FREE := false
 const STAMPS_PER_SPARK := 50   # buy 1 Spark for 50 Stamps
 const STAMPS_FOR_SPARK := 25   # sell 1 Spark for 25 Stamps
 
@@ -135,6 +137,15 @@ static func ensure(data: Dictionary) -> void:
 			data.owned[c] = [0]
 		if not data.wear.has(c):
 			data.wear[c] = 0
+	# 0.8.46: prices are on. Whatever a player wears from the free preview
+	# builds is theirs to keep (once); everything else is bought as usual.
+	if not DEV_FREE and not bool(data.get("free_preview_kept", false)):
+		for c in CATS:
+			var w := int(data.wear[c])
+			var o: Array = data.owned[c]
+			if w > 0 and not (o.has(w) or o.has(float(w))):
+				o.append(w)
+		data["free_preview_kept"] = true
 	if data.has("owned_scarves"):
 		for i in data.owned_scarves:
 			if not data.owned.scarf.has(int(i)):

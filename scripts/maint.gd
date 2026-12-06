@@ -27,9 +27,10 @@ const TASKS := {
 	"address": preload("res://scripts/mtask_address.gd"),
 }
 
-## DEV FLAG (like Looks.DEV_FREE): shows the Maintenance Lab in Settings.
-## Turn off before a store release (ship checklist).
-const LAB := true
+## DEV FLAG (like Looks.DEV_FREE): shows the Maintenance Lab (and the Story
+## Lab) in Settings. Off from 0.8.46 (owner: "disable dev tools"); stations in
+## Story and Endless runs are not affected. Debug runs still accept --maint=.
+const LAB := false
 
 ## The Lab never shows in the CrazyGames portal build.
 static func lab_visible() -> bool:

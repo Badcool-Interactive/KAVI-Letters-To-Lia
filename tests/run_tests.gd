@@ -41,6 +41,7 @@ func _initialize() -> void:
 	test_save_roundtrip()
 	test_save_recovery()
 	test_ads_hidden()
+	test_release_switches()
 	test_no_auto_slide()
 	test_maint_tasks()
 	test_maint_pointer_paths()
@@ -351,6 +352,22 @@ func test_ads_hidden() -> void:
 	var ads = Ads.new()
 	ads.save = sv
 	check(not Ads.ENABLED and not ads.can_show(), "ads: no ad offer is shown in this build")
+
+## 0.8.46 release switches (owner): Garage prices on, dev Labs hidden, and a
+## look picked during the free preview is kept, not taken away.
+func test_release_switches() -> void:
+	const Looks = preload("res://scripts/looks.gd")
+	const Maint = preload("res://scripts/maint.gd")
+	check(not Looks.DEV_FREE, "release: Garage items have prices again")
+	check(not Maint.LAB and not Maint.lab_visible(), "release: Maintenance and Story Labs hidden from Settings")
+	var d := {"wear": {"suit": 3, "scarf": 7, "paint": 0}, "owned": {"suit": [0], "scarf": [0, 1], "paint": [0]}}
+	Looks.ensure(d)
+	check(Looks.owns(d, "suit", 3) and Looks.owns(d, "scarf", 7), "release: worn preview items are kept")
+	check(not Looks.owns(d, "suit", 4) and not Looks.owns(d, "scarf", 6), "release: other items still cost their price")
+	check(bool(d.get("free_preview_kept", false)), "release: the keep-worn step is marked done")
+	d.wear.suit = 5
+	Looks.ensure(d)
+	check(not Looks.owns(d, "suit", 5), "release: the keep-worn step runs only once")
 
 ## 0.8.28 regression: with no input, Kavi must NOT duck under a sign by himself.
 func test_no_auto_slide() -> void:

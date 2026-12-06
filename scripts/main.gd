@@ -652,7 +652,7 @@ func go_title() -> void:
 	_apply_audio_settings()
 	_apply_time_of_day()
 	# dev: --maint=relay|tower|power|cables|address opens the Maintenance Lab
-	if Maint.lab_visible() and not has_meta("maint_arg_done"):
+	if (Maint.lab_visible() or OS.is_debug_build()) and not has_meta("maint_arg_done"):
 		set_meta("maint_arg_done", true)
 		for a in _args():
 			if a.begins_with("--maint="):
