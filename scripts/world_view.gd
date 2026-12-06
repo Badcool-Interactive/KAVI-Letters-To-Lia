@@ -204,7 +204,17 @@ var _nouv := PackedVector2Array()
 ## one triangle array. Primitives go through Godot's batched instance path;
 ## triangle arrays create a new GPU polygon every frame, which some phone
 ## drivers dropped for whole frames (the front-row leaves flickering).
+## 0.8.46 (desktop performance): on PCs the whole batch goes out as ONE
+## triangle array instead of a GDScript loop issuing one primitive per triangle
+## (thousands per frame). Phones and the web keep the primitive path above
+## (Art.tri_arrays, set by main).
 func _b_flush(ci: Node2D, col: Color) -> void:
+	if _bi.size() > 0 and Art.tri_arrays:
+		_pc[0] = col
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _bi, _bv, _pc)
+		_bv.clear()
+		_bi.clear()
+		return
 	if _bi.size() > 0:
 		_pc[0] = col
 		var i := 0

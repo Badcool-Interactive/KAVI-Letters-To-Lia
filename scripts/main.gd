@@ -347,6 +347,7 @@ func _build_scene() -> void:
 	bg.layer = -10
 	add_child(bg)
 	world_view = WorldView.new()
+	Art.tri_arrays = not (OS.has_feature("mobile") or OS.has_feature("web")) and not ("--no-tri" in _args())
 	bg.add_child(world_view)
 
 	cam = Camera2D.new()
@@ -1825,7 +1826,16 @@ func _perfect(text: String, col: Color) -> void:
 # ------------------------------------------------------------------ frame update
 var _state_logged := ""
 
+## 0.8.46: main's own per-frame GDScript time (game logic, not drawing), for
+## the benchmark's CPU breakdown.
+var _main_ms := 0.0
+
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_main(delta)
+	_main_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+func _process_main(delta: float) -> void:
 	var real_dt = delta / maxf(Engine.time_scale, 0.01)
 	if state == "run" and missions != null:
 		_mission_t += real_dt
@@ -3296,10 +3306,12 @@ func _bench_tick(dt: float) -> void:
 	if bench.get("transition", false) and not bench.has("switched") and bench.t >= 5.0:
 		bench.switched = bench.frames.size()
 		set_biome(1)
-	if bench.get("transition", false):
-		if not bench.has("proc"):
-			bench.proc = []
-		bench.proc.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	if not bench.has("main"):
+		bench.main = []
+		bench.render_cpu = []
+	# 0.8.46: the whole frame's CPU split (process incl. draw generation, physics)
+	bench.main.append(_main_ms)   # the previous frame's main logic (this one is still running)
+	bench.render_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()))
 	if not bench.has("gpu"):
 		bench.gpu = []
 	bench.gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
@@ -3309,7 +3321,7 @@ func _bench_tick(dt: float) -> void:
 	bench.prims.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	if bench.t >= 18.0:
 		var res := {}
-		for k in ["frames", "script", "draws", "prims", "gpu"]:
+		for k in ["frames", "script", "draws", "prims", "gpu", "main", "render_cpu"]:
 			var a: Array = bench[k].duplicate()
 			a.sort()
 			var sum := 0.0
@@ -3351,13 +3363,13 @@ func _bench_tick(dt: float) -> void:
 			res[nm] = out
 		res["quality"] = str(get_meta("quality_name", "baseline"))
 		if bench.get("transition", false):
-			# worst frames around the switch: [frame index from switch, frame ms, draw ms, process ms]
+			# worst frames around the switch: [frame ms, frame index from switch, draw ms, main logic ms]
 			var worst: Array = []
 			for i in bench.frames.size():
-				worst.append([bench.frames[i], i - int(bench.get("switched", 0)), bench.script[i], bench.proc[i]])
+				worst.append([bench.frames[i], i - int(bench.get("switched", 0)), bench.script[i], bench.main[i]])
 			worst.sort_custom(func(x, y): return x[0] > y[0])
 			res["worst"] = worst.slice(0, 12)
-			for k2 in ["script", "proc"]:
+			for k2 in ["script", "main"]:
 				var mx := 0.0
 				for v in bench[k2]:
 					mx = maxf(mx, v)
@@ -4774,8 +4786,12 @@ func _msaa_after_intro() -> void:
 ## screen-space filter, does smooth those edges, and it's cheap.
 ## Staggered hill redraws (0.8.35): on phones and in browsers, where building
 ## the drawing is the bottleneck; --stagger forces it for benchmarks on PC.
+## 0.8.46: on for PCs too (owner: "optimize the game"). On the owner's PC it
+## took 1080p from 70 to 89 fps (script 9.2 -> 6.6 ms); the hills still scroll
+## every frame, only their slow animations (windmills, flags) update every 2nd
+## or 3rd frame. --no-stagger turns it off for comparisons.
 func _stagger_on() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("web") or "--stagger" in _args()
+	return not ("--no-stagger" in _args())
 
 func _set_msaa(on: bool) -> void:
 	var vp := get_viewport()

@@ -402,8 +402,12 @@ func _grass_row(ci: Node2D, x0: float, x1: float, period: float, hmin: float, hm
 		var i := v.size()
 		v.append_array([Vector2(x - period * 0.42, 2.0), Vector2(x + period * 0.12, 2.0), Vector2(x + lean, -h)])
 		idx.append_array([i, i + 1, i + 2])
-	# drawn as batched primitives (0.8.27; see world_view._b_flush)
+	# drawn as batched primitives (0.8.27; see world_view._b_flush); one
+	# triangle array on PCs (0.8.46)
 	var pc := PackedColorArray([col])
+	if Art.tri_arrays:
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, v, pc)
+		return
 	var none := PackedVector2Array()
 	ci.draw_primitive(PackedVector2Array([v[0], v[1], v[2], v[3]]), pc, none)
 	var p3 := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])

@@ -103,6 +103,10 @@ static func grade_material(additive := false) -> ShaderMaterial:
 
 ## Global render quality: 0 low, 1 medium, 2 high. AA = antialiased lines.
 static var Q := 2
+## 0.8.46: PCs send batched shapes (leaves, grass) as one triangle array; phones
+## and the web keep one primitive per triangle (some phone drivers dropped
+## per-frame triangle arrays, see world_view._b_flush). Set by main.
+static var tri_arrays := false
 static var AA := true
 static var _dot: Texture2D
 
