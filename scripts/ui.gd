@@ -650,6 +650,9 @@ func show_title() -> void:
 		l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.05, 0.85))
 		_shadow(l)
 		stats.add_child(l)
+	if Dev.on():
+		# never mistake the developer build for a release (screenshots, playtests)
+		_small(v, "DEVELOPER BUILD  ·  Labs in Settings  ·  free Garage  ·  not for players", 22, Color(0.55, 1.0, 0.85, 0.8))
 	first.grab_focus.call_deferred()
 	_glide_and_stagger(v)
 
@@ -784,8 +787,8 @@ func show_garage(cat := "scarf", animate := true) -> void:
 	e1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var e2 := _item(ex, "1 Spark for %d Stamps" % Looks.STAMPS_FOR_SPARK, _exchange.bind(false), 24)
 	e2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if Looks.DEV_FREE:
-		_small(v, "Preview build: everything is free to try while the game is in development.", 24, Color(0.6, 1.0, 0.85, 0.85))
+	if Looks.free_items():
+		_small(v, "Developer build: everything is free here. Release builds charge Stamps and Sparks.", 24, Color(0.6, 1.0, 0.85, 0.85))
 	_gap(v, 4)
 	_g_tabs.clear()
 	const TABS_PER_ROW := 5
@@ -862,7 +865,7 @@ func _garage_fill(focus_name := "", animate := true) -> void:
 			b.status_col = Color(0.55, 1.0, 0.85, 0.95)
 			b.selected = true
 		elif Looks.owns(data, cat, i):
-			b.status = "Free" if Looks.DEV_FREE and int(it.cost) > 0 else "Owned"
+			b.status = "Free" if Looks.free_items() and int(it.cost) > 0 else "Owned"
 			b.status_col = Color(1, 1, 1, 0.65)
 		else:
 			b.status = Looks.price_text(it)
@@ -975,6 +978,7 @@ var _page := "main"
 var _help: Label
 
 const Maint = preload("res://scripts/maint.gd")
+const Dev = preload("res://scripts/dev.gd")
 const HELP := {
 	"Maintenance Lab": "Dev only: try the new relay and tower repairs without a long run.",
 	"Stations in Story & Endless": "Relays and towers in real runs (on by default). The daily run never gets them.",
@@ -1181,7 +1185,7 @@ func _page_story(animate := true) -> void:
 	else:
 		_refocus_or_first(v)
 
-## Maintenance Lab (0.8.44, dev only; hidden when Maint.LAB is off).
+## Maintenance Lab (0.8.44, dev only; shown only in the developer build).
 func _page_maint(animate := true) -> void:
 	var v := _column(0.10, animate)
 	_heading(v, "Maintenance Lab", 56)

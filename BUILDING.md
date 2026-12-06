@@ -41,6 +41,7 @@ mkdir -p build/linux build/windows build/web
 ```
 - **Android:** release builds need the release signing key, which is **never** in this repository. Without it, use `--export-debug "Android" build/kavi-debug.apk` (a debug-signed APK that can't update an installed release build). Official Android builds are signed only on the maintainer's machine.
 - **Store builds** (Google Play, Steam) must add the custom feature tag `store`, which switches the in-game updater off.
+- **Developer build** (maintainer only): `tools/build-dev.sh` exports the **Linux-Dev** preset, which carries the custom feature `kavi_dev`. It adds the dev tools: the Maintenance Lab, a free Garage, and a "DEVELOPER BUILD" line on the title screen. It is never uploaded, and release presets must never carry `kavi_dev` (a test checks this). See `docs/RELEASE_CHECKLIST.md`.
 
 ## Useful tools
 | Command | What it does |

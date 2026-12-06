@@ -27,14 +27,14 @@ const TASKS := {
 	"address": preload("res://scripts/mtask_address.gd"),
 }
 
-## DEV FLAG (like Looks.DEV_FREE): shows the Maintenance Lab (and the Story
-## Lab) in Settings. Off from 0.8.46 (owner: "disable dev tools"); stations in
-## Story and Endless runs are not affected. Debug runs still accept --maint=.
-const LAB := false
+## The Maintenance Lab (and the Story Lab) in Settings are dev tools: only the
+## developer build shows them (scripts/dev.gd, owner 0.8.46); stations in Story
+## and Endless runs are not affected. Debug runs from source keep --maint=.
+const Dev = preload("res://scripts/dev.gd")
 
-## The Lab never shows in the CrazyGames portal build.
+## The Lab never shows in release builds or the CrazyGames portal build.
 static func lab_visible() -> bool:
-	return LAB and not OS.has_feature("portal")
+	return Dev.on() and not OS.has_feature("portal")
 
 ## Pacing and difficulty. Lab rows edit the saved copies of these keys.
 const DEFAULTS := {

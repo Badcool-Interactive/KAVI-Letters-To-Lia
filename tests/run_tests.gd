@@ -358,8 +358,25 @@ func test_ads_hidden() -> void:
 func test_release_switches() -> void:
 	const Looks = preload("res://scripts/looks.gd")
 	const Maint = preload("res://scripts/maint.gd")
-	check(not Looks.DEV_FREE, "release: Garage items have prices again")
-	check(not Maint.LAB and not Maint.lab_visible(), "release: Maintenance and Story Labs hidden from Settings")
+	const Dev = preload("res://scripts/dev.gd")
+	check(not Dev.on(), "release: a run from source is not the developer build")
+	check(not Looks.free_items(), "release: Garage items have prices again")
+	check(not Maint.lab_visible(), "release: Maintenance and Story Labs hidden from Settings")
+	# only the developer preset may carry the dev feature; every release preset must not
+	var cf := ConfigFile.new()
+	check(cf.load("res://export_presets.cfg") == OK, "release: export presets readable")
+	var dev_presets: Array = []
+	var names: Array = []
+	for sec in cf.get_sections():
+		if sec.count(".") != 1:
+			continue
+		var pname := str(cf.get_value(sec, "name", ""))
+		names.append(pname)
+		if "kavi_dev" in str(cf.get_value(sec, "custom_features", "")).split(","):
+			dev_presets.append(pname)
+	check(dev_presets == ["Linux-Dev"], "release: only Linux-Dev carries kavi_dev (found %s)" % str(dev_presets))
+	for want in ["Linux", "Windows", "Web", "Web-Portal", "Android"]:
+		check(want in names and not (want in dev_presets), "release: preset %s exists and has no dev tools" % want)
 	var d := {"wear": {"suit": 3, "scarf": 7, "paint": 0}, "owned": {"suit": [0], "scarf": [0, 1], "paint": [0]}}
 	Looks.ensure(d)
 	check(Looks.owns(d, "suit", 3) and Looks.owns(d, "scarf", 7), "release: worn preview items are kept")
