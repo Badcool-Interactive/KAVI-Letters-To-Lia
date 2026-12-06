@@ -426,7 +426,9 @@ class MenuItem extends Button:
 			var sf := get_theme_font("font")
 			var ss := int(fs * 0.62)
 			var sw := sf.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
-			draw_string(sf, Vector2(size.x - sw - 8, y + ss * 0.35), status, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, status_col)
+			# the hot item grows from its left edge: keep the status on the
+			# unscaled right edge so a scroll list doesn't clip it ("Wearin")
+			draw_string(sf, Vector2(size.x / maxf(scale.x, 0.01) - sw - 8, y + ss * 0.35), status, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, status_col)
 
 	## A diamond (Kavi's antenna) with anti-aliased edges: a filled polygon has
 	## hard pixel edges, so a thin smooth outline in the same colour is drawn
