@@ -2277,7 +2277,7 @@ func _draw_hud(ci: Node2D) -> void:
 	# toasts
 	for ts in toasts:
 		var a = 1.0 - pow(ts.t / ts.life, 3.0)
-		var sc = 1.0 + (0.25 * (1.0 - minf(ts.t / 0.12, 1.0)))
+		var sc = (1.0 + (0.25 * (1.0 - minf(ts.t / 0.12, 1.0)))) * ui_scale()   # bigger on the tall handheld screen
 		var col: Color = ts.col
 		col.a = a
 		# pop by scaling the drawing, not the font size: a new font size means
@@ -2285,20 +2285,25 @@ func _draw_hud(ci: Node2D) -> void:
 		ci.draw_set_transform(ts.pos, 0.0, Vector2(sc, sc))
 		_text(ci, ts.text, Vector2.ZERO, int(ts.size), col, HORIZONTAL_ALIGNMENT_CENTER, 8)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# captions and tutorial hints: bigger on the tall handheld screen (0.8.46)
+	var ck := ui_scale()
+	var csz: Vector2 = sz / ck
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(ck, ck))
 	# caption (story text)
 	if caption_t > 0.0 and caption != "":
 		var a2 = minf(caption_t / 0.4, 1.0) * minf(1.0, 1.0)
-		var y = sz.y - sz.y * 0.09 * lb - 40.0
+		var y = csz.y - csz.y * 0.09 * lb - 40.0
 		var tw_w = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		ci.draw_colored_polygon(Art.rrect(Rect2(sz.x * 0.5 - tw_w * 0.5 - 30, y - 50, tw_w + 60, 66), 33), Color(0.02, 0.03, 0.06, 0.6 * a2))
-		_text(ci, caption, Vector2(sz.x * 0.5, y - 6), 34, Color(1, 0.97, 0.92, a2))
+		ci.draw_colored_polygon(Art.rrect(Rect2(csz.x * 0.5 - tw_w * 0.5 - 30, y - 50, tw_w + 60, 66), 33), Color(0.02, 0.03, 0.06, 0.6 * a2))
+		_text(ci, caption, Vector2(csz.x * 0.5, y - 6), 34, Color(1, 0.97, 0.92, a2))
 	if hint_t > 0.0 and hint != "":
 		var a3 = minf(hint_t / 0.4, 1.0)
 		var hw = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		var hy = sz.y * 0.26
-		ci.draw_colored_polygon(Art.rrect(Rect2(sz.x * 0.5 - hw * 0.5 - 34, hy - 44, hw + 68, 64), 30), Color(0.02, 0.05, 0.09, 0.66 * a3))
-		ci.draw_polyline(Art.rrect(Rect2(sz.x * 0.5 - hw * 0.5 - 34, hy - 44, hw + 68, 64), 30), Color(0.4, 1, 1, 0.5 * a3), 2.0, Art.AA)
-		_text(ci, hint, Vector2(sz.x * 0.5, hy), 34, Color(0.85, 1, 1, a3))
+		var hy = csz.y * 0.26
+		ci.draw_colored_polygon(Art.rrect(Rect2(csz.x * 0.5 - hw * 0.5 - 34, hy - 44, hw + 68, 64), 30), Color(0.02, 0.05, 0.09, 0.66 * a3))
+		ci.draw_polyline(Art.rrect(Rect2(csz.x * 0.5 - hw * 0.5 - 34, hy - 44, hw + 68, 64), 30), Color(0.4, 1, 1, 0.5 * a3), 2.0, Art.AA)
+		_text(ci, hint, Vector2(csz.x * 0.5, hy), 34, Color(0.85, 1, 1, a3))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# chapter card
 	if card.size() > 0 and card.t > 0.0:
 		var k: float = card.t
@@ -2475,10 +2480,21 @@ func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
 	var fs := 24
 	var widths := []
 	var total := 0.0
-	for it in items:
-		var w: float = font.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0 + font.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 46.0
-		widths.append(w)
-		total += w
+	# 0.8.46: a narrow (tall) screen gets the short labels, then a smaller
+	# size if needed, instead of a bar cut off at both edges
+	for attempt in 3:
+		widths.clear()
+		total = 0.0
+		for it in items:
+			var w: float = font.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0 + font.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 46.0
+			widths.append(w)
+			total += w
+		if total <= sz.x - 60.0:
+			break
+		if attempt == 0:
+			items = [["W / Up", "Hop"], ["S / Down", "Scoot"], ["X", "Gust"], ["C", "Letter"], ["P", "Pause"]]
+		else:
+			fs = maxi(14, int(fs * (sz.x - 60.0) / total))
 	var x := sz.x * 0.5 - total * 0.5
 	var y: float = sz.y - 46.0 - sz.y * 0.09 * lb
 	ci.draw_colored_polygon(Art.rrect(Rect2(x - 20, y - 30, total + 40, 52), 26), Color(0.02, 0.03, 0.07, 0.55 * ka))
@@ -2566,9 +2582,11 @@ func pause_hit(p: Vector2) -> bool:
 		return false
 	if maint.panel.visible and maint.panel.k > 0.5:
 		return maint.panel.pause_hit(p)
-	var sz = get_viewport_rect().size
+	# the run HUD is drawn scaled on tall screens (ui_scale): so is the button
+	var k := ui_scale()
+	var sz = get_viewport_rect().size / k
 	var top = sz.y * 0.09 * lb + 26.0
-	return p.distance_to(Vector2(sz.x - 64, top + 50)) < 50.0
+	return p.distance_to(Vector2(sz.x - 64, top + 50) * k) < 50.0 * k
 
 func _want_touch() -> bool:
 	return input_mode == "touch" and capture_dir == "" and bench.size() == 0
@@ -3906,11 +3924,14 @@ func _draw_plane_game(ci: Node2D) -> void:
 	if plane_hint and plane.state == "fly" and state_t > 2.5:
 		var ha := clampf((state_t - 2.5) / 0.6, 0.0, 1.0) * (0.75 + 0.25 * sin(t * 3.0))
 		var hsz := get_viewport_rect().size
-		_text(ci, "Tip: click near the paper plane to steer it to %s" % HERO, Vector2(hsz.x * 0.29, hsz.y * 0.25 + 120.0), 26, Color(1, 0.95, 0.85, ha * appear), HORIZONTAL_ALIGNMENT_CENTER, 6)
+		var hu := ui_scale()   # bigger on the handheld's tall screen (0.8.46)
+		var verb := "tap" if OS.has_feature("mobile") or get_meta("deck_active", false) else "click"
+		_text(ci, "Tip: %s near the paper plane to steer it to %s" % [verb, HERO], Vector2(hsz.x * 0.29, hsz.y * 0.25 + 120.0 * hu), int(26 * hu), Color(1, 0.95, 0.85, ha * appear), HORIZONTAL_ALIGNMENT_CENTER, int(6 * hu))
 	_draw_title_poem(ci)
 	if plane_delivered > 0:
 		var sz := get_viewport_rect().size
-		_text(ci, "Letters delivered: %d" % plane_delivered, Vector2(sz.x * 0.29, sz.y * 0.25 + 120.0), 26, Color(1, 0.9, 0.7, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 6)
+		var du := ui_scale()
+		_text(ci, "Letters delivered: %d" % plane_delivered, Vector2(sz.x * 0.29, sz.y * 0.25 + 120.0 * du), int(26 * du), Color(1, 0.9, 0.7, 0.85), HORIZONTAL_ALIGNMENT_CENTER, int(6 * du))
 
 ## Route choice keys: Up = wild, Down = scenic. Once the easy option shows,
 ## any key, click or tap (except on the wild route or the pause button) picks it.
@@ -4124,7 +4145,8 @@ func _draw_title_poem(ci: Node2D) -> void:
 		by = "\u2014 " + q[1]
 	var f := fmod(k, 1.0)
 	var a := clampf(f / 0.1, 0.0, 1.0) * clampf((1.0 - f) / 0.12, 0.0, 1.0)
-	var y := sz.y * 0.25 + 178.0
+	var u := ui_scale()   # bigger on the handheld's tall screen (0.8.46)
+	var y := sz.y * 0.25 + 178.0 * u
 	var cx := sz.x * 0.29
 	var col := Color(1.0, 0.93, 0.85, 0.85 * a)
 	var parts := text.split(" / ")
@@ -4134,8 +4156,8 @@ func _draw_title_poem(ci: Node2D) -> void:
 			s0 = "\u201c" + s0
 		if i == parts.size() - 1:
 			s0 += "\u201d"
-		_text(ci, s0, Vector2(cx, y + i * 31.0), 25, col, HORIZONTAL_ALIGNMENT_CENTER, 6)
-	_text(ci, by, Vector2(cx, y + parts.size() * 31.0), 19, Color(pal.rim.lerp(Color(1, 1, 1), 0.4), 0.7 * a), HORIZONTAL_ALIGNMENT_CENTER, 4)
+		_text(ci, s0, Vector2(cx, y + i * 31.0 * u), int(25 * u), col, HORIZONTAL_ALIGNMENT_CENTER, int(6 * u))
+	_text(ci, by, Vector2(cx, y + parts.size() * 31.0 * u), int(19 * u), Color(pal.rim.lerp(Color(1, 1, 1), 0.4), 0.7 * a), HORIZONTAL_ALIGNMENT_CENTER, int(4 * u))
 
 # ------------------------------------------------------------------ studio intro + loading (0.8.21)
 ## The game opens on the BADCOOL INTERACTIVE ident (owner's 5 s video). Behind
@@ -5009,8 +5031,10 @@ func _draw_bubble(ci: Node2D) -> void:
 	var bw := tw + 40.0
 	var bh := 26.0 * lines + 26.0
 	var side := -1.0 if state == "results" else 1.0
-	var c := kp + Vector2(bw * 0.35 * side, -bh * 0.5)
-	c.x = clampf(c.x, bw * 0.5 + 16.0, get_viewport_rect().size.x - bw * 0.5 - 16.0)
+	var bu := ui_scale()   # the handheld's tall screen: a readable bubble (0.8.46)
+	var c := kp + Vector2(bw * 0.35 * side, -bh * 0.5) * bu
+	c.x = clampf(c.x, bw * 0.5 * bu + 16.0, get_viewport_rect().size.x - bw * 0.5 * bu - 16.0)
+	pop *= bu
 	ci.draw_set_transform(c, 0.0, Vector2(pop, pop))
 	var r := Rect2(-bw * 0.5, -bh * 0.5, bw, bh)
 	ci.draw_colored_polygon(Art.rrect(r.grow(3.0), 18.0), Color(0.05, 0.06, 0.12, 0.85 * a))
@@ -5169,7 +5193,8 @@ func _pace_tick(real_dt: float) -> void:
 ## narrow window, so text and the HUD would be tiny; they are drawn about as
 ## big as on a 1150-wide screen instead. 1.0 everywhere else.
 func ui_scale() -> float:
+	# any tall game screen (controller shown or hidden), never a landscape one
 	var vp := get_viewport_rect().size
-	if not get_meta("deck_active", false) or vp.y < vp.x * 0.8:
+	if vp.y < vp.x * 0.8:
 		return 1.0
 	return clampf(vp.x / 1150.0, 1.0, 1.8)

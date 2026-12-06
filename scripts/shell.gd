@@ -709,19 +709,42 @@ func _draw_ab(z: Dictionary, u: float, k: float, bounce: float, font: Font) -> v
 		draw_string(font, Vector2(c.x - u * 1.5, ly), e[3], HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(1, 1, 1, 0.6 * (1.0 - k)))
 		draw_string(font, Vector2(c.x - u * 1.5, ly), e[4], HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(1, 1, 1, 0.6 * k))
 
+## Hide / Pause: rubber pills in a moulded slot (0.8.46 polish, was a flat
+## grey lozenge): the slot is cut into the shell, the pill sits proud of it
+## with a soft shadow, a glossy top and a lit upper edge; pressed, it sinks
+## into the slot and the gloss dims.
 func _pill(r: Rect2, text: String, alpha: float, on: bool, font: Font, u: float) -> void:
 	if alpha < 0.02:
 		return
 	var c := r.get_center()
-	var pts := Art.rrect(Rect2(-r.size * 0.5, r.size), r.size.y * 0.5, 8)
-	var p2 := PackedVector2Array()
-	var p3 := PackedVector2Array()
-	for p in pts:
-		p2.append(c + p.rotated(-0.42) + Vector2(0, u * 0.06))
-		p3.append(c + (p * 0.94).rotated(-0.42) - Vector2(0, u * (0.0 if on else 0.03)))
-	_fill(p2, Color(INK, alpha))
-	_fill(p3, Color(PLASTIC.lightened(0.12 if on else 0.04), alpha))
-	draw_string(font, Vector2(r.position.x, r.end.y + u * 0.42), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, int(u * 0.2), Color(1, 1, 1, 0.6 * alpha))
+	var rot := -0.42
+	var base := Art.rrect(Rect2(-r.size * 0.5, r.size), r.size.y * 0.5, 10)
+	var slot := PackedVector2Array()
+	var shadow := PackedVector2Array()
+	var body := PackedVector2Array()
+	var gloss := PackedVector2Array()
+	var rim := PackedVector2Array()
+	var sink := u * (0.035 if on else 0.0)
+	for q in base:
+		slot.append(c + (q * Vector2(1.1, 1.32)).rotated(rot))
+		shadow.append(c + (q * 0.98).rotated(rot) + Vector2(0, u * 0.07))
+		body.append(c + (q * 0.94).rotated(rot) + Vector2(0, sink - u * 0.02))
+		if q.y < 0.0:
+			rim.append(c + (q * 0.9).rotated(rot) + Vector2(0, sink - u * 0.02))
+		gloss.append(c + (q * Vector2(0.8, 0.42) + Vector2(0, -r.size.y * 0.16)).rotated(rot) + Vector2(0, sink - u * 0.02))
+	_fill(slot, Color(BODY_BOT.darkened(0.45), alpha))
+	if not on:
+		_fill(shadow, Color(INK, 0.75 * alpha))
+	var pc := PLASTIC.lightened(0.02 if on else 0.08)
+	_fill(body, Color(pc, alpha))
+	_fill(gloss, Color(1, 1, 1, (0.05 if on else 0.11) * alpha))
+	if rim.size() > 1:
+		draw_polyline(rim, Color(1, 1, 1, (0.10 if on else 0.22) * alpha), maxf(1.0, u * 0.025), true)
+	# the label, debossed into the shell under the slot
+	var lp := Vector2(r.position.x, r.end.y + u * 0.42)
+	var fs := int(u * 0.2)
+	draw_string(font, lp + Vector2(0, maxf(1.0, u * 0.015)), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(INK, 0.7 * alpha))
+	draw_string(font, lp, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(1, 1, 1, 0.62 * alpha))
 
 static func _closed(p: PackedVector2Array) -> PackedVector2Array:
 	var c := p.duplicate()
