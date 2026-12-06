@@ -1,3 +1,5 @@
+> **Archived (2026-12-06).** This is the old VOLT/RUN backlog from before the game became KAVI. It is kept as history only; the current plan is [ROADMAP.md](../../ROADMAP.md).
+
 # VOLT/RUN backlog: "premium polish" release (v0.5.0)
 
 Owner's rule (2026-11-22): collect items here and build them together as one

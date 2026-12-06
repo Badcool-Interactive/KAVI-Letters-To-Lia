@@ -1,0 +1,48 @@
+KAVI: Letters to Lia
+Copyright (c) 2026 BADCOOL INTERACTIVE. All rights reserved.
+
+The source code, art, music, sound, characters (including Kavi and Lia), story,
+names and other content in this repository are the property of BADCOOL
+INTERACTIVE, except for the third-party material listed below.
+
+The source is published so that people can read it, learn from it, report bugs
+and follow the game's development ("source-visible"). It is NOT open source.
+
+You MAY:
+  - read and study the code and other files in this repository;
+  - download and run the official builds (from the Releases page or the
+    official web page) for your own personal, non-commercial play;
+  - fork the repository on GitHub only in order to propose changes back to it
+    through a pull request.
+
+You may NOT, without written permission from BADCOOL INTERACTIVE:
+  - copy, redistribute, sell, sublicense or publish this game, its code, its
+    builds or any part of its content, whether modified or not;
+  - use the characters, names, art, music or story in other works;
+  - upload the game or modified versions of it to stores, portals or other
+    websites;
+  - use the content to train or fine-tune machine-learning models.
+
+Any contribution you submit (for example a pull request, an issue with code or
+art, or a suggestion) may be used by BADCOOL INTERACTIVE in the game under these
+same terms, and you confirm you have the right to submit it.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL BADCOOL INTERACTIVE BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+------------------------------------------------------------------------------
+Third-party material (keeps its own licence; these terms do not change it)
+------------------------------------------------------------------------------
+- Godot Engine (the game engine the builds are made with): MIT License,
+  Copyright (c) 2014-present Godot Engine contributors; (c) 2007-2014 Juan
+  Linietsky, Ariel Manzur. https://godotengine.org/license
+  Godot's own third-party components are listed in its COPYRIGHT.txt.
+- Fredoka font: SIL Open Font License 1.1, see assets/fonts/Fredoka-OFL.txt.
+- Nunito font: SIL Open Font License 1.1, see assets/fonts/Nunito-OFL.txt.
+- Poetry quoted on the title screen: public-domain texts, credited in the game
+  and in docs/LEDGER.csv.
+- Every other asset and its source is recorded in docs/LEDGER.csv.
+
+For permission requests, open an issue titled "Permission request" on the
+GitHub repository (no personal data in public issues, please).

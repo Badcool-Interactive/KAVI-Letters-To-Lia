@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in KAVI doesn't work, looks broken, or crashes.
+labels: ["bug", "needs testing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping Kavi! Please don't include personal information (real names, addresses, photos of people).
+        Security problems: please use the Security tab's private reporting instead (see SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: Settings → About KAVI shows it (for example 0.8.45).
+      placeholder: "0.8.45"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web (browser)
+        - Windows
+        - Linux
+        - Android
+        - Game portal (CrazyGames etc.)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device / browser
+      placeholder: "e.g. Samsung A54, Chrome 131 on Windows 11"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Start Endless Road
+        2. Reach Bulgaria
+        3. ...
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often?
+      options:
+        - Every time
+        - Sometimes
+        - Only once
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or video
+      description: Drag files here if you have them. They help a lot.

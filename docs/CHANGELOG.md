@@ -1,4 +1,28 @@
 # Changelog
+## 0.8.46 Foundation (in progress, not released)
+
+Reliability and upkeep. No new gameplay.
+
+- **Safer saves:**
+  - every save is written to a temporary file and checked before it replaces the real one;
+  - the previous good save is kept as a backup (`kavi_save.bak`);
+  - if the save is ever damaged (a crash or a dead battery mid-save), the game restores it from the backup, and keeps the damaged file aside instead of deleting it;
+  - wrongly typed values fall back to their defaults instead of crashing;
+  - old saves (0.8.44 and earlier) load unchanged and are marked with the new save format (version 2).
+- **Sharper menus:** the diamond next to the chosen menu item has smooth edges. It used to be a blurry square on windows smaller than 1920×1080.
+- **A cosier sleeping Kavi:** on the menus he now sleeps with his head on the pillow and his eyes closed, tucked under a quilt that rises as he breathes. His face used to turn sideways like a box, and his scarf and body lights showed through the blanket.
+- **No ad offers:** the placeholder "watch a short ad" buttons are hidden until a real, family-safe option exists. There were never real ads.
+- **Checks that can't pass by accident:**
+  - `tools/test.sh` now fails on import errors and on test failures;
+  - a smoke boot must reach a live title screen;
+  - GitHub Actions runs the same checks on every change.
+- **Docs:**
+  - LICENSE (source-visible, all rights reserved);
+  - PRIVACY, ACCESSIBILITY, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, BUILDING and ROADMAP;
+  - issue forms;
+  - the old VOLT/RUN backlog is archived.
+- **Builds from a fresh clone:** the scripts find Godot, ffmpeg and adb through `GODOT_BIN` / `FFMPEG_BIN` / `ADB_BIN` or `PATH` instead of personal folders.
+
 ## 0.8.45 (2026-12-01)
 
 The story (opening film, storybook, Story Lab experiments) is NOT in this release; its code stays switched off (`main.STORY_ON`) for a later version.

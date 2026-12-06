@@ -3,7 +3,8 @@
 # from the same Scenic View moment (0.8.34). Output: assets/ui/preset_<p>_<tod>.jpg
 set -euo pipefail
 cd "$(dirname "$0")/.."
-FF="$(cd ../.. && pwd)/tools/bin/path/ffmpeg"
+source tools/find-tools.sh
+FF="$(find_tool FFMPEG_BIN ffmpeg)"; need "$FF" "ffmpeg"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 for p in low medium high extreme; do
   for tod in day evening; do

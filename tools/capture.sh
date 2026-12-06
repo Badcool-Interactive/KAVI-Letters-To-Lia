@@ -3,7 +3,8 @@
 # Uses an isolated user-data dir and a private Xvfb display.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-GODOT="${GODOT_BIN:-$(cd ../.. && pwd)/tools/bin/path/godot}"
+source tools/find-tools.sh
+GODOT="$(find_godot)"; need "$GODOT" "Godot 4.7.2"
 OUT="${1:-$PWD/captures/$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$OUT"
 ISO="$(mktemp -d /tmp/kavi-cap-XXXXXX)"

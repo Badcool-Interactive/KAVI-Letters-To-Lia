@@ -3,7 +3,8 @@
 # Runs one benchmark on a USB-connected Android phone (debug build installed).
 # The request goes in user://bench_request.txt (Android launchers drop CLI args);
 # the game runs it in save-isolated mode and writes user://bench_NAME.json.
-ADB="/home/BADCOOL-242/Documents/Codex/2026-11-17/referenced-chatgpt-conversation-this-is-an/work/android-tools/sdk/platform-tools/adb"
+source "$(dirname "$0")/find-tools.sh"
+ADB="$(find_tool ADB_BIN adb)"; need "$ADB" "adb (Android platform-tools; set ADB_BIN)"
 PKG=interactive.badcool.kavi
 NAME=$1; shift
 REQ="--bench=user://bench_$NAME.json"

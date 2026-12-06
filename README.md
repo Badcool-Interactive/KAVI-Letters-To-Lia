@@ -6,7 +6,7 @@
 
 **Kavi** (his name means *poet*) is a tiny courier robot with a screen for a face, a sunset-orange scarf and a bag full of letters. Lia is waiting at the other end of Europe. Between them: sea cliffs, lantern forests, a river of mirrors and mountains full of stars.
 
-**A cozy, family-friendly 2D runner** that's quick to pick up and hard to put down. Every picture, song and sound in it is made in code: no stock art, no samples.
+**A cozy, family-friendly 2D runner** that's quick to pick up and hard to put down. The world, the characters, the songs and the sounds are all made in code: no stock art, no samples.
 
 ## ▶ Play free, right now
 
@@ -19,6 +19,14 @@ Or download it from **[Releases](../../releases/latest)**:
 | Windows 10/11 | `KAVI-windows.exe` | Double-click it. It isn't signed yet, so SmartScreen may warn: choose *More info → Run anyway*. |
 | Android | `KAVI-android.apk` | Open it on the phone and allow "install unknown apps". If Play Protect warns, choose *Install anyway* (preview build). |
 | Linux | `KAVI-linux.x86_64` | `chmod +x KAVI-linux.x86_64 && ./KAVI-linux.x86_64` |
+
+## ✨ What's new in 0.8.45
+- **A rock soundtrack for every country** that grows with your Tailwind and flows from one country into the next.
+- **Missions and the Stamp Book:** small goals to chase on every run; each one you finish sticks a stamp in your book.
+- **Fewer breaks:** one rest stop per stretch between stations, so the road keeps its rhythm.
+- New skies, a landmark in every country, and futuristic signal towers.
+
+Coming next: **0.8.46 Foundation** (safer saves, automatic checks, sharper menus). See the [roadmap](ROADMAP.md) and the [changelog](docs/CHANGELOG.md).
 
 ## Four countries, one journey
 
@@ -62,6 +70,7 @@ Turn the phone sideways for full-screen play.
 - **Story:** four chapters to Lia, with route choices, kind strangers, a rescue, and the reunion.
 - **Endless Road** and **Daily Relay** (the same road for everyone, every day).
 - **Scenic View:** no obstacles. Pick a country, a time of day and the sounds, and just watch Kavi run through Europe.
+- **Missions:** three small goals at a time, from perfect hops to long runs; finish them to fill the Stamp Book.
 - **Tutorial:** 13 quick hands-on lessons; the game pauses until you try each move.
 
 ![The title screen](docs/media/title.jpg)
@@ -80,25 +89,37 @@ Turn the phone sideways for full-screen play.
 
 **Kind by design:**
 - **Settings:** Kind Mode (no fails), hover assist, relaxed speed, reduced motion, a left-handed layout, bigger buttons, vibration on/off, and Modern or OG sound.
-- **Privacy:** no tracking, no accounts, and no ads during gameplay.
+- **Privacy:** no tracking, no accounts, no ads, no purchases. Your progress stays on your device ([privacy](PRIVACY.md)).
+- See [ACCESSIBILITY.md](ACCESSIBILITY.md) for everything KAVI offers and what's planned.
+
+## 💬 Feedback
+- **Found a bug?** [Report it](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new/choose): the version is in Settings → About KAVI.
+- **Ideas, questions, screenshots of your journey:** [Discussions](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/discussions).
 
 ## For developers
 
+KAVI is made with **Godot 4.7.2**. The source is visible so you can learn from it and help fix things, but the game is **not open source** ([LICENSE](LICENSE)).
+
 ```bash
-../../tools/bin/path/godot --path .                       # run from source (Godot 4.7.2)
-tools/test.sh                                             # headless tests (isolated user data)
-tools/capture.sh /tmp/shots                               # scripted screenshots
-tools/render-music.sh                                     # re-render the songs (synth.gd compose()) to OGG
-VOLT_CAPTURE_ARGS="--obs" tools/capture.sh /tmp/obs       # obstacle review in all four countries
-tools/bench.sh /tmp/bench.json --quality=medium           # performance benchmark
+export GODOT_BIN=/path/to/godot-4.7.2       # or put godot on your PATH
+"$GODOT_BIN" --path .                         # run from source
+tools/test.sh                                 # all checks (isolated user data; never touches your save)
+tools/capture.sh /tmp/shots                   # scripted screenshots (Xvfb)
+tools/bench.sh /tmp/bench.json --quality=medium   # performance benchmark
 ```
 
-Code map: `sim.gd` physics and moves · `track.gd` level generator plus a solver bot that checks every stretch is clearable · `main.gd` game flow, camera, HUD, title toys · `world_view.gd` sky, countries and living world · `track_view.gd` ground and obstacles · `kite_view.gd` Kavi · `chars.gd` Lia and friends · `synth.gd` music and sounds · `ui.gd` menus · `looks.gd` Garage items.
+Code map: `sim.gd` physics and moves · `track.gd` level generator plus a solver bot that checks every stretch is clearable · `main.gd` game flow, camera, HUD, title toys · `world_view.gd` sky, countries and living world · `track_view.gd` ground and obstacles · `kite_view.gd` Kavi · `chars.gd` Lia and friends · `score.gd` and `synth.gd` music and sounds · `ui.gd` menus · `save.gd` the save file · `looks.gd` Garage items.
 
-See [docs/CHANGELOG.md](docs/CHANGELOG.md) for everything that changed in each version.
+| | |
+|---|---|
+| [BUILDING.md](BUILDING.md) | Run, test and export the game |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to help |
+| [ROADMAP.md](ROADMAP.md) | Where KAVI is heading |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Everything that changed in each version |
+| [PRIVACY.md](PRIVACY.md) · [ACCESSIBILITY.md](ACCESSIBILITY.md) · [SECURITY.md](SECURITY.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | The promises we keep |
 
 ## Credits
 Made by **BADCOOL INTERACTIVE**. Fonts: Fredoka and Nunito (SIL Open Font License, in `assets/fonts/`). Title quotes are public-domain poetry, credited in game; the asset ledger is `docs/LEDGER.csv`.
 
 ---
-© BADCOOL INTERACTIVE · made by Singh Baljeet · all rights reserved for the game, its characters and its art.
+© BADCOOL INTERACTIVE · made by Singh Baljeet · all rights reserved ([LICENSE](LICENSE)). Godot Engine is MIT-licensed; the fonts are OFL.

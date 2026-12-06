@@ -3,7 +3,8 @@
 # Usage: tools/bench.sh [out.json] [extra godot user args...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-GODOT="${GODOT_BIN:-$(cd ../.. && pwd)/tools/bin/path/godot}"
+source tools/find-tools.sh
+GODOT="$(find_godot)"; need "$GODOT" "Godot 4.7.2"
 OUT="${1:-/tmp/kavi-bench.json}"; shift || true
 ISO="$(mktemp -d /tmp/kavi-bench-XXXXXX)"
 DISP=":$((90 + RANDOM % 9))"

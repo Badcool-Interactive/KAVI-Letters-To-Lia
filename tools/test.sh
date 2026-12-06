@@ -11,16 +11,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-find_godot() {
-  if [[ -n "${GODOT_BIN:-}" ]]; then echo "$GODOT_BIN"; return; fi
-  for c in godot godot4; do
-    if command -v "$c" >/dev/null 2>&1; then command -v "$c"; return; fi
-  done
-  for d in ../.. ../../../..; do
-    if [[ -x "$d/tools/bin/path/godot" ]]; then (cd "$d" && echo "$PWD/tools/bin/path/godot"); return; fi
-  done
-  echo ""
-}
+source tools/find-tools.sh
 GODOT="$(find_godot)"
 if [[ -z "$GODOT" ]]; then
   echo "FAIL: Godot 4.7.2 not found. Set GODOT_BIN or put godot on PATH (see BUILDING.md)."; exit 2
