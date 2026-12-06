@@ -964,7 +964,7 @@ const HELP := {
 	"Low": "Lightest. Fewer details, no glow. For older phones.",
 	"Medium": "Good balance. Most details, glow on. Phones draw at 1080p.",
 	"High": "Everything on, full sharpness.",
-	"Extreme": "High plus smoothed edges (FXAA), more effects and no frame-rate cap. Can heat up phones.",
+	"Extreme": "High plus smoothed edges (FXAA) and more effects. Can heat up phones.",
 	"Custom": "Choose each graphics option yourself.",
 	"Scenery detail": "How many trees, houses, stars and little details fill the world.",
 	"Glow": "Soft glow around lights, the sun and Kavi's face.",
@@ -972,7 +972,7 @@ const HELP := {
 	"Floating lights": "Soft out-of-focus lights drifting in front of the camera.",
 	"Effects": "How many sparks, puffs and confetti appear.",
 	"Resolution": "Phones: draw at the screen's full sharpness, or at 1080p for speed.",
-	"Frame-rate cap": "The most frames per second the game will draw. Higher is smoother but uses more battery.",
+	"Frame-rate cap": "Smooth: the highest rate your screen shows evenly (like 72 or 48 on a 144 Hz monitor). Or a fixed limit; higher uses more battery.",
 	"Time of day": "Classic: the original colourful sunsets. Auto follows your clock (day 7 am to 7 pm). Or always Day or Evening.",
 	"Performance overlay": "Shows frames per second while you play. Detailed adds 1% lows and timings.",
 	"Performance stats": "How smoothly the game ran since it started.",
@@ -1303,7 +1303,7 @@ func _page_graphics(animate := true) -> void:
 		_cycle_row(v, "Effects", "gx_effects", [0, 1, 2], ["Few", "Normal", "Lots"], 26)
 		if OS.has_feature("mobile"):
 			_cycle_row(v, "Resolution", "gx_res", [0, 1], ["Full", "1080p"], 26)
-		_cycle_row(v, "Frame-rate cap", "gx_fps", [30, 60, 90, 120, 0], ["30", "60", "90", "120", "None"], 26)
+		_cycle_row(v, "Frame-rate cap", "gx_fps", [-1, 30, 60, 90, 120, 0], ["Smooth", "30", "60", "90", "120", "None"], 26)
 	_cycle_row(v, "Time of day", "time_of_day", ["classic", "auto", "day", "evening"], ["Classic", "Auto", "Day", "Evening"], 26)
 	_cycle_row(v, "Performance overlay", "show_fps", [0, 1, 2], ["Off", "Simple", "Detailed"], 26)
 	_row(v, "Performance stats", func(): _open_page("perf"), 26)

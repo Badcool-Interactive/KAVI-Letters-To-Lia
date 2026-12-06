@@ -293,8 +293,10 @@ func _ready() -> void:
 			save.data.settings.graphics = a.substr(11)
 		if a.begins_with("--quality="):
 			forced_quality = ["low", "medium", "high"].find(a.substr(10))
+		if a.begins_with("--bench-cap="):
+			set_meta("bench_cap", int(a.substr(12)))
 		if a.begins_with("--bench="):
-			bench = {"out": a.substr(8), "frames": [], "script": [], "draws": [], "prims": [], "t": 0.0}
+			bench = {"out": a.substr(8), "frames": [], "script": [], "draws": [], "prims": [], "t": 0.0, "pace": "--bench-pace" in _args()}
 			Painter.profiling = true
 	_apply_settings()
 	if capture_dir != "":
@@ -1835,6 +1837,7 @@ func _process(delta: float) -> void:
 		_state_logged = state
 		print("[state] %.1f s %s (%s, stage %s, biome %d)" % [Time.get_ticks_msec() / 1000.0, state, mode, stage, biome])
 	_smoke_tick()
+	_pace_tick(real_dt)
 	_adapt_quality(real_dt)
 	if loading:
 		_update_loading(real_dt)
@@ -2036,7 +2039,10 @@ func _recovery_pose() -> void:
 
 func _update_camera(dt: float) -> void:
 	var size = get_viewport_rect().size
-	var target = Vector2(sim.x + size.x * 0.2 / zoom, -300.0 / zoom + 300.0 - 300.0)
+	# 0.8.46: follow the same in-between position Kavi is drawn at (the sim
+	# steps at 120 Hz; following the raw step made the world scroll unevenly)
+	var run_x: float = lerpf(_prev_x, sim.x, Engine.get_physics_interpolation_fraction()) if state == "run" else sim.x
+	var target = Vector2(run_x + size.x * 0.2 / zoom, -300.0 / zoom + 300.0 - 300.0)
 	if kite_override:
 		target.x = kite_pos.x + size.x * 0.12
 	var ky = kite_pos.y if kite_override else sim.y
@@ -3316,6 +3322,16 @@ func _bench_tick(dt: float) -> void:
 		for i in n1:
 			w1 += fr[i]
 		res["fps_avg"] = snappedf(1000.0 / (tot / fr.size()), 0.1)
+		# smoothness (0.8.46): how many frames took noticeably longer or
+		# shorter than the typical frame (uneven frames are what reads as judder)
+		var fmed: float = _median(bench.frames)
+		var uneven := 0
+		for v in bench.frames:
+			if absf(float(v) - fmed) > fmed * 0.25:
+				uneven += 1
+		res["uneven_pct"] = snappedf(100.0 * uneven / maxf(bench.frames.size(), 1.0), 0.1)
+		res["frame_median"] = snappedf(fmed, 0.01)
+		res["cap"] = Engine.max_fps
 		res["fps_1pct_low"] = snappedf(1000.0 / (w1 / n1), 0.1)
 		res["fps_01pct_low"] = snappedf(1000.0 / fr[n01 - 1], 0.1)
 		res["device"] = "%s / %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name()]
@@ -4526,6 +4542,11 @@ func _apply_graphics_options() -> void:
 	world_view.bokeh_on = extreme
 	var default_fps := 60 if (OS.has_feature("web") or OS.has_feature("mobile")) else 0
 	Engine.max_fps = 0 if extreme else default_fps
+	# 0.8.46: on desktop every preset uses smooth pacing (see _pace_tick)
+	_pace_reset(default_fps == 0 and not benchmarking and (bench.is_empty() or bench.get("pace", false)) and (not st.get("custom", false) or int(st.get("gx_fps", 60)) == -1))
+	if has_meta("bench_cap"):
+		_pace_on = false
+		Engine.max_fps = int(get_meta("bench_cap"))
 	if extreme:
 		fx.density = 1.4 * (0.5 if st.reduced_motion else 1.0)
 		fx.max_parts = 900
@@ -4542,7 +4563,8 @@ func _apply_graphics_options() -> void:
 		var scr := DisplayServer.screen_get_size()
 		if mini(scr.x, scr.y) > 1180:
 			get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if int(st.get("gx_res", 0)) == 1 else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	Engine.max_fps = int(st.get("gx_fps", 60))
+	if int(st.get("gx_fps", 60)) != -1:
+		Engine.max_fps = int(st.get("gx_fps", 60))
 
 ## Session performance log: a histogram of frame times since launch plus the
 ## last 10 s, for the overlay and the Performance page (avg, 1% / 0.1% lows).
@@ -5016,3 +5038,100 @@ func _smoke_tick() -> void:
 	if _smoke_frames == 120:
 		print("smoke: title screen live (%.1f s)" % (Time.get_ticks_msec() / 1000.0))
 		get_tree().quit(0)
+
+## Smooth frame pacing (0.8.46; owner on a 144 Hz monitor: "objects moving
+## looked hard on the eyes"). The game is CPU-bound (it draws everything in
+## script), so on a fast screen its frame rate wandered (40-85 fps on 144 Hz)
+## and frames stayed on screen for different numbers of refreshes: judder.
+## Now, on desktop, frames are shown every n-th refresh (144 Hz: 144, 72, 48
+## or 36 fps) so every frame lasts the same time, at the highest such rate this
+## computer holds. Measured on the owner's PC (RX 6800, 1080p High): uncapped
+## 81 fps avg / 1% low 60; paced 72 fps with 0.1% uneven frames.
+## How n is chosen, from real frame times only (estimates of the work per
+## frame proved unreliable): one uncapped window measures the true frame
+## cost; then a window with more than 8% late frames steps down, and every
+## 20 s (doubling after a failed try, up to 2 min) one window tries the next
+## rate up and keeps it only if it holds.
+## Custom graphics can pick a fixed cap instead ("Smooth" is the same as this).
+var _pace_on := false
+var _pace_n := 1           # 1 = no cap (measuring, or the screen's full rate)
+var _pace_dt: PackedFloat32Array = PackedFloat32Array()
+var _pace_t := 0.0
+var _pace_probe_wait := 20.0
+var _pace_probe_t := 0.0
+var _pace_probing := false
+var _pace_measured := false
+var _pace_first := 0.0     # the first uncapped window's median (two are measured)
+var _pace_size := Vector2.ZERO
+
+func _pace_reset(on: bool) -> void:
+	_pace_on = on
+	_pace_n = 1
+	_pace_dt.clear()
+	_pace_t = 0.0
+	_pace_probe_wait = 20.0
+	_pace_probe_t = 0.0
+	_pace_probing = false
+	_pace_measured = false
+	_pace_first = 0.0
+	if on:
+		Engine.max_fps = 0
+
+func _refresh_hz() -> float:
+	var hz := DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen())
+	return hz if hz >= 30.0 else 60.0
+
+func _pace_set(n: int, hz: float) -> void:
+	_pace_n = clampi(n, 1, 4)
+	Engine.max_fps = 0 if _pace_n == 1 else int(round(hz / _pace_n))
+
+func _pace_tick(real_dt: float) -> void:
+	if not _pace_on or _world_rest or loading or not (state in ["title", "run", "scenic", "recovery", "junction"]):
+		return
+	# a different window size (fullscreen, a resize) costs differently: measure again
+	var sz := get_viewport().get_visible_rect().size * Vector2(get_window().size) / get_viewport().get_visible_rect().size
+	if sz != _pace_size:
+		_pace_size = sz
+		_pace_reset(true)
+		return
+	_pace_dt.append(real_dt * 1000.0)
+	_pace_t += real_dt
+	if _pace_t < 2.0:
+		return
+	var hz := _refresh_hz()
+	var budget := 1000.0 / hz
+	var med := _median(Array(_pace_dt))
+	var late := 0
+	for v in _pace_dt:
+		if v > budget * _pace_n * 1.25:
+			late += 1
+	var late_frac := float(late) / maxf(_pace_dt.size(), 1.0)
+	_pace_dt.clear()
+	_pace_t = 0.0
+	var was := _pace_n
+	if not _pace_measured:
+		# uncapped: the median frame time is the real cost of a frame. Two
+		# windows, the lower one counts (a run's first seconds are heavier).
+		if _pace_first == 0.0:
+			_pace_first = med
+		else:
+			_pace_measured = true
+			_pace_probe_wait = 10.0
+			_pace_set(ceili(minf(_pace_first, med) * 1.08 / budget), hz)
+	elif _pace_probing:
+		_pace_probing = false
+		if late_frac > 0.03:
+			_pace_set(_pace_n + 1, hz)   # the faster rate didn't hold: back
+			_pace_probe_wait = minf(_pace_probe_wait * 2.0, 120.0)
+		else:
+			_pace_probe_wait = 20.0
+	elif late_frac > 0.08:
+		_pace_set(_pace_n + 1, hz)
+	else:
+		_pace_probe_t += 2.0
+		if _pace_n > 1 and _pace_probe_t >= _pace_probe_wait:
+			_pace_probe_t = 0.0
+			_pace_probing = true
+			_pace_set(_pace_n - 1, hz)
+	if "--pace-debug" in _args():
+		print("pace: hz %.0f median %.1f ms late %.0f%% every %d -> %d refresh (cap %d)%s" % [hz, med, late_frac * 100.0, was, _pace_n, Engine.max_fps, " probing" if _pace_probing else ""])
