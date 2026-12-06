@@ -11,6 +11,20 @@ Reliability and upkeep. No new gameplay.
   - old saves (0.8.44 and earlier) load unchanged and are marked with the new save format (version 2).
 - **Sharper menus:** the diamond next to the chosen menu item has smooth edges. It used to be a blurry square on windows smaller than 1920×1080.
 - **A cosier sleeping Kavi:** on the menus he now sleeps with his head on the pillow and his eyes closed, tucked under a quilt that rises as he breathes. His face used to turn sideways like a box, and his scarf and body lights showed through the blanket.
+- **Smoother motion on fast monitors:**
+  - on desktop the game now picks the highest frame rate that fits evenly into your screen's refresh (for example 72 or 48 fps on a 144 Hz monitor), so every frame lasts the same time;
+  - it used to wander (40 to 85 fps on 144 Hz), which made moving things judder;
+  - the camera also follows Kavi's smoothed position;
+  - Custom graphics has a new "Smooth" frame-rate cap.
+- **Console mode polish:**
+  - menus, settings and the run HUD are sized for the small handheld screen and sit in the sky above the road, over a soft dark fade so they stay readable;
+  - the keyboard hint bar no longer shows while the console buttons are on screen;
+  - the score display looks like a real LCD (slanted digits, faint unlit segments, blank leading zeros);
+  - the body has a moulded edge, screws and a clearer speaker;
+  - gaps in the road drop all the way down on tall screens.
+- **The cable repair looks like real hardware:**
+  - a patch bay, glossy cables, moulded plugs with pins, and recessed sockets that glow when connected;
+  - the open cabinet behind it is a proper breaker board instead of one block repeated.
 - **No ad offers:** the placeholder "watch a short ad" buttons are hidden until a real, family-safe option exists. There were never real ads.
 - **Checks that can't pass by accident:**
   - `tools/test.sh` now fails on import errors and on test failures;
