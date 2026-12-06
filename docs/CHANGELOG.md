@@ -26,6 +26,11 @@ Reliability and upkeep. No new gameplay.
   - a patch bay, glossy cables, moulded plugs with pins, and recessed sockets that glow when connected;
   - the open cabinet behind it is a proper breaker board instead of one block repeated.
 - **No ad offers:** the placeholder "watch a short ad" buttons are hidden until a real, family-safe option exists. There were never real ads.
+- **Garage prices are back:**
+  - items cost Stamps or Sparks again, as they did before the free preview builds;
+  - whatever Kavi wears when you update stays yours;
+  - everything you bought before stays owned.
+- **Developer tools hidden:** the Maintenance Lab and Story Lab no longer show in Settings. Relays and towers in Story and Endless runs are unchanged.
 - **Checks that can't pass by accident:**
   - `tools/test.sh` now fails on import errors and on test failures;
   - a smoke boot must reach a live title screen;

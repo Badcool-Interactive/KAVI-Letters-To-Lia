@@ -51,7 +51,7 @@ Four moves, one thumb each: **Hop** (hold to hover), **Scoot** (dive in the air)
 
 ![Kavi in different suits](docs/media/suits.jpg)
 
-Kavi is really a tiny memory chip that moves into new suits: **Courier, Explorer, Astro Bubble, Bunny, Lion**, plus kitty, teapot, blocky and a whole zoo of animal costumes. Add paints, visors, faces, scarves, antennas, bags, trails and letter colours in the **Garage**. *Everything is free to try while the game is in development.*
+Kavi is really a tiny memory chip that moves into new suits: **Courier, Explorer, Astro Bubble, Bunny, Lion**, plus kitty, teapot, blocky and a whole zoo of animal costumes. Add paints, visors, faces, scarves, antennas, bags, trails and letter colours in the **Garage**. Items cost Stamps (collected on every run) or rare Sparks, and you can try anything on before you buy it.
 
 ## A pocket console on your phone
 
