@@ -9,6 +9,11 @@ extends RefCounted
 
 const DAILY_CAP := 3
 const PROVIDER := "stub"
+## 0.8.46 (owner): no ad buttons are shown until a real, family-safe ad
+## provider exists and has passed the checks above. The system stays so it can
+## be switched on later; with ENABLED false, can_show() is always false, so
+## the title and results screens show no ad offer and nothing can start one.
+const ENABLED := false
 
 var save
 
@@ -23,7 +28,7 @@ func remaining_today() -> int:
 	return maxi(DAILY_CAP - int(save.data.ads_today), 0)
 
 func can_show() -> bool:
-	return remaining_today() > 0
+	return ENABLED and remaining_today() > 0
 
 ## Calls `on_reward` after the (placeholder) ad completes.
 func show_rewarded(host: Node, on_reward: Callable) -> void:

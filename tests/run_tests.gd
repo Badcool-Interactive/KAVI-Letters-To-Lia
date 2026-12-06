@@ -40,6 +40,7 @@ func _initialize() -> void:
 	test_tailwind()
 	test_save_roundtrip()
 	test_save_recovery()
+	test_ads_hidden()
 	test_no_auto_slide()
 	test_maint_tasks()
 	test_maint_pointer_paths()
@@ -341,6 +342,15 @@ func test_save_recovery() -> void:
 	v.save()
 	check(JSON.parse_string(FileAccess.get_file_as_string(Save.PATH)).save_version == 2, "save: upgraded to version 2 on the next save")
 	_wipe_saves()
+
+## 0.8.46 (owner): ad offers are hidden until a real family-safe provider exists.
+func test_ads_hidden() -> void:
+	const Ads = preload("res://scripts/ads.gd")
+	var sv = Save.new()
+	sv.isolated = true
+	var ads = Ads.new()
+	ads.save = sv
+	check(not Ads.ENABLED and not ads.can_show(), "ads: no ad offer is shown in this build")
 
 ## 0.8.28 regression: with no input, Kavi must NOT duck under a sign by himself.
 func test_no_auto_slide() -> void:
