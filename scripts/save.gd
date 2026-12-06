@@ -2,6 +2,20 @@ extends RefCounted
 ## Local save data (user://). Tests run with an isolated user-data dir.
 
 const PATH := "user://kavi_save.json"
+## Save protection (0.8.46). A save is first written to TMP and read back; only
+## a good copy replaces the real file, and the previous good file is kept as
+## BAK. If the real file is ever damaged (a crash or a dead battery mid-write),
+## loading falls back to TMP or BAK, and the damaged file is kept aside as
+## kavi_save.corrupt-<time>.json, never deleted.
+const TMP := "user://kavi_save.tmp"
+const BAK := "user://kavi_save.bak"
+## Save format version. 1 = every save before 0.8.46 (no "save_version" key).
+const SAVE_VERSION := 2
+## Where the last load came from: "" (normal or new game), "tmp" or "bak"
+## (recovered), "defaults" (nothing readable was found, progress reset).
+var recovered := ""
+## The save_version found in the file that was loaded (1 for older saves).
+var loaded_version := SAVE_VERSION
 ## Older builds were called VOLT/RUN: their save lived in user://volt_run_save.json
 ## inside the "VOLT-RUN" folder. On first launch the old save is copied to
 ## kavi_save.json (0.8.33). Since 0.8.34 the old file is then MOVED into the
@@ -38,6 +52,7 @@ static func _write(path: String, txt: String) -> void:
 const DEFAULT_WORLD_VOLUME := 0.45
 
 var data := {
+	"save_version": SAVE_VERSION,
 	"best_endless": 0,
 	"best_daily": 0,
 	"best_story": 0,
@@ -108,31 +123,128 @@ func load_data() -> void:
 	if isolated:
 		return
 	_migrate_legacy()
-	if not FileAccess.file_exists(PATH):
-		return
-	var f := FileAccess.open(PATH, FileAccess.READ)
-	if f == null:
-		return
-	var parsed = JSON.parse_string(f.get_as_text())
-	if parsed is Dictionary:
+	recovered = ""
+	var main_exists := FileAccess.file_exists(PATH)
+	var parsed = _read_valid(PATH)
+	if parsed == null:
+		if main_exists:
+			_keep_corrupt()
+		# a save interrupted between its two renames leaves a complete TMP
+		for alt in [[TMP, "tmp"], [BAK, "bak"]]:
+			parsed = _read_valid(alt[0])
+			if parsed != null:
+				recovered = alt[1]
+				break
+		if parsed == null:
+			if main_exists or FileAccess.file_exists(BAK):
+				recovered = "defaults"
+				push_warning("Save: no readable save or backup; starting fresh (damaged files kept)")
+			return
+		push_warning("Save: the main save was missing or damaged; restored from %s" % recovered)
+	loaded_version = int(parsed.get("save_version", 1)) if (parsed.get("save_version", 1) is float or parsed.get("save_version", 1) is int) else 1
+	_migrate(parsed)
+	_merge(data, parsed)
+	data.save_version = SAVE_VERSION
+	if recovered != "":
+		save()   # put a good main file back right away
+
+## Version upgrades of the raw file, oldest first. Saves from a newer game
+## (a higher version) are loaded as they are.
+func _migrate(parsed: Dictionary) -> void:
+	if loaded_version < 2:
 		var old_settings = parsed.get("settings")
 		if old_settings is Dictionary and not old_settings.has("world_mix_revision"):
 			# Older saves did not distinguish the default 70% from a manual 70%.
 			var old_world = old_settings.get("world")
 			if old_world is float and is_equal_approx(old_world, 0.7):
 				old_settings["world"] = DEFAULT_WORLD_VOLUME
-		_merge(data, parsed)
 
+## The parsed save at path, or null if it is missing, empty, not JSON, not an
+## object, or has none of the keys a KAVI save has.
+static func _read_valid(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var txt := FileAccess.get_file_as_string(path)
+	if txt.strip_edges() == "":
+		return null
+	var j := JSON.new()   # (instance parse: no error spam in the log for a damaged file)
+	if j.parse(txt) != OK:
+		return null
+	var parsed = j.data
+	if not (parsed is Dictionary):
+		return null
+	for k in ["settings", "best_endless", "stamps", "runs", "tutorial_done"]:
+		if (parsed as Dictionary).has(k):
+			return parsed
+	return null
+
+func _keep_corrupt() -> void:
+	var dst := "user://kavi_save.corrupt-%d.json" % int(Time.get_unix_time_from_system())
+	var err := DirAccess.copy_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(dst))
+	if err != OK:
+		push_warning("Save: could not keep the damaged save aside (%d)" % err)
+
+## Merges a loaded save into the defaults. A value of the wrong kind (damage
+## or a hand edit: a number where a list belongs, text for a score) keeps the
+## default instead, so a bad value can't crash the game later. Keys the
+## defaults don't know (added by later code at run time) are kept as they are.
 func _merge(into: Dictionary, src: Dictionary) -> void:
 	for k in src:
-		if into.has(k) and into[k] is Dictionary and src[k] is Dictionary:
-			_merge(into[k], src[k])
-		else:
+		if not into.has(k):
 			into[k] = src[k]
+			continue
+		var d = into[k]
+		var v = src[k]
+		if d is Dictionary:
+			if v is Dictionary:
+				_merge(d, v)
+		elif d is Array:
+			if v is Array:
+				into[k] = v
+		elif d is String:
+			if v is String:
+				into[k] = v
+		elif d is int or d is float or d is bool:
+			if v is int or v is float or v is bool:
+				into[k] = v
+		else:
+			into[k] = v
 
-func save() -> void:
+## Writes the save safely: TMP first (read back and checked), then the old
+## file becomes BAK and TMP becomes the save. Returns false if it failed; the
+## previous save is then still intact.
+func save() -> bool:
 	if isolated:
-		return
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data, "\t"))
+		return true
+	data.save_version = SAVE_VERSION
+	var txt := JSON.stringify(data, "\t")
+	var f := FileAccess.open(TMP, FileAccess.WRITE)
+	if f == null:
+		push_warning("Save: can't write %s (%d)" % [TMP, FileAccess.get_open_error()])
+		return false
+	f.store_string(txt)
+	f.flush()
+	var werr := f.get_error()
+	f.close()
+	if werr != OK or FileAccess.get_file_as_string(TMP) != txt:
+		push_warning("Save: the new save didn't write back correctly; the old one is kept")
+		return false
+	var main := ProjectSettings.globalize_path(PATH)
+	var bak := ProjectSettings.globalize_path(BAK)
+	if FileAccess.file_exists(PATH):
+		if _read_valid(PATH) != null:
+			if FileAccess.file_exists(BAK):
+				DirAccess.remove_absolute(bak)
+			DirAccess.rename_absolute(main, bak)
+		else:
+			_keep_corrupt()
+			DirAccess.remove_absolute(main)
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(TMP), main)
+	if err != OK:
+		# rename refused (rare): write the file directly; TMP stays as a copy
+		var g := FileAccess.open(PATH, FileAccess.WRITE)
+		if g == null:
+			return false
+		g.store_string(txt)
+		g.close()
+	return true

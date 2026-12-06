@@ -1,0 +1,28 @@
+{
+	"best_endless": 4210,
+	"best_daily": 1800,
+	"best_story": 3900,
+	"daily_date": "2026-11-28",
+	"stamps": 37,
+	"sparks": 12,
+	"story_done": false,
+	"tutorial_done": true,
+	"seen_version": "0.8.44.2",
+	"story_chapter": 2,
+	"runs": 41,
+	"runs_since_rescue": 3,
+	"wear": {"helmet": "explorer", "scarf": "sunset"},
+	"owned": {"explorer": true, "sunset": true},
+	"seen_hints": ["slide", "gust"],
+	"photos": 5,
+	"ads_date": "",
+	"ads_today": 0,
+	"settings": {
+		"music": 0.6,
+		"sfx": 0.9,
+		"world": 0.7,
+		"graphics": "high",
+		"reduced_motion": true,
+		"kind_mode": false
+	}
+}

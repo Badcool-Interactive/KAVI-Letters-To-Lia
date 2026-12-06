@@ -39,6 +39,7 @@ func _initialize() -> void:
 	test_verbs()
 	test_tailwind()
 	test_save_roundtrip()
+	test_save_recovery()
 	test_no_auto_slide()
 	test_maint_tasks()
 	test_maint_pointer_paths()
@@ -248,6 +249,98 @@ func test_save_roundtrip() -> void:
 	var sv2 = Save.new()
 	sv2.load_data()
 	check(sv2.data.best_endless == 1234, "save roundtrip in isolated dir")
+
+## Save protection (0.8.46): damaged, empty, missing and wrongly typed saves
+## never crash or lose progress that a backup still has; 0.8.44-era saves load.
+func _wipe_saves() -> void:
+	var d := DirAccess.open("user://")
+	if d == null:
+		return
+	for f in d.get_files():
+		if f.begins_with("kavi_save"):
+			d.remove(f)
+
+func _corrupt_count() -> int:
+	var n := 0
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with("kavi_save.corrupt-"):
+			n += 1
+	return n
+
+func _put(path: String, txt: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(txt)
+	f.close()
+
+func test_save_recovery() -> void:
+	_wipe_saves()
+	# two saves: the second becomes the main file, the first the backup
+	var a = Save.new()
+	a.data.stamps = 10
+	check(a.save(), "save: writes")
+	a.data.stamps = 11
+	a.save()
+	check(FileAccess.file_exists(Save.BAK) and not FileAccess.file_exists(Save.TMP), "save: backup kept, no temp file left")
+	check(JSON.parse_string(FileAccess.get_file_as_string(Save.BAK)).stamps == 10, "save: backup holds the previous save")
+	var main_txt := FileAccess.get_file_as_string(Save.PATH)
+	check(JSON.parse_string(main_txt).save_version == Save.SAVE_VERSION, "save: version written")
+	# truncated main file (crash mid-write) -> backup, damaged copy kept
+	_put(Save.PATH, main_txt.substr(0, main_txt.length() / 2))
+	var b = Save.new()
+	b.load_data()
+	check(b.recovered == "bak" and int(b.data.stamps) == 10, "save: truncated file recovers from the backup (%s, %s)" % [b.recovered, b.data.stamps])
+	check(_corrupt_count() == 1, "save: the damaged file is kept aside")
+	check(Save._read_valid(Save.PATH) != null, "save: a good main file is written back after recovery")
+	# empty main file -> backup
+	_put(Save.PATH, "")
+	var c = Save.new()
+	c.load_data()
+	check(c.recovered == "bak", "save: empty file recovers from the backup")
+	# not JSON, no backup -> defaults, no crash
+	_wipe_saves()
+	_put(Save.PATH, "this is not json {")
+	var d = Save.new()
+	d.load_data()
+	check(d.recovered == "defaults" and int(d.data.stamps) == 0 and d.data.settings is Dictionary, "save: unreadable file and no backup -> clean defaults")
+	# JSON but not a KAVI save ({} or a list) -> treated as damaged
+	_wipe_saves()
+	_put(Save.PATH, "{}")
+	var e = Save.new()
+	e.load_data()
+	check(e.recovered == "defaults", "save: an empty object is not taken as a save")
+	# interrupted between the two renames: main missing, temp complete
+	_wipe_saves()
+	var f0 = Save.new()
+	f0.data.best_endless = 777
+	_put(Save.TMP, JSON.stringify(f0.data))
+	var f = Save.new()
+	f.load_data()
+	check(f.recovered == "tmp" and int(f.data.best_endless) == 777, "save: a complete temp file is used when the main file is missing")
+	# no files at all: a new player, nothing flagged
+	_wipe_saves()
+	var g = Save.new()
+	g.load_data()
+	check(g.recovered == "" and int(g.data.runs) == 0, "save: first launch is a clean new game")
+	# wrong kinds of values keep the defaults, the rest loads
+	_put(Save.PATH, JSON.stringify({"settings": 5, "stamps": "lots", "seen_hints": {"x": 1}, "runs": 9, "wear": [], "best_endless": 50}))
+	var h = Save.new()
+	h.load_data()
+	check(h.data.settings is Dictionary and h.data.settings.has("music"), "save: a broken settings value keeps the default settings")
+	check(int(h.data.stamps) == 0 and h.data.seen_hints is Array and h.data.wear is Dictionary, "save: wrongly typed values keep their defaults")
+	check(int(h.data.runs) == 9 and int(h.data.best_endless) == 50, "save: good values next to bad ones still load")
+	# an 0.8.44.2 save (version 1) loads with all progress and is upgraded
+	_wipe_saves()
+	_put(Save.PATH, FileAccess.get_file_as_string("res://tests/fixtures/saves/v1-0.8.44.2.json"))
+	var v = Save.new()
+	v.load_data()
+	check(v.loaded_version == 1 and v.recovered == "", "save: old save read as version 1")
+	check(int(v.data.stamps) == 37 and int(v.data.best_endless) == 4210 and int(v.data.story_chapter) == 2 and v.data.tutorial_done, "save: old progress kept")
+	check(v.data.wear.helmet == "explorer" and v.data.owned.has("sunset") and v.data.seen_hints.size() == 2, "save: old outfits and hints kept")
+	check(is_equal_approx(float(v.data.settings.world), Save.DEFAULT_WORLD_VOLUME) and is_equal_approx(float(v.data.settings.music), 0.6), "save: old settings kept, old default world volume migrated")
+	check(v.data.missions is Dictionary and v.data.story is Dictionary and v.data.settings.has("gx_fps"), "save: new keys get defaults")
+	v.save()
+	check(JSON.parse_string(FileAccess.get_file_as_string(Save.PATH)).save_version == 2, "save: upgraded to version 2 on the next save")
+	_wipe_saves()
 
 ## 0.8.28 regression: with no input, Kavi must NOT duck under a sign by himself.
 func test_no_auto_slide() -> void:
