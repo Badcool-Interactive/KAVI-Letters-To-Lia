@@ -199,39 +199,132 @@ func key_help() -> String:
 	return ("Up / Down to choose a cable  ·  Enter / A to pick it up" if side == 0
 		else "Up / Down to choose a socket  ·  Enter / A to plug in  ·  Left to put it back")
 
-func _cable(ci: CanvasItem, a: Vector2, b: Vector2, col: Color) -> void:
+## 0.8.46 (owner: the panel "looks kinda lazy"): a proper patch board. Same
+## layout, rules and hit areas as before; only the drawing changed.
+func _cable_pts(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var sag := 40.0 + a.distance_to(b) * 0.12
 	var c1 := a + Vector2(80.0, sag)
 	var c2 := b + Vector2(-90.0, sag * 0.6)
-	for s in 19:
-		var u := s / 18.0
+	for s in 23:
+		var u := s / 22.0
 		var q := a.lerp(c1, u).lerp(c1.lerp(c2, u), u).lerp(c1.lerp(c2, u).lerp(c2.lerp(b, u), u), u)
 		pts.append(q)
-	ci.draw_polyline(pts, Color(0, 0, 0, 0.55), 16.0, Art.AA)
-	ci.draw_polyline(pts, col.darkened(0.25), 11.0, Art.AA)
-	ci.draw_polyline(pts, Color(col.lightened(0.35), 0.5), 3.0, Art.AA)
+	return pts
+
+func _offset_line(pts: PackedVector2Array, off: Vector2) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	for q in pts:
+		o.append(q + off)
+	return o
+
+## A rubber cable: soft shadow on the board, ink outline, a darker underside,
+## the colour, and a glossy highlight along the top.
+func _cable(ci: CanvasItem, a: Vector2, b: Vector2, col: Color) -> void:
+	var pts := _cable_pts(a, b)
+	ci.draw_polyline(_offset_line(pts, Vector2(6, 14)), Color(0, 0, 0, 0.22), 18.0, Art.AA)
+	ci.draw_polyline(pts, Color(0.01, 0.01, 0.03, 0.9), 19.0, Art.AA)
+	ci.draw_polyline(pts, col.darkened(0.42), 14.0, Art.AA)
+	ci.draw_polyline(_offset_line(pts, Vector2(0, -1.5)), col.darkened(0.08), 10.0, Art.AA)
+	ci.draw_polyline(_offset_line(pts, Vector2(0, -4.0)), Color(col.lightened(0.55), 0.55), 2.6, Art.AA)
+
+## The plug: a two-tone moulded body with grip ridges, a strain-relief sleeve
+## where the cable enters, two metal pins, and the shape on a cream label.
+func _plug(ci: CanvasItem, pp: Vector2, col: Color, kind: int, lifted: bool) -> void:
+	var head := Rect2(pp - Vector2(34.0, 26.0), Vector2(68.0, 52.0))
+	if lifted:
+		ci.draw_colored_polygon(Art.rrect(head.grow(6.0), 18.0), Color(0, 0, 0, 0.28))
+		Art.glow(ci, pp, 70.0, Color(col, 0.22))
+	else:
+		ci.draw_colored_polygon(Art.rrect(Rect2(head.position + Vector2(5, 10), head.size), 14.0), Color(0, 0, 0, 0.3))
+	# strain relief: a tapered sleeve behind the body
+	ci.draw_colored_polygon(Art.rrect(Rect2(pp + Vector2(-52.0, -12.0), Vector2(22.0, 24.0)), 8.0), Color(0.01, 0.01, 0.03))
+	ci.draw_colored_polygon(Art.rrect(Rect2(pp + Vector2(-50.0, -10.0), Vector2(20.0, 20.0)), 7.0), col.darkened(0.5))
+	for k in 3:
+		ci.draw_line(pp + Vector2(-46.0 + k * 5.0, -9.0), pp + Vector2(-46.0 + k * 5.0, 9.0), Color(0, 0, 0, 0.35), 1.5)
+	# pins
+	for py in [-8.0, 8.0]:
+		ci.draw_rect(Rect2(pp + Vector2(33.0, py - 3.5), Vector2(22.0, 7.0)), METAL.darkened(0.25))
+		ci.draw_rect(Rect2(pp + Vector2(33.0, py - 3.5), Vector2(22.0, 2.5)), METAL.lightened(0.3))
+	# body: ink rim, lower (shadow) half, upper half, a glossy band
+	ci.draw_colored_polygon(Art.rrect(head.grow(3.0), 15.0), Color(0.01, 0.01, 0.03))
+	ci.draw_colored_polygon(Art.rrect(head, 12.0), col.darkened(0.3))
+	ci.draw_colored_polygon(Art.rrect(Rect2(head.position, Vector2(head.size.x, head.size.y * 0.62)), 12.0), col)
+	ci.draw_colored_polygon(Art.rrect(Rect2(head.position + Vector2(6, 4), Vector2(head.size.x - 12, 9)), 4.5), Color(1, 1, 1, 0.32))
+	# grip ridges on the back of the body
+	for k in 3:
+		var gx := head.position.x + 8.0 + k * 6.0
+		ci.draw_line(Vector2(gx, head.position.y + 16.0), Vector2(gx, head.end.y - 10.0), Color(0, 0, 0, 0.22), 2.0, Art.AA)
+	# the label with the shape
+	ci.draw_circle(pp + Vector2(8.0, 0.0), 15.0, Color(0.01, 0.01, 0.03, 0.6))
+	ci.draw_circle(pp + Vector2(8.0, 0.0), 13.5, CREAM)
+	symbol(ci, kind, pp + Vector2(8.0, 0.0), 8.5, INK, true)
+
+## A panel-mount socket: a metal bezel lit from the top left, a deep dark
+## port with an inner shadow, and the shape stamped in the middle. A connected
+## socket glows in the cable's colour.
+func _socket(ci: CanvasItem, sc: Vector2, col: Color, kind: int, filled: bool) -> void:
+	ci.draw_circle(sc + Vector2(3, 6), 52.0, Color(0, 0, 0, 0.3))
+	ci.draw_circle(sc, 52.0, METAL.darkened(0.45))
+	ci.draw_arc(sc, 50.0, PI * 0.95, PI * 1.75, 28, Color(1, 1, 1, 0.28), 4.0, Art.AA)
+	ci.draw_arc(sc, 50.0, PI * -0.05, PI * 0.75, 28, Color(0, 0, 0, 0.35), 4.0, Art.AA)
+	ci.draw_circle(sc, 43.0, Color(0.015, 0.02, 0.04))
+	ci.draw_arc(sc, 40.0, 0.0, TAU, 40, Color(0, 0, 0, 0.6), 6.0, Art.AA)          # inner shadow
+	if filled:
+		Art.glow(ci, sc, 92.0, Color(col, 0.28))
+		ci.draw_arc(sc, 46.5, 0.0, TAU, 44, Color(col, 0.95), 3.5, Art.AA)
+	else:
+		ci.draw_arc(sc, 46.5, 0.0, TAU, 44, Color(col, 0.5), 2.5, Art.AA)
+	symbol(ci, kind, sc, 18.0, col if filled else Color(col, 0.75), filled)
+	# two little fixing screws on the bezel
+	for sa in [-PI * 0.25, PI * 0.75]:
+		var sp := sc + Vector2(cos(sa), sin(sa)) * 49.0
+		ci.draw_circle(sp, 4.5, METAL.darkened(0.1))
+		ci.draw_line(sp - Vector2(2.8, 0), sp + Vector2(2.8, 0), Color(0, 0, 0, 0.5), 1.4)
 
 func draw(ci: CanvasItem) -> void:
 	var n := kinds.size()
-	# backplate rails
-	_plate(ci, Rect2(area.position.x, area.position.y, 44.0, area.size.y), 18.0)
-	_plate(ci, Rect2(area.end.x - 140.0, area.position.y, 140.0, area.size.y), 28.0)
-	# sockets
+	# the board: a faint engineering grid and copper traces running to the sockets
+	var gx0 := area.position.x + 70.0
+	var gx1 := area.end.x - 150.0
+	var gy := area.position.y + 20.0
+	while gy < area.end.y - 10.0:
+		ci.draw_line(Vector2(gx0, gy), Vector2(gx1, gy), Color(1, 1, 1, 0.025), 1.0)
+		gy += 40.0
+	var gxx := gx0
+	while gxx < gx1:
+		ci.draw_line(Vector2(gxx, area.position.y + 10.0), Vector2(gxx, area.end.y - 10.0), Color(1, 1, 1, 0.025), 1.0)
+		gxx += 40.0
+	for j in n:
+		var sc0: Vector2 = _sock[j]
+		var col0: Color = SYMBOL_COLS[sockets[j]]
+		var lit := _socket_taken(j)
+		var tr := PackedVector2Array([sc0 + Vector2(-60.0, 0.0), sc0 + Vector2(-150.0, 0.0), sc0 + Vector2(-190.0, 30.0 * (1 if j % 2 == 0 else -1)), sc0 + Vector2(-330.0, 30.0 * (1 if j % 2 == 0 else -1))])
+		ci.draw_polyline(tr, Color(col0, 0.28 if lit else 0.06), 3.0, Art.AA)
+		ci.draw_circle(tr[3], 5.0, Color(col0, 0.35 if lit else 0.08))
+	# patch bay on the left: a metal strip with a grommet for every cable
+	_plate(ci, Rect2(area.position.x, area.position.y, 44.0, area.size.y), 18.0, Color(0.14, 0.16, 0.22))
+	ci.draw_line(Vector2(area.position.x + 6.0, area.position.y + 20.0), Vector2(area.position.x + 6.0, area.end.y - 20.0), Color(1, 1, 1, 0.06), 2.0)
+	for i in n:
+		var g: Vector2 = _anchor[i]
+		ci.draw_circle(g, 15.0, METAL.darkened(0.35))
+		ci.draw_arc(g, 14.0, PI, PI * 1.6, 12, Color(1, 1, 1, 0.3), 2.0, Art.AA)
+		ci.draw_circle(g, 10.0, Color(0.01, 0.01, 0.03))
+	# socket rail
+	_plate(ci, Rect2(area.end.x - 140.0, area.position.y, 140.0, area.size.y), 28.0, Color(0.12, 0.14, 0.20))
+	ci.draw_line(Vector2(area.end.x - 132.0, area.position.y + 24.0), Vector2(area.end.x - 132.0, area.end.y - 24.0), Color(1, 1, 1, 0.05), 2.0)
 	for j in n:
 		var sc: Vector2 = _sock[j] + Vector2(sin(t * 40.0) * 7.0 * shake[j], 0.0)
 		var kind: int = sockets[j]
 		var col: Color = SYMBOL_COLS[kind]
 		var filled := _socket_taken(j)
-		ci.draw_circle(sc, 46.0, Color(0.02, 0.03, 0.06))
-		ci.draw_arc(sc, 46.0, 0.0, TAU, 40, Color(col, 0.9 if filled else 0.55), 4.0, Art.AA)
+		_socket(ci, sc, col, kind, filled)
 		var assist: bool = held >= 0 and misses >= 2 and kinds[held] == kind and not filled
 		if assist:
-			ci.draw_arc(sc, 56.0 + 4.0 * sin(t * 5.0), 0.0, TAU, 40, Color(col, 0.55), 3.0, Art.AA)
-		symbol(ci, kind, sc, 18.0, col if filled else Color(col, 0.8), filled)
-		_lamp(ci, sc + Vector2(64.0, -30.0), 7.0, filled, OK)
+			ci.draw_arc(sc, 60.0 + 4.0 * sin(t * 5.0), 0.0, TAU, 40, Color(col, 0.55), 3.0, Art.AA)
+		_lamp(ci, sc + Vector2(64.0, -34.0), 7.0, filled, OK)
 		if side == 1 and j == cursor2 and held >= 0:
-			_focus(ci, Rect2(sc - Vector2(50, 50), Vector2(100, 100)), 50.0)
+			_focus(ci, Rect2(sc - Vector2(54, 54), Vector2(108, 108)), 54.0)
 	# cables (unconnected last so the held one is on top)
 	var order: Array = []
 	for i in n:
@@ -246,15 +339,11 @@ func draw(ci: CanvasItem) -> void:
 		var kind2: int = kinds[i]
 		var col2: Color = SYMBOL_COLS[kind2]
 		var pp: Vector2 = plug_pos[i]
-		_cable(ci, _anchor[i], pp, col2)
+		_cable(ci, _anchor[i], pp + Vector2(-44.0, 0.0), col2)
+		_plug(ci, pp, col2, kind2, i == held)
 		var head := Rect2(pp - Vector2(34.0, 26.0), Vector2(68.0, 52.0))
-		ci.draw_colored_polygon(Art.rrect(head.grow(3.0), 14.0), Color(0, 0, 0, 0.55))
-		ci.draw_colored_polygon(Art.rrect(head, 12.0), col2)
-		ci.draw_colored_polygon(Art.rrect(Rect2(head.position + Vector2(5, 4), Vector2(head.size.x - 10, 12)), 6.0), Color(1, 1, 1, 0.3))
-		ci.draw_rect(Rect2(pp + Vector2(34.0, -9.0), Vector2(20.0, 18.0)), METAL)
-		symbol(ci, kind2, pp, 13.0, INK, true)
 		if i == held:
-			ci.draw_polyline(Art.rrect(head.grow(7.0), 18.0), Color(CREAM, 0.8), 3.0, Art.AA)
+			ci.draw_polyline(Art.rrect(head.grow(8.0), 19.0), Color(CREAM, 0.8), 3.0, Art.AA)
 		if side == 0 and i == cursor and conn[i] < 0:
 			_focus(ci, head.grow(4.0), 16.0)
 	_txt(ci, "%d / %d connected" % [n - conn.count(-1), n], Vector2(area.get_center().x, area.end.y + 4.0), 24, DIM, font_body)

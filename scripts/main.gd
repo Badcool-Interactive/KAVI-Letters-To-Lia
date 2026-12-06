@@ -2255,7 +2255,13 @@ func _draw_hud(ci: Node2D) -> void:
 		# paused: no HUD, captions, cards or toasts; only the pause menu (UI layer)
 		return
 	if state in ["run", "fail", "recovery", "junction", "tut_done", "maint"]:
-		_draw_run_hud(ci, sz)
+		# 0.8.46 (owner: console mode looked unfinished): on the handheld the
+		# game screen is a full-width screen squeezed into a narrow window, so
+		# the top bar is drawn bigger (it only uses screen corners and the centre)
+		var hk := ui_scale()
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(hk, hk))
+		_draw_run_hud(ci, sz / hk)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if state == "junction":
 		_draw_junction_pressure(ci, sz)
 	# toasts
@@ -2453,6 +2459,8 @@ func _draw_logo(ci: Node2D, c: Vector2, time: float, scale_k: float) -> void:
 
 ## Keyboard players see a hint bar at the bottom instead of touch buttons.
 func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
+	if get_meta("deck_active", false):
+		return   # 0.8.46: the handheld's own buttons are the controls there
 	var items := [["W / Up / Space", "Hop · hold to hover"], ["S / Down", "Scoot · dive in air"], ["X", "Gust"], ["C", "Letter"], ["P / Esc", "Pause"]]
 	var fs := 24
 	var widths := []
@@ -5135,3 +5143,13 @@ func _pace_tick(real_dt: float) -> void:
 			_pace_set(_pace_n - 1, hz)
 	if "--pace-debug" in _args():
 		print("pace: hz %.0f median %.1f ms late %.0f%% every %d -> %d refresh (cap %d)%s" % [hz, med, late_frac * 100.0, was, _pace_n, Engine.max_fps, " probing" if _pace_probing else ""])
+
+## UI scale on the portrait handheld (0.8.46). The game screen there keeps the
+## full landscape width (the same look-ahead as on a monitor) but is shown in a
+## narrow window, so text and the HUD would be tiny; they are drawn about as
+## big as on a 1150-wide screen instead. 1.0 everywhere else.
+func ui_scale() -> float:
+	var vp := get_viewport_rect().size
+	if not get_meta("deck_active", false) or vp.y < vp.x * 0.8:
+		return 1.0
+	return clampf(vp.x / 1150.0, 1.0, 1.8)

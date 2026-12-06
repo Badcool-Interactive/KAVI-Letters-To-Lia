@@ -404,6 +404,22 @@ func _draw() -> void:
 		cols.append(BODY_TOP.lerp(BODY_BOT, clampf(p.y / S.y, 0.0, 1.0)))
 	draw_polygon(body, cols)
 	draw_polyline(_closed(body), Color(1, 1, 1, 0.07), _aa * 2.0, true)
+	# 0.8.46: a moulded edge: light catches the top rim, the lower rim falls
+	# into shadow, and a soft sheen runs down the left side
+	var rim := Art.rrect(Rect2(Vector2(S.x * 0.012, S.x * 0.012), S - Vector2(S.x * 0.024, S.x * 0.024)), S.x * 0.052, 10)
+	var top_rim := PackedVector2Array()
+	var low_rim := PackedVector2Array()
+	for q in rim:
+		if q.y < S.y * 0.5:
+			top_rim.append(q)
+		else:
+			low_rim.append(q)
+	if top_rim.size() > 1:
+		draw_polyline(top_rim, Color(1, 1, 1, 0.06), _aa * 3.0, true)
+	if low_rim.size() > 1:
+		draw_polyline(low_rim, Color(0, 0, 0, 0.35), _aa * 3.0, true)
+	var sheen := PackedColorArray([Color(1, 1, 1, 0.035), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.035)])
+	draw_polygon(PackedVector2Array([Vector2(S.x * 0.02, S.y * 0.08), Vector2(S.x * 0.09, S.y * 0.08), Vector2(S.x * 0.09, S.y * 0.92), Vector2(S.x * 0.02, S.y * 0.92)]), sheen)
 	# glass front: marquee + screen + strip are one dark glass panel
 	var g := game_rect
 	var pad := (S.x - g.size.x) * 0.5
@@ -449,10 +465,20 @@ func _draw() -> void:
 	for row in 3:
 		for col in 5:
 			var hp := sp + Vector2(col * u * 0.26 + (row % 2) * u * 0.13, row * u * 0.24)
-			_disc(hp, u * 0.055, Color(0, 0, 0, 0.55))
-			_disc(hp, u * 0.03, Color(TEAL, 0.05 + 0.30 * _speaker_lvl * (0.6 + 0.4 * sin(_t * 9.0 + col + row * 2.0))))
-	# a small embossed studio mark under the speaker
-	draw_string(font, sp + Vector2(-u * 0.1, u * 0.95), "BADCOOL", HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 0.17), Color(1, 1, 1, 0.10))
+			_disc(hp + Vector2(0, u * 0.012), u * 0.07, Color(1, 1, 1, 0.05))   # lit lower lip of each hole
+			_disc(hp, u * 0.065, Color(0, 0, 0, 0.7))
+			_disc(hp, u * 0.035, Color(TEAL, 0.06 + 0.40 * _speaker_lvl * (0.6 + 0.4 * sin(_t * 9.0 + col + row * 2.0))))
+	# a small embossed studio mark under the speaker (light edge + dark face)
+	var mark := sp + Vector2(-u * 0.1, u * 0.95)
+	draw_string(font, mark + Vector2(0, u * 0.012), "BADCOOL", HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 0.17), Color(1, 1, 1, 0.08))
+	draw_string(font, mark, "BADCOOL", HORIZONTAL_ALIGNMENT_LEFT, -1, int(u * 0.17), Color(0, 0, 0, 0.35))
+	# four screws in the deck's corners
+	for sc in [Vector2(u * 0.45, deck_rect.position.y + u * 0.45), Vector2(S.x - u * 0.45, deck_rect.position.y + u * 0.45),
+			Vector2(u * 0.45, deck_rect.end.y - u * 0.45), Vector2(S.x - u * 0.45, deck_rect.end.y - u * 0.45)]:
+		_disc(sc + Vector2(0, u * 0.02), u * 0.1, Color(1, 1, 1, 0.05))
+		_disc(sc, u * 0.1, Color(0, 0, 0, 0.45))
+		_disc(sc, u * 0.075, PLASTIC.darkened(0.15))
+		draw_line(sc + Vector2(-u * 0.045, -u * 0.045), sc + Vector2(u * 0.045, u * 0.045), Color(0, 0, 0, 0.5), _aa * 1.6, true)
 
 ## The top border as an arcade marquee: the game's name in soft neon, and
 ## four Tailwind lights (lit by tier in a run, a slow chase in menus).
@@ -502,42 +528,60 @@ func _draw_lcd(S: Vector2, font: Font, r: Rect2) -> void:
 		fields = [["STAMPS", "%04d" % mini(int(game.save.data.stamps), 9999)], ["SPARKS", "%03d" % mini(int(game.save.data.sparks), 999)], ["HI-SCORE", "%06d" % mini(int(game.best_any()), 999999)]]
 	var n := fields.size()
 	var cw := r.size.x / n
-	var dh := r.size.y * 0.46
+	# 0.8.46 (owner: console mode needed polish): bigger slanted digits, and
+	# leading zeros blank like a real LCD (only their faint ghosts show)
+	var dh := r.size.y * 0.52
 	for i in n:
 		var x0 := r.position.x + cw * i
-		draw_string(font, Vector2(x0 + r.size.y * 0.25, r.position.y + r.size.y * 0.33), fields[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(r.size.y * 0.2), Color(LCD_ON, 0.55))
+		draw_string(font, Vector2(x0 + r.size.y * 0.25, r.position.y + r.size.y * 0.30), fields[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(r.size.y * 0.19), Color(LCD_ON, 0.5))
 		var digits: String = fields[i][1]
-		var dw := dh * 0.56
+		var dw := dh * 0.52
 		var dx := x0 + r.size.y * 0.25
-		for ch in digits:
-			_seg(Vector2(dx, r.position.y + r.size.y * 0.42), dw, dh, int(ch))
-			dx += dw * 1.22
+		var lead := true
+		for j in digits.length():
+			var dgt := int(digits[j])
+			if dgt != 0 or j == digits.length() - 1:
+				lead = false
+			_seg(Vector2(dx, r.position.y + r.size.y * 0.38), dw, dh, -1 if lead else dgt)
+			dx += dw * 1.32
 		if i > 0:
 			draw_line(Vector2(x0, r.position.y + r.size.y * 0.2), Vector2(x0, r.end.y - r.size.y * 0.2), Color(LCD_ON, 0.10), _aa * 1.5, true)
 
 ## One seven-segment digit; unlit segments stay as faint ghosts (real LCD).
+## 0.8.46: proper tapered segments with a slight italic slant (they were plain
+## lines), a soft glow on lit ones. d = -1 draws a blank digit (ghosts only).
 func _seg(p: Vector2, w: float, h: float, d: int) -> void:
 	const MAP := [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
-	var bits: int = MAP[clampi(d, 0, 9)]
-	var t := w * 0.17
+	var bits: int = MAP[clampi(d, 0, 9)] if d >= 0 else 0
+	var t := w * 0.2
 	var hh := h * 0.5
+	var g := t * 0.18   # gap between segments
 	var segs := [
-		[Vector2(t, 0), Vector2(w - t, 0)],             # a
-		[Vector2(w, t), Vector2(w, hh - t * 0.5)],      # b
-		[Vector2(w, hh + t * 0.5), Vector2(w, h - t)],  # c
-		[Vector2(t, h), Vector2(w - t, h)],             # d
-		[Vector2(0, hh + t * 0.5), Vector2(0, h - t)],  # e
-		[Vector2(0, t), Vector2(0, hh - t * 0.5)],      # f
-		[Vector2(t, hh), Vector2(w - t, hh)],           # g
+		[Vector2(g, 0), Vector2(w - g, 0)],                 # a
+		[Vector2(w, g), Vector2(w, hh - g)],                # b
+		[Vector2(w, hh + g), Vector2(w, h - g)],            # c
+		[Vector2(g, h), Vector2(w - g, h)],                 # d
+		[Vector2(0, hh + g), Vector2(0, h - g)],            # e
+		[Vector2(0, g), Vector2(0, hh - g)],                # f
+		[Vector2(g, hh), Vector2(w - g, hh)],               # g
 	]
 	for i in 7:
 		var on := ((bits >> i) & 1) == 1
-		var col := Color(LCD_ON, 0.95) if on else Color(LCD_ON, 0.07)
-		var a: Vector2 = p + segs[i][0]
-		var b2: Vector2 = p + segs[i][1]
+		var a: Vector2 = segs[i][0]
+		var b2: Vector2 = segs[i][1]
+		var dir := (b2 - a).normalized()
+		var nrm := dir.orthogonal() * t * 0.5
+		var tip := dir * t * 0.5
+		var pts := PackedVector2Array([a, a + tip + nrm, b2 - tip + nrm, b2, b2 - tip - nrm, a + tip - nrm])
+		for k in pts.size():
+			pts[k] = p + Vector2(pts[k].x + (h - pts[k].y) * 0.10, pts[k].y)   # italic slant
+		var col := Color(LCD_ON, 0.95) if on else Color(LCD_ON, 0.06)
 		if on:
-			draw_line(a, b2, Color(LCD_ON, 0.18), t * 2.2, true)
-		draw_line(a, b2, col, t, true)
+			var c0 := (pts[0] + pts[3]) * 0.5
+			draw_line(pts[0].lerp(c0, 0.2), pts[3].lerp(c0, 0.2), Color(LCD_ON, 0.16), t * 2.4, true)
+		draw_colored_polygon(pts, col)
+		pts.append(pts[0])
+		draw_polyline(pts, col, _aa, true)
 
 ## Power: a round button with the power symbol and a status light. Hold it
 ## (a ring fills) to save and quit; letting go early does nothing.

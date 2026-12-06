@@ -76,7 +76,11 @@ func _make_primary(b: Button) -> void:
 func _clear() -> void:
 	title_key = ""
 	if _box:
-		_box.queue_free()
+		# (on the handheld _box is a scaled wrapper inside the page: free the page)
+		var top: Node = _box
+		while top.get_parent() != null and top.get_parent() != self:
+			top = top.get_parent()
+		top.queue_free()
 		_box = null
 
 func _panel(anchor_y := 0.5, width := 760.0, backdrop := true) -> VBoxContainer:
@@ -465,7 +469,33 @@ func _column(top := 0.24, animate := true) -> VBoxContainer:
 	v.anchor_bottom = 0.92
 	v.clip_contents = false
 	c.add_child(v)
-	_box = c
+	# 0.8.46 (owner: console mode looked unfinished, menus were tiny): on the
+	# portrait handheld the whole page is laid out in a smaller virtual
+	# screen and scaled up, and the column uses the empty sky above the road
+	var k: float = main.ui_scale() if main != null else 1.0
+	if k > 1.0 and not _title_building:
+		# (a wrapper inside c: c itself is animated by _appear)
+		var vp := get_viewport_rect().size
+		var w := Control.new()
+		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(w)
+		w.position = Vector2.ZERO
+		w.size = vp / k
+		w.scale = Vector2(k, k)
+		# a soft dark fade from the top keeps the words readable over a bright sky
+		var fade := _SkyFade.new()
+		fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fade.position = Vector2.ZERO
+		fade.size = Vector2(vp.x / k, vp.y / k * 0.62)
+		w.add_child(fade)
+		v.reparent(w, false)
+		_box = w
+		v.anchor_left = 0.08
+		v.anchor_right = 0.92
+		v.anchor_top = 0.05 + top * 0.45
+		v.anchor_bottom = 0.74
+	if _box == null or not is_instance_valid(_box) or _box.get_parent() != c:
+		_box = c
 	if animate:
 		_appear(c)
 	return v
@@ -483,6 +513,16 @@ func layout_key() -> String:
 		key += str(Vector2i(vp / 96.0))
 	return key
 
+## A vertical fade from dark (top) to clear, behind handheld menu pages.
+class _SkyFade extends Control:
+	func _draw() -> void:
+		var h := size.y
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, h), Vector2(0, h)]),
+			PackedColorArray([Color(0.01, 0.02, 0.06, 0.55), Color(0.01, 0.02, 0.06, 0.55), Color(0.01, 0.02, 0.06, 0.0), Color(0.01, 0.02, 0.06, 0.0)]))
+
+## Set while the title menu is built: it has its own tall layout (_tall_menu).
+var _title_building := false
+
 ## True when the game screen is much taller than 16:9 (the portrait handheld).
 func is_tall() -> bool:
 	var vp := get_viewport_rect().size
@@ -497,6 +537,7 @@ func _tall_menu(v: VBoxContainer) -> void:
 		return
 	var vp := get_viewport_rect().size
 	var k := clampf(1.0 + (vp.y / vp.x - 0.8) * 0.6, 1.0, 1.4)
+	k = maxf(k, main.ui_scale() * 1.08)   # 0.8.46: as big as the other handheld pages, a touch bigger
 	var outer := v.get_parent() as Control
 	var w := Control.new()
 	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -549,7 +590,9 @@ func show_title() -> void:
 	main.garage_open = false
 	main.menu_dim = false
 	main.apply_look()
+	_title_building = true
 	var v := _column(0.30)
+	_title_building = false
 	title_key = layout_key()
 	_tall_menu(v)
 	var deck: bool = main.get_meta("deck_active", false)
@@ -1338,8 +1381,26 @@ func _preset_panel() -> void:
 	var title := _small(col, "", 30, Color(1.0, 0.92, 0.78))
 	title.name = "PresetTitle"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 0.8.46: on the portrait handheld the panel sits under the settings, with
+	# day and evening side by side
+	var tall: bool = main.ui_scale() > 1.0
+	var row: Container = col
+	if tall:
+		panel.anchor_left = 0.04
+		panel.anchor_right = 0.96
+		panel.anchor_top = 0.75
+		panel.anchor_bottom = 0.995
+		row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col.add_child(row)
 	for tod in ["day", "evening"]:
-		var lab := _small(col, "By day" if tod == "day" else "In the evening", 22, Color(1, 1, 1, 0.7))
+		var cell: Container = row
+		if tall:
+			cell = VBoxContainer.new()
+			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(cell)
+		var lab := _small(cell, "By day" if tod == "day" else "In the evening", 22, Color(1, 1, 1, 0.7))
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var pic := TextureRect.new()
 		pic.name = "Pic_" + tod
@@ -1347,7 +1408,7 @@ func _preset_panel() -> void:
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(pic)
+		cell.add_child(pic)
 
 func _preview_pic(p: String) -> void:
 	if not is_instance_valid(_box):

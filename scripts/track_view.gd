@@ -78,6 +78,10 @@ func _draw_base(ci: Node2D) -> void:
 		var hb: float = h[1]
 		ci.draw_polygon(PackedVector2Array([Vector2(ha, -2), Vector2(hb, -2), Vector2(hb, 260), Vector2(ha, 260)]),
 			PackedColorArray([Color(0.0, 0.0, 0.02, 0.55), Color(0.0, 0.0, 0.02, 0.55), Color(0.0, 0.0, 0.02, 0.92), Color(0.0, 0.0, 0.02, 0.92)]))
+		# 0.8.46: the drop continues as deep as the ground does (the taller
+		# handheld screen showed the sky through the bottom of every gap)
+		ci.draw_polygon(PackedVector2Array([Vector2(ha, 259), Vector2(hb, 259), Vector2(hb, 1400), Vector2(ha, 1400)]),
+			PackedColorArray([Color(0.0, 0.0, 0.02, 0.92), Color(0.0, 0.0, 0.02, 0.92), Color(0.0, 0.0, 0.02, 1.0), Color(0.0, 0.0, 0.02, 1.0)]))
 		var lip: Color = pal.rim.lerp(Color.WHITE, 0.2)
 		for ex in [ha, hb]:
 			ci.draw_rect(Rect2(ex - 2.0, -3.0, 4.0, 46.0), Color(lip, 0.55))

@@ -122,7 +122,8 @@ func pause_hit(p: Vector2) -> bool:
 ## screen size; the caller scales it while it opens. Mostly seen at the sides.
 func _cabinet_inside(sz: Vector2, a: float) -> void:
 	var plate := Color(0.16, 0.18, 0.23, a)
-	draw_rect(Rect2(Vector2.ZERO, sz), plate)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(sz.x, 0), sz, Vector2(0, sz.y)]),
+		PackedColorArray([plate.lightened(0.08), plate.lightened(0.08), plate.darkened(0.25), plate.darkened(0.25)]))
 	# soft vignette toward the edges
 	for i in 6:
 		var g := 40.0 * i
@@ -134,21 +135,69 @@ func _cabinet_inside(sz: Vector2, a: float) -> void:
 	while vx < sz.x - 140.0:
 		draw_rect(Rect2(vx, 22.0, 46.0, 9.0), Color(0.04, 0.05, 0.07, a))
 		vx += 66.0
-	# DIN rails with breakers (left and right columns show around the device)
+	# DIN rails with breakers (left and right columns show around the device).
+	# 0.8.46 (owner: "looks kinda lazy"): a real breaker board instead of one
+	# beige block repeated: grey modules of 1, 2 and 3 widths in groups, lever
+	# caps and label strips in group colours, small meter units with a lit
+	# readout, spare blanking plates, and a shadow under each rail.
+	var groups := [Color(0.45, 1.0, 0.82), Color(1.0, 0.70, 0.32), Color(0.45, 0.70, 1.0), Color(1.0, 0.50, 0.62)]
+	var casing := Color(0.70, 0.72, 0.75, a)
+	var casing_dk := Color(0.52, 0.54, 0.58, a)
+	var r_i := 0
 	for ry in [sz.y * 0.22, sz.y * 0.52, sz.y * 0.80]:
+		draw_rect(Rect2(30.0, ry + 62.0, sz.x - 60.0, 14.0), Color(0, 0, 0, 0.16 * a))
 		draw_rect(Rect2(30.0, ry - 10.0, sz.x - 60.0, 20.0), Color(0.55, 0.58, 0.64, a))
+		draw_rect(Rect2(30.0, ry - 10.0, sz.x - 60.0, 3.0), Color(0.78, 0.80, 0.85, a))
 		draw_rect(Rect2(30.0, ry - 3.0, sz.x - 60.0, 6.0), Color(0.40, 0.43, 0.50, a))
 		var bx := 54.0
 		var n := 0
 		while bx < sz.x - 90.0:
-			var on := (n * 7 + int(ry)) % 5 != 0
-			var br := Rect2(bx, ry - 62.0, 40.0, 124.0)
-			draw_rect(br, Color(0.86, 0.84, 0.78, a))
-			draw_rect(Rect2(bx + 12.0, ry - 22.0 if on else ry + 2.0, 16.0, 20.0), Color(0.12, 0.13, 0.17, a))
-			var led := Color(0.45, 1.0, 0.82, a) if on else Color(1.0, 0.62, 0.28, a * (0.5 + 0.5 * sin(t * 4.0 + n)))
-			draw_circle(Vector2(bx + 20.0, ry - 44.0), 4.0, led)
-			bx += 46.0
+			var gi := (floori(n / 7.0) + r_i) % groups.size()
+			var gc: Color = groups[gi]
+			var kind := (n * 7 + r_i * 3 + floori(n / 5.0)) % 13
+			var wm := 1 if kind < 8 else (2 if kind < 11 else 3)
+			var w := 40.0 * wm + 6.0 * (wm - 1)
+			if bx + w > sz.x - 90.0:
+				break
+			var br := Rect2(bx, ry - 62.0, w, 124.0)
+			draw_rect(Rect2(br.position + Vector2(3, 5), br.size), Color(0, 0, 0, 0.22 * a))   # drop shadow
+			if kind == 12:
+				# a spare slot: a dark blanking plate with vents
+				draw_rect(br, Color(0.30, 0.32, 0.37, a))
+				for k in 5:
+					draw_rect(Rect2(bx + 8.0, ry - 44.0 + k * 18.0, w - 16.0, 5.0), Color(0.16, 0.17, 0.21, a))
+			else:
+				draw_rect(br, casing)
+				draw_rect(Rect2(br.position, Vector2(w, 16.0)), casing.lightened(0.12))          # top face
+				draw_rect(Rect2(bx + w - 6.0, br.position.y, 6.0, br.size.y), casing_dk)         # side shading
+				draw_rect(Rect2(bx, br.end.y - 22.0, w, 22.0), casing_dk)                        # lower terminal cover
+				for tsx in range(wm):
+					draw_circle(Vector2(bx + 20.0 + tsx * 46.0, br.end.y - 11.0), 4.0, Color(0.30, 0.32, 0.36, a))   # terminal screws
+				if wm == 3:
+					# a meter: dark readout with lit bars
+					var lcd := Rect2(bx + 10.0, ry - 40.0, w - 20.0, 34.0)
+					draw_rect(lcd, Color(0.03, 0.06, 0.06, a))
+					for k in 6:
+						var hb := 6.0 + 18.0 * absf(sin(t * 1.3 + k * 0.9 + n))
+						draw_rect(Rect2(lcd.position.x + 8.0 + k * (lcd.size.x - 16.0) / 6.0, lcd.end.y - 4.0 - hb, (lcd.size.x - 16.0) / 6.0 - 4.0, hb), Color(gc, 0.85 * a))
+				else:
+					var on := (n * 7 + int(ry)) % 5 != 0
+					for lv in range(wm):
+						var lx := bx + 12.0 + lv * 46.0
+						draw_rect(Rect2(lx, ry - 26.0, 16.0, 30.0), Color(0.10, 0.11, 0.14, a))      # lever slot
+						var cap := Rect2(lx + 1.0, (ry - 26.0) if on else (ry - 8.0), 14.0, 14.0)
+						draw_rect(cap, Color(gc.darkened(0.15), a) if on else Color(0.22, 0.23, 0.27, a))
+						draw_rect(Rect2(cap.position, Vector2(14.0, 3.0)), Color(1, 1, 1, 0.35 * a))
+					var led := Color(MTask.OK, a) if on else Color(1.0, 0.62, 0.28, a * (0.5 + 0.5 * sin(t * 4.0 + n)))
+					draw_circle(Vector2(bx + w * 0.5, ry - 46.0), 4.5, Color(0, 0, 0, 0.4 * a))
+					draw_circle(Vector2(bx + w * 0.5, ry - 46.0), 3.5, led)
+				# a label strip in the group's colour
+				draw_rect(Rect2(bx + 4.0, ry + 16.0, w - 8.0, 8.0), Color(gc, 0.55 * a))
+			bx += w + 6.0
 			n += 1
+			if n % 7 == 0:
+				bx += 18.0   # a gap between groups
+		r_i += 1
 	# cable looms running down both sides
 	var cols := [Color(1.0, 0.55, 0.30), Color(0.40, 0.80, 1.0), Color(1.0, 0.85, 0.30), Color(0.75, 0.55, 1.0), Color(0.50, 1.0, 0.60)]
 	for side in [0, 1]:
