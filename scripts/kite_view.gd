@@ -516,14 +516,19 @@ func _pose_params() -> Dictionary:
 				p.hb = Vector2(15, 23)
 			p.sq = Vector2(1.0, 1.0 + 0.006 * sin(t * 1.8))
 		"sleep":
-			# flat on his back in the comedy bed, face up, head on the pillow
+			# flat on his back in the comedy bed, tucked in under the blanket.
+			# 0.8.46 (owner: "him sleeping looks weird"): the head no longer
+			# turns with the body (his face became a sideways box); it rests
+			# on the pillow nearly upright, leaning back, with a slow
+			# breathing nod. The blanket (in _draw_prop) hides the body.
 			p.rot = -PI * 0.5
 			p.off = Vector2(0, -44)
 			p.ff = Vector2(7, 5)
 			p.fb = Vector2(-6, 5)
 			p.hf = Vector2(10, 14)
 			p.hb = Vector2(6, 16)
-			p.sq = Vector2(1.0 + 0.015 * sin(t * 1.4), 1.0)
+			p.head_abs = -0.40 + 0.035 * sin(t * 1.4)
+			p.head_nudge = Vector2(-5, 5)
 		"ride":
 			p.off = Vector2(0, 4)
 			p.ff = Vector2(18, -14)
@@ -612,6 +617,15 @@ const SHIN := 15.0 + LEG * 0.5
 func _body_xf(ci: Node2D, p: Dictionary, extra_rot := 0.0) -> void:
 	var lift: Vector2 = (Vector2(0, -LEG) * p.sq * s).rotated(p.rot)
 	ci.draw_set_transform(p.off * s + lift, p.rot + extra_rot, p.sq * s)
+
+## Head transform for poses where the head keeps its own angle (p.head_abs)
+## instead of following the body: the head stays where the body puts it
+## (plus p.head_nudge) but turns around its own centre.
+func _head_abs_xf(ci: Node2D, p: Dictionary) -> void:
+	var lift: Vector2 = (Vector2(0, -LEG) * p.sq * s).rotated(p.rot)
+	var c: Vector2 = p.off * s + lift + (HEAD_C * p.sq * s).rotated(p.rot) + p.get("head_nudge", Vector2.ZERO) * s
+	var r: float = p.head_abs
+	ci.draw_set_transform(c - (HEAD_C * p.sq * s).rotated(r), r, p.sq * s)
 const SHOULDER := Vector2(2, -58)
 const HEAD_C := Vector2(5, -86)
 const BAG := Color(0.66, 0.38, 0.24)
@@ -668,7 +682,7 @@ func _paint_kavi(ci: Node2D, add: bool) -> void:
 	var p = _pose_params()
 	var tc: Color = TIER_COL[clampi(tier - 1, 0, 3)]
 	# trail ribbon (world-space history)
-	if add:
+	if add and pose != "sleep":
 		_draw_trail(ci, tc)
 	# ground contact shadow
 	if not add and pose in ["run", "walk", "idle", "slide", "gust", "throw", "wave", "eat", "drink", "map", "photo", "read", "stretch"]:
@@ -699,8 +713,9 @@ func _paint_kavi(ci: Node2D, add: bool) -> void:
 		_boot(ci, fb, foot_color.darkened(0.3))
 		if not costume.is_empty():
 			AnimalSuit.back(ci, helmet, costume, _costume_sway(), false)
-		# --- scarf tails (behind body)
-		_draw_scarf(ci, p)
+		# --- scarf tails (behind body); in bed they'd hang through the mattress
+		if pose != "sleep":
+			_draw_scarf(ci, p)
 		# --- messenger bag on the back, nozzles underneath (hover thrust)
 		_draw_bag(ci)
 		_poly(ci, Art.ellipse(Vector2(-25, -35), Vector2(4.5, 3.5), 10), JOINT)
@@ -732,7 +747,7 @@ func _paint_kavi(ci: Node2D, add: bool) -> void:
 		_limb2(ci, kf, ff + Vector2(0, -7), 12.5, 11.0, SHELL)
 		ci.draw_circle(kf, 3.6, TEAL)
 		_boot(ci, ff, foot_color)
-	else:
+	elif pose != "sleep":   # in bed the quilt covers the body, so its lights stay hidden
 		# emissive: thruster cores and flames, wheels
 		var th: float = p.thrust
 		for tx in [-25.0, -17.0]:
@@ -756,7 +771,10 @@ func _paint_kavi(ci: Node2D, add: bool) -> void:
 				ci.draw_circle(w + Vector2(-6, -1), 3.5, Art.hdr(Color(1.0, 0.75, 0.35), 2.0))
 
 	# --- head: steadied against the body lean so it doesn't wobble
-	_body_xf(ci, p, p.head)
+	if p.has("head_abs"):
+		_head_abs_xf(ci, p)
+	else:
+		_body_xf(ci, p, p.head)
 	var hc := HEAD_C
 	var head_r := Rect2(hc.x - 26, hc.y - 21, 52, 42)
 	var scr := Rect2(hc.x - 15, hc.y - 14, 36, 28)
@@ -1126,10 +1144,11 @@ func _eyes(ci: Node2D, vc: Vector2) -> void:
 			ci.draw_polyline(PackedVector2Array([r + Vector2(-4, 1), r + Vector2(0, -2), r + Vector2(4, 1)]), col, 2.5, Art.AA)
 		"sleepy":
 			for c in [l, r]:
-				ci.draw_line(c + Vector2(-4, 1), c + Vector2(4, 1), col, 2.2)
-			var zt := fmod(t * 0.6, 1.0)
-			var zp := vc + Vector2(14, -10) + Vector2(zt * 6.0, -zt * 10.0)
-			ci.draw_polyline(PackedVector2Array([zp, zp + Vector2(5, 0), zp + Vector2(0, 5), zp + Vector2(5, 5)]), Color(col, 1.0 - zt), 1.5)
+				ci.draw_arc(c + Vector2(0, -1), 4.0, 0.35, PI - 0.35, 8, col, 2.2, Art.AA)   # soft closed lids
+			if pose != "sleep":   # in bed the big Zzz float above him instead
+				var zt := fmod(t * 0.6, 1.0)
+				var zp := vc + Vector2(14, -10) + Vector2(zt * 6.0, -zt * 10.0)
+				ci.draw_polyline(PackedVector2Array([zp, zp + Vector2(5, 0), zp + Vector2(0, 5), zp + Vector2(5, 5)]), Color(col, 1.0 - zt), 1.5)
 		"music":   # eyes closed, enjoying the song
 			for c in [l, r]:
 				ci.draw_arc(c + Vector2(0, 1), 3.5, PI + 0.3, TAU - 0.3, 8, col, 2.2, Art.AA)
@@ -1647,13 +1666,35 @@ func _draw_prop(ci: Node2D, front: bool) -> void:
 				_poly(ci, Art.ellipse(Vector2(-50, -31), Vector2(20, 8), 16), Color(1.0, 1.0, 0.98))
 				ci.draw_arc(Vector2(-50, -31), 12.0, PI * 1.1, PI * 1.6, 6, Color(0.8, 0.82, 0.9), 1.5, Art.AA)
 			else:
-				# blanket over him, hanging down the side, with a folded hem
-				var bl := PackedVector2Array([Vector2(-26, -58), Vector2(-6, -66), Vector2(30, -62), Vector2(58, -54),
-					Vector2(76, -44), Vector2(78, -10), Vector2(-28, -10)])
-				_poly(ci, bl, Color(0.40, 0.55, 0.95))
-				for k in 5:
-					_heart(ci, Vector2(-8 + k * 18, -36 + (k % 2) * 10), 3.2, Color(1.0, 0.85, 0.5, 0.9))
-				ci.draw_line(Vector2(-27, -56), Vector2(-25, -12), Color(0.95, 0.95, 1.0), 6.0, Art.AA)
+				# 0.8.46: a quilt draped over him. Its top edge follows his body
+				# (tucked in at the chin, the chest rising and falling, a dip at
+				# the knees, his toes poking up), then it hangs over the side of
+				# the mattress. A folded-down sheet at the chin replaces the old
+				# hard white stripe, and the hanging side is a shade darker.
+				var br := 1.6 * sin(t * 1.4)
+				var top := PackedVector2Array([Vector2(-32, -30), Vector2(-25, -50), Vector2(-10, -63 - br), Vector2(8, -67 - br),
+					Vector2(25, -63 - br * 0.5), Vector2(40, -59), Vector2(51, -62), Vector2(59, -72), Vector2(68, -66),
+					Vector2(78, -48), Vector2(80, -32)])
+				# smooth along the top only; the hanging sides stay straight
+				var quilt := _smooth(top)
+				quilt.append_array(PackedVector2Array([Vector2(80.5, -13), Vector2(78, -9), Vector2(-31, -9), Vector2(-33, -13)]))
+				var qcol := Color(0.38, 0.54, 0.95)
+				_poly(ci, quilt, qcol)
+				# the side hanging over the mattress edge, a shade darker, with a soft fold line
+				ci.draw_colored_polygon(Art.rrect(Rect2(-32.3, -25, 112.3, 15.6), 3), qcol.darkened(0.16))
+				ci.draw_line(Vector2(-31, -25.5), Vector2(79, -25.5), qcol.lightened(0.18), 1.6, Art.AA)
+				# stitched quilt seams following the body's curve
+				for k in 3:
+					var sx := -2.0 + k * 26.0
+					ci.draw_line(Vector2(sx, -27), Vector2(sx + 3.0, -52 + absf(float(k - 1)) * 6.0), Color(qcol.darkened(0.25), 0.6), 1.2, Art.AA)
+				for k in 4:
+					_heart(ci, Vector2(-10 + k * 22, -40 + (k % 2) * 7), 3.0, Color(1.0, 0.85, 0.5, 0.9))
+				# folded-down sheet at his chin: a light band along the first part of the top edge
+				var fold := PackedVector2Array()
+				for q in [Vector2(-31, -30), Vector2(-25, -50), Vector2(-10, -63 - br), Vector2(4, -66.5 - br)]:
+					fold.append(q + Vector2(1.2, 3.2))
+				ci.draw_polyline(_smooth(fold), Color(0.95, 0.96, 1.0), 7.0, Art.AA)
+				ci.draw_polyline(_smooth(fold), Color(0.80, 0.84, 0.95), 1.2, Art.AA)
 				# floating Zzz
 				for i in 3:
 					var ph := fmod(t * 0.45 + i / 3.0, 1.0)

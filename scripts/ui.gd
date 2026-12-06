@@ -404,22 +404,36 @@ class MenuItem extends Button:
 		var dayk := 1.0 if Art.day else 0.0
 		draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, int(fs * (0.14 + 0.06 * dayk))), Color(0.02, 0.04, 0.10, 0.55 + 0.35 * dayk))
 		draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
-		if selected:
-			draw_circle(Vector2(22, y), 4.0, Color(accent, 0.9))
+		# (0.8.46) the old 4 px dot under a selected option's diamond drew as a
+		# blurry square on scaled windows; selected options keep the diamond
+		# itself (hot 0.7), now with smooth edges
 		if hot > 0.01:
 			var d := 9.0 * hot
 			var m := Vector2(22 + 4.0 * hot, y)
 			var acc := Color(1.0, 0.55, 0.12) if Art.day else accent
 			if Art.day:
-				draw_colored_polygon(PackedVector2Array([m + Vector2(0, -d - 2.5), m + Vector2(d * 0.7 + 2.5, 0), m + Vector2(0, d + 2.5), m + Vector2(-d * 0.7 - 2.5, 0)]), Color(0.02, 0.04, 0.10, 0.8 * hot))
+				_diamond(m, d, Color(0.02, 0.04, 0.10, 0.8 * hot), 2.5)
 				draw_line(Vector2(46, size.y - 6), Vector2(46 + tw * hot, size.y - 6), Color(0.02, 0.04, 0.10, 0.7 * hot), 6.0, true)
-			draw_colored_polygon(PackedVector2Array([m + Vector2(0, -d), m + Vector2(d * 0.7, 0), m + Vector2(0, d), m + Vector2(-d * 0.7, 0)]), Color(acc, hot))
+			_diamond(m, d, Color(acc, hot), 0.0)
+			# a tiny highlight on the upper-left facet makes it read as a gem, not a flat shape
+			draw_line(m + Vector2(-d * 0.38, -d * 0.12), m + Vector2(0, -d * 0.62), Color(1, 1, 1, 0.55 * hot), maxf(1.0, d * 0.14), true)
 			draw_line(Vector2(46, size.y - 6), Vector2(46 + tw * hot, size.y - 6), Color(acc, (0.95 if Art.day else 0.55) * hot), 3.0 if Art.day else 2.0, true)
 		if status != "":
 			var sf := get_theme_font("font")
 			var ss := int(fs * 0.62)
 			var sw := sf.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
 			draw_string(sf, Vector2(size.x - sw - 8, y + ss * 0.35), status, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, status_col)
+
+	## A diamond (Kavi's antenna) with anti-aliased edges: a filled polygon has
+	## hard pixel edges, so a thin smooth outline in the same colour is drawn
+	## around it. grow > 0 makes it bigger (used for the dark rim and the glow).
+	func _diamond(c: Vector2, d: float, col: Color, grow: float) -> void:
+		var h := d + grow
+		var w := d * 0.7 + grow
+		var pts := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h), c + Vector2(-w, 0)])
+		draw_colored_polygon(pts, col)
+		pts.append(pts[0])
+		draw_polyline(pts, col, 1.0, true)
 
 func _item(v: Container, text: String, cb: Callable, size := 40) -> MenuItem:
 	var b := MenuItem.new()
