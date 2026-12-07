@@ -73,7 +73,8 @@ Turn the phone sideways for full-screen play.
 - **Missions:** three small goals at a time, from perfect hops to long runs; finish them to fill the Stamp Book.
 - **Tutorial:** 13 quick hands-on lessons; the game pauses until you try each move.
 
-![The title screen](docs/media/title.jpg)
+![The title screen with our best score so far: 98,794](docs/media/title-98k.jpg)
+*Our best score so far: **98,794**. Can you beat it?*
 
 **The title screen is a toy too:** steer the paper plane to Kavi, click balloons, ships and birds, and read Kavi's little poems mixed with public-domain love lines from Shakespeare, Byron, Dickinson and Tagore. Wait too long and he pulls up a chair, or a bed.
 
