@@ -1021,10 +1021,11 @@ func _beam(ci: Node2D, o: Dictionary) -> void:
 	var hang := Vector2(o.x + o.w * 0.5, top + 6)
 	# 0.8.44.2: two-tone rope instead of a black line
 	var rope := Color(0.80, 0.66, 0.44)
-	for rx in [o.x + 24.0, o.x + o.w - 24.0]:
-		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 92), Color(rope.darkened(0.7), 0.9), 4.5, Art.AA)
-		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 92), rope, 2.5, Art.AA)
+	# 0.8.46: the ropes swing with the board and reach its brackets
 	ci.draw_set_transform_matrix(Transform2D(swing, hang) * Transform2D(0.0, -hang))
+	for rx in [o.x + 24.0, o.x + o.w - 24.0]:
+		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 72), Color(rope.darkened(0.7), 0.9), 4.5, Art.AA)
+		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 72), rope, 2.5, Art.AA)
 	# board thickness (a darker underside edge) under the face
 	ci.draw_colored_polygon(Art.rrect(Rect2(o.x + 2, bottom - 70, o.w - 4, 74), 12.0), wood.darkened(0.45))
 	_solid(ci, Art.rrect(Rect2(o.x, bottom - 72, o.w, 72), 12.0), wood, 2.6, true)
@@ -1043,20 +1044,31 @@ func _beam(ci: Node2D, o: Dictionary) -> void:
 	for bx in [o.x + 24.0, o.x + o.w - 24.0]:
 		ci.draw_rect(Rect2(bx - 7, bottom - 76, 14, 12), Color(0.35, 0.37, 0.42))
 		ci.draw_circle(Vector2(bx, bottom - 70), 2.4, Color(0.75, 0.78, 0.84))
-	# bunting on top (never below the sign, so the gap underneath stays clear)
+	# bunting on top (never below the sign, so the gap underneath stays clear).
+	# 0.8.46 (owner: "the flags look buggy"): one string sagging between the two
+	# ropes, above the brackets, with pennants hanging from it and only their
+	# tips stirring; the painted chevrons are gone (the glowing cue that bobs
+	# is the only arrow, it used to be doubled)
 	var flags := [Color(1.0, 0.45, 0.45), Color(1.0, 0.85, 0.40), pal.accent, Color(0.98, 0.95, 0.88)]
-	var nfl := int(o.w / 34.0)
+	var sx0: float = o.x + 24.0
+	var sx1: float = o.x + o.w - 24.0
+	var sy: float = bottom - 104.0
+	var sag := 9.0
+	var spts := PackedVector2Array()
+	for q in 13:
+		var u := q / 12.0
+		spts.append(Vector2(lerpf(sx0, sx1, u), sy + sag * 4.0 * u * (1.0 - u)))
+	var nfl := maxi(3, int((sx1 - sx0) / 30.0))
 	for k in nfl:
-		var fx: float = o.x + 10.0 + k * (o.w - 20.0) / float(maxi(nfl - 1, 1))
-		var sw := sin(t * 2.4 + k) * 3.0
-		_solid(ci, PackedVector2Array([Vector2(fx - 11, bottom - 92), Vector2(fx + 11, bottom - 92), Vector2(fx + sw, bottom - 72)]), flags[k % flags.size()], 2.0)
-	ci.draw_line(Vector2(o.x, bottom - 92), Vector2(o.x + o.w, bottom - 92), INK, 2.0)
-	# painted "scoot" chevrons
-	for k in maxi(1, int(o.w / 120.0)):
-		var c := Vector2(o.x + 60.0 + k * 120.0, bottom - 36)
-		if c.x > o.x + o.w - 30.0:
-			break
-		ci.draw_polyline(PackedVector2Array([c + Vector2(-12, -6), c + Vector2(0, 6), c + Vector2(12, -6)]), Color(0.98, 0.95, 0.88), 5.0, Art.AA)
+		var u := (k + 0.5) / float(nfl)
+		var fx := lerpf(sx0, sx1, u)
+		var fy := sy + sag * 4.0 * u * (1.0 - u)
+		var tip := Vector2(fx + sin(t * 2.2 + k * 1.3 + float(o.seed)) * 2.0, fy + 17.0)
+		var fc: Color = flags[k % flags.size()]
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(fx - 9, fy), Vector2(fx + 9, fy), tip]), fc)
+		ci.draw_line(Vector2(fx - 8, fy + 1.5), Vector2(fx + 8, fy + 1.5), Color(1, 1, 1, 0.25), 1.5)
+		ci.draw_polyline(PackedVector2Array([Vector2(fx - 9, fy), tip, Vector2(fx + 9, fy)]), Color(INK, 0.7), 1.6, Art.AA)
+	ci.draw_polyline(spts, Color(rope.darkened(0.6), 0.95), 2.4, Art.AA)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _gate(ci: Node2D, o: Dictionary) -> void:
@@ -1074,9 +1086,14 @@ func _gate(ci: Node2D, o: Dictionary) -> void:
 		for px0 in [x - 12.0, x + o.w - 6.0]:
 			ci.draw_colored_polygon(Art.ellipse(Vector2(px0 + 9.0, -o.h - 1.0), Vector2(11, 5), 12), Color(0.94, 0.97, 1.0))
 	var f = clampf(o.open_t / 0.45, 0.0, 1.0)
-	var swing = ease(f, 0.4) * 1.45
-	var hinge = Vector2(x + o.w * 0.5, -o.h)
-	ci.draw_set_transform(hinge, -swing, Vector2.ONE)
+	# 0.8.46 (owner: "doors that swing up make no sense"): a door on hinges at
+	# its left post. A Gust swings it away from you: its face narrows towards
+	# the hinge and turns out of the light until you see its edge.
+	var swing: float = ease(f, 0.4) * 1.42
+	var kx := cos(swing)
+	var hx0: float = -o.w * 0.5 + 4.0
+	var pivot := Vector2(x + 4.0, -o.h)
+	ci.draw_set_transform_matrix(Transform2D(Vector2(kx, 0.0), Vector2(0.0, 1.0), pivot - Vector2(kx * hx0, 0.0)))
 	var wood: Color = {"pavers": Color(0.20, 0.45, 0.80), "moss": Color(0.62, 0.38, 0.22), "boards": Color(0.84, 0.72, 0.44), "snow": Color(0.52, 0.36, 0.24)}.get(cty, _wood())
 	wood = wood.lerp(pal.rim, 0.10)
 	# 0.8.44.2: a real garden gate: pointed pickets, rails and a Z brace,
@@ -1132,17 +1149,23 @@ func _gate(ci: Node2D, o: Dictionary) -> void:
 				var iy: float = o.h - 16.0 - k * o.h * 0.1
 				var ix: float = gx0 + 6.0 + sin(k * 1.9) * 5.0
 				ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 4.5), 10, 0.6 + k), LEAF.darkened(0.35 + 0.05 * (k % 2)))
-	if cty in ["snow", "moss"]:
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		return   # no garden pinwheel on a forest or mountain gate
-	var hub = Vector2(0, o.h * 0.55)
-	var spin = t * (0.8 + f * 14.0)
-	for k in 4:
-		var a = spin + TAU * k / 4.0
-		var tip = hub + Vector2(cos(a), sin(a)) * 19.0
-		_solid(ci, PackedVector2Array([hub, tip, hub + Vector2(cos(a + 0.9), sin(a + 0.9)) * 14.0]), LEAF.darkened(0.15), 2.0)
-	ci.draw_circle(hub, 4.0, INK)
+	if not (cty in ["snow", "moss"]):   # no garden pinwheel on a forest or mountain gate
+		var hub = Vector2(0, o.h * 0.55)
+		var spin = t * (0.8 + f * 14.0)
+		for k in 4:
+			var a = spin + TAU * k / 4.0
+			var tip = hub + Vector2(cos(a), sin(a)) * 19.0
+			_solid(ci, PackedVector2Array([hub, tip, hub + Vector2(cos(a + 0.9), sin(a + 0.9)) * 14.0]), LEAF.darkened(0.15), 2.0)
+		ci.draw_circle(hub, 4.0, INK)
+	# turning away from the light: the face darkens as it swings
+	if swing > 0.01:
+		ci.draw_rect(Rect2(gx0 - 4, 2, gw + 8, o.h - 8), Color(0.0, 0.0, 0.03, 0.45 * sin(swing)))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# the door's edge (its thickness) shows at the swinging side
+	if swing > 0.01:
+		var ex: float = pivot.x + kx * gw
+		var ew: float = 9.0 * sin(swing)
+		_solid(ci, PackedVector2Array([Vector2(ex, -o.h + 6), Vector2(ex + ew, -o.h + 9), Vector2(ex + ew, -12.0), Vector2(ex, -8.0)]), wood.darkened(0.35), 1.6)
 
 func _bell(ci: Node2D, o: Dictionary) -> void:
 	var body := _mat()

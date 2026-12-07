@@ -3084,6 +3084,14 @@ func _setup_capture() -> void:
 				{"do": "gallery", "part": 1}, {"do": "wait", "s": 1.2}, {"shot": "g%d-b" % ch}])
 		cap_steps.append({"do": "quit"})
 		return
+	if "--doors" in OS.get_cmdline_user_args():
+		# 0.8.46 review: three doors (closed, swinging, open) and a sign
+		save.data.tutorial_done = true
+		cap_steps = []
+		for ch in [0, 1]:
+			cap_steps.append_array([{"do": "story", "ch": ch}, {"do": "wait", "s": 2.5}, {"do": "gallery", "part": 2}, {"do": "wait", "s": 1.0}, {"shot": "d%d" % ch}])
+		cap_steps.append({"do": "quit"})
+		return
 	if "--obs" in OS.get_cmdline_user_args():
 		# Obstacle review: autopilot through chapters 1 and 3, a frame every 0.3 s.
 		save.data.tutorial_done = true
@@ -3584,7 +3592,7 @@ func _capture_tick(dt: float) -> void:
 			# lay out a row of obstacles ahead of a frozen Kavi
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 77 + int(st.part)
-			var row: Array = [[HURDLE, HURDLE, HURDLE, BEAM], [CART, TOWER, GATE, BLOOM]][int(st.part)]
+			var row: Array = [[HURDLE, HURDLE, HURDLE, BEAM], [CART, TOWER, GATE, BLOOM], [GATE, GATE, GATE, BEAM]][int(st.part)]
 			ui.show_none()
 			card = {}
 			sim.frozen = true
@@ -3592,6 +3600,11 @@ func _capture_tick(dt: float) -> void:
 			var gx: float = sim.x + 260.0
 			for ty in row:
 				var o: Dictionary = Track.make(ty, gx, 600.0, rng)
+				if int(st.part) == 2 and ty == GATE:
+					# door review (0.8.46): closed, half open, open
+					var gi: int = track.obs.size()
+					o.open = gi > 0
+					o.open_t = [0.0, 0.12, 0.45][gi]
 				track.obs.append(o)
 				gx += Track.obstacle_extent(o) + 200.0
 		"sky_test":
