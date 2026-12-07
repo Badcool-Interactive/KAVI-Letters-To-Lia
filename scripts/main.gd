@@ -672,6 +672,7 @@ func go_title() -> void:
 
 func _new_world(b: int) -> void:
 	_rested = false
+	_biome_pre = -1
 	stop_act = {}
 	if maint:
 		maint.abort()
@@ -984,10 +985,33 @@ func _enter_recovery(then_junction: bool) -> void:
 	_stretch_turnover(activity.next_chapter)
 	ui.show_skip()
 
+## 0.8.46 (owner: "the background changing after the tower looks weird"):
+## a repair that ends a stretch sets the next country while the repair panel
+## still covers the screen, so Kavi steps out of the tower into the new place
+## (a new time of day too) instead of watching it sweep in mid-run.
+## _stretch_turnover then leaves the country as it is.
+var _biome_pre := -1
+
+func pre_turnover() -> void:
+	if not (mode in ["story", "endless"]) or not maint.panel.full():
+		return
+	var nb := -1
+	if mode == "endless":
+		nb = (biome + 1) % 4
+	elif stage == "route" and chapter < 3:
+		nb = chapter + 1
+	if nb < 0:
+		return
+	set_biome(nb, true)
+	_biome_pre = nb
+
 ## The bookkeeping between stretches: next country (Endless) or next chapter (Story).
 func _stretch_turnover(next_chapter: bool) -> void:
+	var pre := _biome_pre
+	_biome_pre = -1
 	if mode != "story":
-		set_biome((biome + 1) % 4)
+		if pre < 0:
+			set_biome((biome + 1) % 4)
 	elif next_chapter:
 		_mission("chapter")
 		var got := _bank_run(2)
@@ -996,7 +1020,8 @@ func _stretch_turnover(next_chapter: bool) -> void:
 		stage = "intro"
 		save.data.story_chapter = maxi(int(save.data.story_chapter), chapter)
 		save.save()
-		set_biome(chapter)
+		if pre != chapter:
+			set_biome(chapter)
 		_show_card(Art.biome(chapter).name, "Chapter %d · %s" % [chapter + 1, Art.biome(chapter).country], 2.0)
 
 ## End of a stretch whose rest stop was at its station: straight on.

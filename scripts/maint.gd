@@ -331,6 +331,7 @@ func _start_task() -> void:
 	task_started.emit(_info({"task": name}))
 
 func _restore() -> void:
+	main.pre_turnover()   # 0.8.46: the next country arrives while the panel still covers the screen
 	panel.close()
 	active.state = "online"
 	active.restore_t = 0.0
