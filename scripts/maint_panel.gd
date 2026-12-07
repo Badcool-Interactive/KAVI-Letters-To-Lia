@@ -191,6 +191,7 @@ func _cabinet_inside(sz: Vector2, a: float) -> void:
 					var led := Color(MTask.OK, a) if on else Color(1.0, 0.62, 0.28, a * (0.5 + 0.5 * sin(t * 4.0 + n)))
 					draw_circle(Vector2(bx + w * 0.5, ry - 46.0), 4.5, Color(0, 0, 0, 0.4 * a))
 					draw_circle(Vector2(bx + w * 0.5, ry - 46.0), 3.5, led)
+					Art.glow(self, Vector2(bx + w * 0.5, ry - 46.0), 13.0, Color(led, led.a * 0.55))   # 0.8.46: LEDs glow
 				# a label strip in the group's colour
 				draw_rect(Rect2(bx + 4.0, ry + 16.0, w - 8.0, 8.0), Color(gc, 0.55 * a))
 			bx += w + 6.0
@@ -198,22 +199,51 @@ func _cabinet_inside(sz: Vector2, a: float) -> void:
 			if n % 7 == 0:
 				bx += 18.0   # a gap between groups
 		r_i += 1
-	# cable looms running down both sides
+	# cable looms running down both sides (0.8.46 premium pass, owner: "make
+	# the wire grids better"): a cable tray behind, round shaded wires that
+	# twist round each other, and real ties with a buckle
 	var cols := [Color(1.0, 0.55, 0.30), Color(0.40, 0.80, 1.0), Color(1.0, 0.85, 0.30), Color(0.75, 0.55, 1.0), Color(0.50, 1.0, 0.60)]
 	for side in [0, 1]:
+		var cx := 102.0 if side == 0 else sz.x - 102.0
+		# the tray: a recessed channel with mounting holes
+		var tray := Rect2(cx - 58.0, 0.0, 116.0, sz.y)
+		draw_rect(tray, Color(0.06, 0.07, 0.10, 0.9 * a))
+		draw_rect(Rect2(tray.position.x, 0, 6.0, sz.y), Color(1, 1, 1, 0.05 * a))
+		draw_rect(Rect2(tray.end.x - 6.0, 0, 6.0, sz.y), Color(0, 0, 0, 0.35 * a))
+		var hy := 40.0
+		while hy < sz.y:
+			draw_circle(Vector2(cx, hy), 5.0, Color(0.02, 0.02, 0.04, a))
+			hy += 64.0
 		for j in 5:
-			var x0 := (70.0 + j * 16.0) if side == 0 else (sz.x - 70.0 - j * 16.0)
+			var base_x := cx - 32.0 + j * 16.0
 			var pts := PackedVector2Array()
-			for q in 13:
-				var y := sz.y * q / 12.0
-				pts.append(Vector2(x0 + sin(q * 0.9 + j) * 10.0, y))
-			draw_polyline(pts, Color(0, 0, 0, 0.4 * a), 13.0, Art.AA)
-			draw_polyline(pts, Color(cols[j], 0.85 * a), 9.0, Art.AA)
-		# cable ties
+			for q in 41:
+				var y := sz.y * q / 40.0
+				pts.append(Vector2(base_x + sin(y * 0.011 + j * 1.25) * 9.0 + sin(y * 0.004 + j) * 4.0, y))
+			var wc: Color = cols[j]
+			var sh := PackedVector2Array()
+			for p in pts:
+				sh.append(p + Vector2(5.0, 3.0))
+			draw_polyline(sh, Color(0, 0, 0, 0.28 * a), 12.0, Art.AA)
+			draw_polyline(pts, Color(0.02, 0.02, 0.04, 0.9 * a), 12.0, Art.AA)
+			draw_polyline(pts, Color(wc.darkened(0.25), a), 9.5, Art.AA)
+			var mid := PackedVector2Array()
+			var hi := PackedVector2Array()
+			for p in pts:
+				mid.append(p + Vector2(-0.8, 0))
+				hi.append(p + Vector2(-2.4, 0))
+			draw_polyline(mid, Color(wc, a), 6.0, Art.AA)
+			draw_polyline(hi, Color(wc.lerp(Color.WHITE, 0.6), 0.55 * a), 2.0, Art.AA)
+		# cable ties: a band round the bundle, a buckle, a little shadow
 		for q in 6:
 			var ty := sz.y * (0.1 + q * 0.16)
-			var tx := 102.0 if side == 0 else sz.x - 102.0
-			draw_rect(Rect2(tx - 50.0, ty - 5.0, 100.0, 10.0), Color(0.08, 0.08, 0.1, a))
+			var band := Rect2(cx - 52.0, ty - 6.0, 104.0, 12.0)
+			draw_colored_polygon(Art.rrect(Rect2(band.position + Vector2(3, 5), band.size), 5.0), Color(0, 0, 0, 0.3 * a))
+			draw_colored_polygon(Art.rrect(band, 5.0), Color(0.09, 0.09, 0.11, a))
+			draw_line(band.position + Vector2(5, 2.5), Vector2(band.end.x - 5, band.position.y + 2.5), Color(1, 1, 1, 0.16 * a), 1.5)
+			var bk := Rect2(Vector2(cx + (30.0 if side == 0 else -46.0), ty - 9.0), Vector2(16.0, 18.0))
+			draw_colored_polygon(Art.rrect(bk, 3.0), Color(0.13, 0.13, 0.16, a))
+			draw_line(bk.position + Vector2(3, 3), Vector2(bk.end.x - 3, bk.position.y + 3), Color(1, 1, 1, 0.2 * a), 1.5)
 	# hazard stripe along the bottom
 	var hx := 0.0
 	draw_rect(Rect2(0, sz.y - 34.0, sz.x, 34.0), Color(0.95, 0.75, 0.2, a))
@@ -222,8 +252,67 @@ func _cabinet_inside(sz: Vector2, a: float) -> void:
 		hx += 68.0
 	# corner bolts
 	for c in [Vector2(46, 60), Vector2(sz.x - 46, 60), Vector2(46, sz.y - 70), Vector2(sz.x - 46, sz.y - 70)]:
-		draw_circle(c, 14.0, Color(0.62, 0.66, 0.74, a))
-		draw_line(c - Vector2(7, 0), c + Vector2(7, 0), Color(0.3, 0.32, 0.38, a), 3.0)
+		_bolt(c, 14.0, a)
+
+## Premium helpers (0.8.46).
+## A polygon shaded from top_col (its highest point) to bot_col (its lowest).
+func _grad_poly(pts: PackedVector2Array, top_col: Color, bot_col: Color) -> void:
+	var y0 := INF
+	var y1 := -INF
+	for p in pts:
+		y0 = minf(y0, p.y)
+		y1 = maxf(y1, p.y)
+	var cols := PackedColorArray()
+	for p in pts:
+		cols.append(top_col.lerp(bot_col, (p.y - y0) / maxf(y1 - y0, 1.0)))
+	draw_polygon(pts, cols)
+
+## A bevel: light along the upper half of an outline, shade along the lower.
+func _bevel(pts: PackedVector2Array, r: Rect2) -> void:
+	var top := PackedVector2Array()
+	var bot := PackedVector2Array()
+	var cy := r.get_center().y
+	for p in pts:
+		if p.y <= cy:
+			top.append(p)
+		else:
+			bot.append(p)
+	if top.size() > 1:
+		draw_polyline(top, Color(1, 1, 1, 0.13), 2.0, Art.AA)
+	if bot.size() > 1:
+		draw_polyline(bot, Color(0, 0, 0, 0.35), 2.0, Art.AA)
+
+## A cross-head screw: a recessed ring, a domed head lit from the top left,
+## a cross slot with a lit lower edge.
+func _screw(c: Vector2, r: float) -> void:
+	draw_circle(c + Vector2(0, 1.5), r + 2.5, Color(0, 0, 0, 0.45))
+	draw_circle(c, r + 1.5, Color(0.04, 0.05, 0.08))
+	draw_circle(c, r, Color(0.50, 0.54, 0.62))
+	draw_circle(c + Vector2(-r * 0.18, -r * 0.18), r * 0.78, Color(0.62, 0.66, 0.74))
+	draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.28, Color(1, 1, 1, 0.35))
+	var rot := 0.35
+	for k in 2:
+		var dv := Vector2.from_angle(rot + k * PI * 0.5) * r * 0.62
+		draw_line(c - dv, c + dv, Color(0.14, 0.15, 0.19), 2.6, true)
+		draw_line(c - dv + Vector2(0, 1.2), c + dv + Vector2(0, 1.2), Color(1, 1, 1, 0.18), 1.0, true)
+
+## A hex bolt with a washer, lit from the top left.
+func _bolt(c: Vector2, r: float, a: float) -> void:
+	draw_circle(c + Vector2(1.5, 2.5), r + 5.0, Color(0, 0, 0, 0.35 * a))
+	draw_circle(c, r + 4.0, Color(0.42, 0.45, 0.52, a))
+	draw_arc(c, r + 4.0, PI * 1.0, PI * 1.75, 12, Color(1, 1, 1, 0.25 * a), 1.5, true)
+	var hexp := PackedVector2Array()
+	for k in 6:
+		hexp.append(c + Vector2.from_angle(PI / 6.0 + k * PI / 3.0) * r)
+	_grad_poly(hexp, Color(0.78, 0.81, 0.88, a), Color(0.40, 0.43, 0.50, a))
+	draw_polyline(_closed_pts(hexp), Color(0.18, 0.19, 0.24, a), 1.5, true)
+	draw_circle(c, r * 0.42, Color(0.55, 0.58, 0.66, a))
+	draw_circle(c + Vector2(-r * 0.15, -r * 0.15), r * 0.18, Color(1, 1, 1, 0.3 * a))
+
+static func _closed_pts(p: PackedVector2Array) -> PackedVector2Array:
+	var c := p.duplicate()
+	c.append(p[0])
+	return c
 
 func _txt(s: String, pos: Vector2, size: int, col: Color, f: Font = null, align := HORIZONTAL_ALIGNMENT_CENTER, w := 2000.0) -> void:
 	var fo: Font = f if f != null else font
@@ -246,15 +335,24 @@ func _draw() -> void:
 	draw_set_transform(_offset(), 0.0, Vector2(sc0, sc0))
 	var d := _dev
 	var teal := MTask.OK
-	# casing: soft shadow, dark body, a warm rim on top, teal trim (Kavi's colour)
-	draw_colored_polygon(Art.rrect(Rect2(d.position + Vector2(0, 18), d.size), 54.0), Color(0, 0, 0, 0.35))
-	draw_colored_polygon(Art.rrect(d.grow(6.0), 58.0), Color(0.03, 0.04, 0.07))
-	draw_colored_polygon(Art.rrect(d, 52.0), MTask.CASE)
-	draw_colored_polygon(Art.rrect(Rect2(d.position + Vector2(10, 8), Vector2(d.size.x - 20, 60)), 44.0), Color(1, 1, 1, 0.05))
+	# 0.8.46: a soft teal light from the device falls on the cabinet wall
+	Art.glow(self, d.get_center(), maxf(d.size.x, d.size.y) * 0.85, Color(teal, 0.10))
+	# casing (0.8.46 premium pass): a deep soft shadow, a brushed-metal bezel
+	# lit from above, a bevelled face with a gentle top-to-bottom gradient, a
+	# glass sheen across the upper left, teal trim (Kavi's colour), and real
+	# cross-head screws in the corners
+	for i in 3:
+		draw_colored_polygon(Art.rrect(Rect2(d.position + Vector2(0, 14 + i * 8), d.size).grow(4.0 + i * 10.0), 60.0 + i * 10.0), Color(0, 0, 0, 0.16))
+	_grad_poly(Art.rrect(d.grow(9.0), 61.0), Color(0.36, 0.40, 0.50), Color(0.10, 0.11, 0.16))
+	_grad_poly(Art.rrect(d.grow(3.0), 55.0), Color(0.05, 0.06, 0.10), Color(0.02, 0.03, 0.05))
+	_grad_poly(Art.rrect(d, 52.0), MTask.CASE.lightened(0.07), MTask.CASE.darkened(0.18))
+	_bevel(Art.rrect(d.grow(-2.0), 50.0), d)
+	# glass sheen: one soft diagonal band
+	var gl := PackedVector2Array([d.position + Vector2(40, 6), d.position + Vector2(d.size.x * 0.42, 6), d.position + Vector2(d.size.x * 0.22, d.size.y * 0.55), d.position + Vector2(6, d.size.y * 0.55)])
+	draw_polygon(gl, PackedColorArray([Color(1, 1, 1, 0.045), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.02)]))
 	draw_polyline(Art.rrect(d.grow(-10.0), 44.0), Color(teal, 0.22), 2.0, Art.AA)
 	for c in [d.position + Vector2(30, 30), Vector2(d.end.x - 30, d.position.y + 30), Vector2(d.position.x + 30, d.end.y - 30), d.end - Vector2(30, 30)]:
-		draw_circle(c, 9.0, Color(0.05, 0.06, 0.1))
-		draw_line(c - Vector2(5, 5), c + Vector2(5, 5), MTask.METAL, 2.0)
+		_screw(c, 10.0)
 	# header: station name left, status right
 	var online: bool = task.done
 	var hy := d.position.y + 62.0
