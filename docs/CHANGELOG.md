@@ -51,8 +51,8 @@ Reliability and upkeep. No new gameplay.
   - the Swoop burst never applies with an obstacle close ahead;
   - gaps between obstacles grow with speed (up to 35% more room at top speed).
 - **Doors and signs:**
-  - gates are side-view doors: a wall block above (whitewashed stone, a carved gatehouse, bound reeds or logs, by country), and the closed door seen from its edge;
-  - Gust it and the door swings a quarter turn on its hinge, so it stands open beside the doorway with its whole face to you;
+  - gates are giant side-view doors, each in its country's tradition: a Cycladic blue arched door with a Greek key band and bougainvillea (Greece), a carved walnut gate with sun rosettes and iron studs (Bulgaria), a painted folk-tulip door (the Danube), and an oak gate with rope carving, a sun and a tree of life under snow (Romania);
+  - closed, you see the door's edge; Gust it and it swings a quarter turn on its hinge to stand open beside the doorway with its whole face to you;
   - the duck-under sign has one clear arrow and tidy bunting.
 - **Tower stops:** the next country arrives while you repair, so Kavi steps out into the new place.
 - **Title:** the best score of each mode (Story, Endless, Daily).

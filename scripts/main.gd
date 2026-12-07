@@ -3113,7 +3113,7 @@ func _setup_capture() -> void:
 		# 0.8.46 review: three doors (closed, swinging, open) and a sign
 		save.data.tutorial_done = true
 		cap_steps = []
-		for ch in [0, 1]:
+		for ch in [0, 1, 2, 3]:
 			cap_steps.append_array([{"do": "story", "ch": ch}, {"do": "wait", "s": 2.5}, {"do": "gallery", "part": 2}, {"do": "wait", "s": 1.0}, {"shot": "d%d" % ch}])
 		cap_steps.append({"do": "quit"})
 		return
@@ -3631,7 +3631,7 @@ func _capture_tick(dt: float) -> void:
 					var gi: int = track.obs.size()
 					o.open_t = [0.0, 0.17, 0.275, 0.7][gi]
 				track.obs.append(o)
-				gx += Track.obstacle_extent(o) + 200.0
+				gx += Track.obstacle_extent(o) + (150.0 if int(st.part) == 2 else 200.0)
 		"sky_test":
 			# 0.8.44.2: a click on something in the sky reacts mid-run
 			var hits: Array = world_view._hits_air + world_view._hits_sea

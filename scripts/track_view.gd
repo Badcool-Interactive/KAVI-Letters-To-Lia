@@ -1072,140 +1072,258 @@ func _beam(ci: Node2D, o: Dictionary) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _gate(ci: Node2D, o: Dictionary) -> void:
-	# 0.8.46 (owner, with a side-view door as the reference for how it works):
-	# the gate is a wall with a doorway, seen from the side. Above the doorway
-	# the wall is a solid block; in the doorway the closed door is seen from
-	# its edge (a narrow slab with its hinges and latch). A Gust swings it a
-	# quarter turn on its far hinge: the edge narrows while the door's face
-	# turns towards us, and it ends up standing open beside the doorway with
-	# its whole face in view. Same size, same hitbox, same timing as before.
+	# 0.8.46 (owner: "remove the wall, make a giant fancy door with local
+	# culture designs"): a giant door the full height of the gate, seen from the
+	# side. Closed, we see its edge; a Gust swings it a quarter turn on its far
+	# hinge so it stands open beside the doorway with its whole face to us.
+	# Each country has its own door, drawn in KAVI's style after its tradition:
+	# a Cycladic blue arched door (Greece), a carved Revival-era walnut gate
+	# (Bulgaria), a painted folk-tulip door (the Danube), and a Maramures-style
+	# oak gate with rope carving, a sun and a tree of life (Romania).
+	# Same hitbox, same timing.
 	var x: float = o.x
 	var cty := _country()
-	var wall_c: Color = {"pavers": Color(0.94, 0.92, 0.87), "moss": Color(0.42, 0.27, 0.17), "boards": Color(0.60, 0.50, 0.33), "snow": Color(0.38, 0.28, 0.21)}.get(cty, _wood().darkened(0.35))
-	wall_c = wall_c.lerp(pal.rim, 0.10)
-	var wood: Color = {"pavers": Color(0.20, 0.45, 0.80), "moss": Color(0.62, 0.38, 0.22), "boards": Color(0.84, 0.72, 0.44), "snow": Color(0.52, 0.36, 0.24)}.get(cty, _wood())
-	wood = wood.lerp(pal.rim, 0.10)
-	var iron := Color(0.20, 0.21, 0.25)
-	var door_h := 210.0
-	var top: float = -o.h
-	var lintel: float = -door_h - 4.0
-	# the wall above the doorway (its cut face, seen from the side)
-	var wr := Rect2(x - 10.0, top, o.w + 20.0, lintel - top)
-	_solid(ci, Art.rrect(wr, 6.0), wall_c, 2.6, true)
-	match cty:
-		"pavers":
-			# whitewashed courses with soft mortar lines and a blue coping
-			var ry: float = top + 30.0
-			var row := 0
-			while ry < lintel - 8.0:
-				ci.draw_line(Vector2(wr.position.x + 4, ry), Vector2(wr.end.x - 4, ry), Color(wall_c.darkened(0.16), 0.8), 1.6)
-				var jx: float = wr.position.x + (20.0 if row % 2 == 0 else 40.0)
-				ci.draw_line(Vector2(jx, ry - 26.0), Vector2(jx, ry), Color(wall_c.darkened(0.16), 0.8), 1.6)
-				ry += 26.0
-				row += 1
-			_solid(ci, Art.rrect(Rect2(wr.position.x - 5, top - 10, wr.size.x + 10, 14), 4.0), Color(0.20, 0.45, 0.80).lerp(pal.rim, 0.1), 2.2)
-		"moss":
-			# a carved timber gatehouse: boards with a painted band
-			for k in 3:
-				ci.draw_line(Vector2(wr.position.x + 16.0 * (k + 1), top + 6), Vector2(wr.position.x + 16.0 * (k + 1), lintel - 6), Color(wall_c.darkened(0.3), 0.8), 1.6)
-			ci.draw_rect(Rect2(wr.position.x + 3, top + 40, wr.size.x - 6, 10), Color(0.85, 0.25, 0.22, 0.85))
-			for k in 4:
-				ci.draw_circle(Vector2(wr.position.x + 10 + k * (wr.size.x - 20) / 3.0, top + 45), 2.5, Color(0.98, 0.90, 0.6))
-			_solid(ci, PackedVector2Array([Vector2(wr.position.x - 10, top + 4), Vector2(wr.get_center().x, top - 26), Vector2(wr.end.x + 10, top + 4)]), wall_c.darkened(0.2), 2.4)
-		"snow":
-			# stacked logs, snow on top
-			var ly: float = top + 6.0
-			while ly < lintel - 14.0:
-				ci.draw_line(Vector2(wr.position.x + 3, ly + 22.0), Vector2(wr.end.x - 3, ly + 22.0), Color(wall_c.darkened(0.3), 0.85), 1.8)
-				ci.draw_circle(Vector2(wr.end.x - 8, ly + 11.0), 7.0, Color(wall_c.lightened(0.28), 0.95))
-				ci.draw_arc(Vector2(wr.end.x - 8, ly + 11.0), 4.0, 0.0, TAU, 12, Color(wall_c.darkened(0.15), 0.8), 1.2, Art.AA)
-				ly += 22.0
-			ci.draw_colored_polygon(Art.rrect(Rect2(wr.position.x - 6, top - 12, wr.size.x + 12, 16), 7.0), Color(0.94, 0.97, 1.0))
-		_:
-			# bundled reeds bound with twine, a little thatch on top
-			for k in 6:
-				ci.draw_line(Vector2(wr.position.x + 9.5 * (k + 1), top + 4), Vector2(wr.position.x + 9.5 * (k + 1), lintel - 4), Color(wall_c.darkened(0.22), 0.8), 1.4)
-			for ty in [top + 50.0, (top + lintel) * 0.5, lintel - 30.0]:
-				ci.draw_line(Vector2(wr.position.x + 2, ty), Vector2(wr.end.x - 2, ty), Color(0.45, 0.28, 0.18), 3.0, Art.AA)
-			_solid(ci, PackedVector2Array([Vector2(wr.position.x - 12, top + 8), Vector2(wr.get_center().x, top - 18), Vector2(wr.end.x + 12, top + 8)]), Color(0.78, 0.66, 0.40).lerp(pal.rim, 0.1), 2.2)
-	# the lintel's shadow on the doorway
-	ci.draw_rect(Rect2(x - 6, lintel, o.w + 12, 10), Color(0, 0, 0, 0.25))
-	# the door: closed it is seen from its edge, open from its face
+	var st := _door_style(cty)
+	var H: float = o.h - 4.0
 	var f = clampf(o.open_t / 0.55, 0.0, 1.0)
 	var e: float = f * f * (3.0 - 2.0 * f)
 	var swing: float = e * PI * 0.5
-	var kc := cos(swing)   # how much of the edge we see
-	var ks := sin(swing)   # how much of the face we see
-	var hx: float = x + o.w - 6.0   # the hinge, at the far side of the doorway
-	var th: float = o.w - 12.0      # the door seen edge-on fills the doorway
-	var fw := 104.0                 # the door's face, when it stands open
-	var dt0: float = -door_h
-	# its edge
+	var kc := cos(swing)
+	var ks := sin(swing)
+	var hx: float = x + o.w - 4.0
+	var th: float = o.w - 6.0
+	var fw := 172.0
+	# contact shadow under whatever part of the door we see
+	ci.draw_colored_polygon(Art.ellipse(Vector2(hx - th * 0.5 * kc + fw * 0.5 * ks, 3.0), Vector2(th * 0.6 * kc + fw * 0.55 * ks + 8.0, 6.0), 18), Color(0, 0, 0, 0.24))
 	if kc > 0.02:
-		var ew: float = th * kc
-		var er := Rect2(hx - ew, dt0, ew, door_h - 2.0)
-		_solid(ci, Art.rrect(er, 4.0), wood.darkened(0.12 + 0.15 * ks), 2.4, true)
-		if ew > 10.0:
-			for k in 2:
-				var lx: float = er.position.x + er.size.x * (k + 1) / 3.0
-				ci.draw_line(Vector2(lx, dt0 + 8), Vector2(lx, -8), Color(wood.darkened(0.35), 0.7), 1.4)
-			# the latch plate on the edge facing the road
-			_solid(ci, Art.rrect(Rect2(er.position.x - 3, dt0 + door_h * 0.48, 9, 26), 2.0), iron, 1.4)
-		# hinge knuckles at the far side
-		for hy in [dt0 + 26.0, -36.0]:
-			_solid(ci, Art.rrect(Rect2(hx - 3, hy - 9, 9, 18), 2.0), iron, 1.4)
-	# its face
+		_door_edge(ci, hx, th * kc, H, st, cty)
 	if ks > 0.02:
-		var fwk: float = fw * ks
-		ci.draw_set_transform_matrix(Transform2D(Vector2(ks, 0.0), Vector2(0.0, 1.0), Vector2(hx, dt0)))
-		# planks with rounded tops, two rails, a Z brace
-		var np := 4
-		var pw: float = fw / np
-		for k in np:
-			var shade: Color = wood.darkened(0.06 * float(k % 2))
-			_solid(ci, Art.rrect(Rect2(k * pw + 1, 0, pw - 2, door_h - 2), 6.0), shade, 2.0)
-			ci.draw_line(Vector2(k * pw + pw * 0.5, 14), Vector2(k * pw + pw * 0.5 + 2, door_h * 0.3), Color(wood.darkened(0.25), 0.5), 1.2)
-		for ry in [door_h * 0.18, door_h * 0.78]:
-			_solid(ci, Art.rrect(Rect2(-1, ry - 8, fw + 2, 16), 4.0), wood.darkened(0.14), 2.2)
-		_solid(ci, PackedVector2Array([Vector2(6, door_h * 0.78 - 4), Vector2(16, door_h * 0.78 + 4), Vector2(fw - 6, door_h * 0.18 + 4), Vector2(fw - 16, door_h * 0.18 - 4)]), wood.darkened(0.14), 2.2)
-		# iron strap hinges reaching in from the hinge side, a ring handle
-		for ry in [door_h * 0.18, door_h * 0.78]:
-			ci.draw_rect(Rect2(-4, ry - 5, fw * 0.45, 10), iron)
-			for bx in [6.0, fw * 0.2, fw * 0.38]:
-				ci.draw_circle(Vector2(bx, ry), 2.2, Color(0.62, 0.64, 0.70))
-		ci.draw_circle(Vector2(fw - 16, door_h * 0.5), 6.0, Color(0.30, 0.31, 0.36))
-		ci.draw_arc(Vector2(fw - 16, door_h * 0.5 + 9), 8.0, 0.0, TAU, 16, iron, 3.0, Art.AA)
-		match cty:
-			"pavers":
-				# bougainvillea spilling over the top of the open door
-				for k in 9:
-					var ix: float = 6.0 + k * fw / 8.5
-					var iy: float = 6.0 + sin(k * 1.7) * 6.0
-					ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(8, 5), 10, 0.6 + k), LEAF.darkened(0.3))
-					ci.draw_circle(Vector2(ix + 3.0, iy - 3.0), 3.8, Color(0.95, 0.30, 0.62))
-			"moss":
-				# a carved folk rosette with painted dots
-				var rc := Vector2(fw * 0.5, door_h * 0.48)
-				ci.draw_circle(rc, 17.0, wood.darkened(0.35))
-				for k in 8:
-					var a8: float = TAU * k / 8.0
-					ci.draw_circle(rc + Vector2(cos(a8), sin(a8)) * 11.0, 2.8, Color(0.92, 0.25, 0.22) if k % 2 == 0 else Color(0.98, 0.93, 0.80))
-				ci.draw_circle(rc, 4.5, Color(0.98, 0.80, 0.30))
-			"snow":
-				# snow resting on the rails and the top of the door
-				for ry in [door_h * 0.18, door_h * 0.78]:
-					ci.draw_colored_polygon(Art.rrect(Rect2(0, ry - 12, fw, 6), 3.0), Color(0.94, 0.97, 1.0))
-				ci.draw_colored_polygon(Art.rrect(Rect2(-2, -5, fw + 4, 8), 4.0), Color(0.94, 0.97, 1.0))
-			_:
-				# twine ties binding the reeds
-				for ry in [door_h * 0.35, door_h * 0.6]:
-					ci.draw_line(Vector2(0, ry), Vector2(fw, ry), Color(0.45, 0.28, 0.18), 3.0, Art.AA)
-		# still turning: the face catches the light as it comes round
+		ci.draw_set_transform_matrix(Transform2D(Vector2(ks, 0.0), Vector2(0.0, 1.0), Vector2(hx, -H)))
+		_door_face(ci, fw, H, st, cty, _sun_side(hx + fw * 0.5 * ks))
 		if ks < 0.98:
-			ci.draw_rect(Rect2(0, 0, fw, door_h - 2), Color(0.0, 0.0, 0.03, 0.4 * kc))
+			ci.draw_colored_polygon(_door_outline(fw, H, cty), Color(0.0, 0.0, 0.03, 0.42 * kc))
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# a soft shadow on the ground under the open door
-		ci.draw_colored_polygon(Art.ellipse(Vector2(hx + fwk * 0.5, 2), Vector2(fwk * 0.55 + 4.0, 5.0), 16), Color(0, 0, 0, 0.18 * ks))
+
+## The colours of each country's door.
+func _door_style(cty: String) -> Dictionary:
+	var d: Dictionary
+	match cty:
+		"pavers":   # Greece: Aegean blue, whitewash, brass
+			d = {"body": Color(0.16, 0.42, 0.80), "trim": Color(0.97, 0.96, 0.92), "accent": Color(0.97, 0.96, 0.92), "accent2": Color(0.95, 0.32, 0.62), "metal": Color(0.88, 0.68, 0.30)}
+		"moss":     # Bulgaria: walnut, red and ochre paint, iron
+			d = {"body": Color(0.47, 0.28, 0.15), "trim": Color(0.33, 0.19, 0.10), "accent": Color(0.80, 0.22, 0.18), "accent2": Color(0.93, 0.72, 0.30), "metal": Color(0.20, 0.21, 0.25)}
+		"snow":     # Romania: carved oak, pale carving, iron, snow
+			d = {"body": Color(0.45, 0.32, 0.21), "trim": Color(0.30, 0.20, 0.12), "accent": Color(0.74, 0.60, 0.42), "accent2": Color(0.94, 0.97, 1.0), "metal": Color(0.20, 0.21, 0.25)}
+		_:          # the Danube: painted green, folk red, white, mustard
+			d = {"body": Color(0.20, 0.50, 0.42), "trim": Color(0.96, 0.94, 0.86), "accent": Color(0.86, 0.24, 0.24), "accent2": Color(0.96, 0.78, 0.32), "metal": Color(0.16, 0.17, 0.20)}
+	for k in ["body", "trim", "accent"]:
+		d[k] = (d[k] as Color).lerp(pal.rim, 0.08)
+	d["edge"] = (d.body as Color).darkened(0.22)
+	return d
+
+## The door's outline in its own space (x 0..fw from the hinge, y 0..H top down).
+func _door_outline(fw: float, H: float, cty: String) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	match cty:
+		"pavers":   # a round Cycladic arch
+			var r := fw * 0.5
+			pts.append(Vector2(0, H))
+			for k in 17:
+				var a: float = PI + PI * k / 16.0
+				pts.append(Vector2(r + cos(a) * r, r + sin(a) * r))
+			pts.append(Vector2(fw, H))
+		"moss":     # a carved crest rising in the middle
+			pts.append_array([Vector2(0, H), Vector2(0, 22), Vector2(fw * 0.28, 22), Vector2(fw * 0.36, 10), Vector2(fw * 0.5, 0), Vector2(fw * 0.64, 10), Vector2(fw * 0.72, 22), Vector2(fw, 22), Vector2(fw, H)])
+		"snow":     # a low rounded top
+			pts.append(Vector2(0, H))
+			for k in 13:
+				var u: float = k / 12.0
+				pts.append(Vector2(fw * u, 30.0 - 30.0 * sin(PI * u)))
+			pts.append(Vector2(fw, H))
+		_:          # a little gable
+			pts.append_array([Vector2(0, H), Vector2(0, 30), Vector2(fw * 0.5, 0), Vector2(fw, 30), Vector2(fw, H)])
+	return pts
+
+## A raised panel: a dark recess, a lighter field, light on the upper and left
+## edges, shade on the lower and right ones.
+func _door_panel(ci: Node2D, r: Rect2, body: Color) -> void:
+	ci.draw_colored_polygon(Art.rrect(r, 5.0), body.darkened(0.22))
+	var inner := r.grow(-5.0)
+	ci.draw_colored_polygon(Art.rrect(inner, 4.0), body.lightened(0.05))
+	ci.draw_line(inner.position + Vector2(3, 0), Vector2(inner.end.x - 3, inner.position.y), Color(1, 1, 1, 0.22), 1.6)
+	ci.draw_line(inner.position + Vector2(0, 3), Vector2(inner.position.x, inner.end.y - 3), Color(1, 1, 1, 0.14), 1.4)
+	ci.draw_line(Vector2(inner.position.x + 3, inner.end.y), inner.end - Vector2(3, 0), Color(0, 0, 0, 0.28), 1.6)
+	ci.draw_line(Vector2(inner.end.x, inner.position.y + 3), inner.end - Vector2(0, 3), Color(0, 0, 0, 0.2), 1.4)
+
+## A carved sun: a disc with petals all round (Bulgarian and Romanian carving).
+func _door_sun(ci: Node2D, c: Vector2, r: float, petal: Color, core: Color, n := 12) -> void:
+	ci.draw_circle(c, r * 1.08, Color(0, 0, 0, 0.25))
+	for k in n:
+		var a: float = TAU * k / n
+		ci.draw_colored_polygon(Art.ellipse(c + Vector2.from_angle(a) * r * 0.62, Vector2(r * 0.36, r * 0.15), 10, a), petal)
+	ci.draw_circle(c, r * 0.3, core)
+	ci.draw_arc(c, r * 0.95, 0.0, TAU, 24, Color(petal, 0.8), 1.6, Art.AA)
+
+## A painted folk tulip on a stem with two leaves (the Danube).
+func _door_tulip(ci: Node2D, b: Vector2, h: float, red: Color, white: Color, leaf: Color) -> void:
+	var top := b + Vector2(0, -h)
+	ci.draw_line(b, top + Vector2(0, h * 0.25), leaf, 2.4, Art.AA)
+	for sd in [-1.0, 1.0]:
+		ci.draw_colored_polygon(Art.ellipse(b + Vector2(sd * h * 0.16, -h * 0.32), Vector2(h * 0.18, h * 0.07), 10, -sd * 0.7), leaf)
+	var w := h * 0.22
+	ci.draw_colored_polygon(PackedVector2Array([top + Vector2(-w, -w * 0.4), top + Vector2(-w * 0.45, w * 0.5), top + Vector2(w * 0.45, w * 0.5), top + Vector2(w, -w * 0.4), top + Vector2(w * 0.45, 0.0), top + Vector2(0, -w * 0.9), top + Vector2(-w * 0.45, 0.0)]), red)
+	ci.draw_colored_polygon(Art.ellipse(top + Vector2(0, w * 0.1), Vector2(w * 0.22, w * 0.42), 10), white)
+
+## The face of the open door, in its own space (x 0..fw from the hinge).
+func _door_face(ci: Node2D, fw: float, H: float, st: Dictionary, cty: String, sun: float) -> void:
+	var out := _door_outline(fw, H, cty)
+	var body: Color = st.body
+	_solid(ci, out, body, 3.0)
+	# a frame inside the edge: painted white (Greece, Danube) or carved
+	var ctr := Vector2(fw * 0.5, H * 0.5)
+	var inner := PackedVector2Array()
+	for p0 in out:
+		inner.append(ctr + (p0 - ctr) * Vector2((fw - 18.0) / fw, (H - 18.0) / H))
+	inner.append(inner[0])
+	var frame_c: Color = st.trim if cty in ["pavers", "boards"] else (st.trim as Color)
+	ci.draw_polyline(inner, Color(frame_c, 0.95), 5.0, Art.AA)
+	# raised panels below the top (2 columns x 3 rows)
+	var top_y: float = {"pavers": fw * 0.5 + 16.0, "moss": 40.0, "snow": 46.0}.get(cty, 46.0)
+	var pw: float = (fw - 44.0) * 0.5
+	var ph: float = (H - top_y - 40.0 - 20.0) / 3.0
+	var panels: Array = []
+	for row in 3:
+		for col in 2:
+			var pr := Rect2(16.0 + col * (pw + 12.0), top_y + row * (ph + 10.0), pw, ph)
+			panels.append(pr)
+			_door_panel(ci, pr, body)
+	match cty:
+		"pavers":
+			# a white meander (Greek key) band between the first and second rows
+			var my: float = top_y + ph + 1.0
+			var unit := 22.0
+			var mx := 14.0
+			ci.draw_rect(Rect2(10, my - 3, fw - 20, 14), Color(body.darkened(0.15)))
+			while mx + unit <= fw - 12.0:
+				ci.draw_polyline(PackedVector2Array([Vector2(mx, my + 9), Vector2(mx, my - 1), Vector2(mx + unit * 0.78, my - 1), Vector2(mx + unit * 0.78, my + 6), Vector2(mx + unit * 0.32, my + 6), Vector2(mx + unit * 0.32, my + 2.5)]), st.trim, 2.0)
+				ci.draw_line(Vector2(mx, my + 9), Vector2(mx + unit, my + 9), st.trim, 2.0)
+				mx += unit
+			# a brass ring knocker on a round plate
+			var kn := Vector2(fw * 0.76, H * 0.52)
+			ci.draw_circle(kn, 9.0, (st.metal as Color).darkened(0.25))
+			ci.draw_circle(kn + Vector2(-1.5, -1.5), 6.5, st.metal)
+			ci.draw_arc(kn + Vector2(0, 11), 9.0, 0.0, TAU, 18, st.metal, 3.2, Art.AA)
+			# bougainvillea spilling over the arch
+			for k in 14:
+				var a: float = PI * 1.05 + PI * 0.62 * k / 13.0
+				var lp := Vector2(fw * 0.5, fw * 0.5) + Vector2.from_angle(a) * (fw * 0.5 + 2.0 + sin(k * 2.1) * 5.0)
+				ci.draw_colored_polygon(Art.ellipse(lp, Vector2(8, 5), 10, a + 0.6), LEAF.darkened(0.3))
+				ci.draw_circle(lp + Vector2(3, -3), 4.2, st.accent2)
+				if k % 3 == 0:
+					ci.draw_circle(lp + Vector2(-4, 6), 3.4, (st.accent2 as Color).lightened(0.15))
+		"moss":
+			# carved suns in the top panels, painted borders, iron studs
+			for i in 2:
+				var pr: Rect2 = panels[i]
+				_door_sun(ci, pr.get_center(), minf(pr.size.x, pr.size.y) * 0.36, (st.accent2 as Color).darkened(0.1), st.accent, 12)
+			for pr in panels:
+				ci.draw_polyline(Art.rrect((pr as Rect2).grow(-9.0), 3.0), Color(st.accent, 0.55), 1.4, Art.AA)
+			for row in 4:
+				var sy: float = top_y - 6.0 + row * (ph + 10.0)
+				for k in 7:
+					ci.draw_circle(Vector2(14.0 + k * (fw - 28.0) / 6.0, sy), 2.6, Color(0.70, 0.70, 0.74))
+			_door_sun(ci, Vector2(fw * 0.5, 22.0), 12.0, st.accent2, st.accent, 10)
+		"snow":
+			# a twisted-rope carving round the edge, a sun on top, a tree of life
+			var rope := PackedVector2Array(inner)
+			var accent: Color = st.accent
+			for k in rope.size() - 1:
+				var p0: Vector2 = rope[k]
+				var p1: Vector2 = rope[k + 1]
+				var n := int(p0.distance_to(p1) / 9.0)
+				for q in n:
+					var c0 := p0.lerp(p1, (q + 0.5) / maxf(n, 1.0))
+					var dv := (p1 - p0).normalized()
+					var nv := dv.orthogonal()
+					ci.draw_line(c0 - dv * 3.0 - nv * 4.0, c0 + dv * 3.0 + nv * 4.0, accent, 2.4)
+			_door_sun(ci, Vector2(fw * 0.5, 34.0), 16.0, accent, accent.lightened(0.2), 12)
+			var tb := Vector2(fw * 0.5, top_y + ph * 2.0 + 10.0)
+			var tt := Vector2(fw * 0.5, top_y + 14.0)
+			ci.draw_line(tb, tt, accent, 4.0, Art.AA)
+			for k in 4:
+				var by: float = lerpf(tb.y - 20.0, tt.y + 20.0, k / 3.0)
+				var bl: float = 26.0 - k * 4.0
+				for sd in [-1.0, 1.0]:
+					var bend := PackedVector2Array([Vector2(fw * 0.5, by), Vector2(fw * 0.5 + sd * bl * 0.6, by - 8.0), Vector2(fw * 0.5 + sd * bl, by - 22.0)])
+					ci.draw_polyline(bend, accent, 3.0, Art.AA)
+					ci.draw_colored_polygon(Art.ellipse(Vector2(fw * 0.5 + sd * bl, by - 24.0), Vector2(5, 3), 8, -sd * 0.9), accent.lightened(0.15))
+			# snow on the top and the rails
+			var cap := PackedVector2Array()
+			for k in 13:
+				var u: float = k / 12.0
+				cap.append(Vector2(fw * u, 30.0 - 30.0 * sin(PI * u) - 3.0))
+			for k in 13:
+				var u: float = 1.0 - k / 12.0
+				cap.append(Vector2(fw * u, 30.0 - 30.0 * sin(PI * u) + 7.0 + (3.0 if k % 3 == 0 else 0.0)))
+			ci.draw_colored_polygon(cap, st.accent2)
+		_:
+			# the Danube: folk tulips in the middle panels, a heart in the gable
+			for i in [2, 3]:
+				var pr: Rect2 = panels[i]
+				_door_tulip(ci, Vector2(pr.get_center().x, pr.end.y - 10.0), pr.size.y * 0.72, st.accent, st.trim, Color(0.30, 0.62, 0.30))
+			for i in [0, 1, 4, 5]:
+				var pr: Rect2 = panels[i]
+				var c := pr.get_center()
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, 0), c + Vector2(0, 10), c + Vector2(-8, 0)]), st.accent2)
+			var hc := Vector2(fw * 0.5, 24.0)
+			ci.draw_circle(hc + Vector2(-4.5, -3.0), 5.2, st.accent)
+			ci.draw_circle(hc + Vector2(4.5, -3.0), 5.2, st.accent)
+			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-9.4, -1.5), hc + Vector2(9.4, -1.5), hc + Vector2(0, 9.0)]), st.accent)
+	# iron strap hinges reaching in from the hinge side (not on the Greek door)
+	if cty != "pavers":
+		var metal: Color = st.metal
+		for hy in [H * 0.16, H * 0.5, H * 0.84]:
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-4, hy - 6), Vector2(fw * 0.42, hy - 4), Vector2(fw * 0.46, hy), Vector2(fw * 0.42, hy + 4), Vector2(-4, hy + 6)]), metal)
+			ci.draw_line(Vector2(-2, hy - 5), Vector2(fw * 0.42, hy - 3.5), Color(1, 1, 1, 0.18), 1.2)
+			for bx in [8.0, fw * 0.22, fw * 0.38]:
+				ci.draw_circle(Vector2(bx, hy), 2.2, Color(0.62, 0.64, 0.70))
+		# a ring handle
+		ci.draw_circle(Vector2(fw - 22.0, H * 0.55), 7.0, metal.lightened(0.15))
+		ci.draw_arc(Vector2(fw - 22.0, H * 0.55 + 11.0), 10.0, 0.0, TAU, 18, metal, 3.4, Art.AA)
+	# the side facing the sun catches a rim of light
+	if absf(sun) > 0.1:
+		var ex: float = fw - 2.0 if sun > 0.0 else 2.0
+		var ty: float = 0.0 if cty != "pavers" else fw * 0.5
+		ci.draw_line(Vector2(ex, ty + 8.0), Vector2(ex, H - 4.0), Color(pal.rim.lightened(0.2), 0.45 * absf(sun)), 3.0)
+
+## The closed door seen from its edge: a tall slab with the frame showing
+## along it, hinge knuckles on the far side and the latch facing the road.
+func _door_edge(ci: Node2D, hx: float, ew: float, H: float, st: Dictionary, cty: String) -> void:
+	var er := Rect2(hx - ew, -H, ew, H - 1.0)
+	_solid(ci, Art.rrect(er, 4.0), st.edge, 2.6, true)
+	if ew > 12.0:
+		var mx: float = er.get_center().x
+		match cty:
+			"pavers", "boards":
+				ci.draw_line(Vector2(er.position.x + 4, -H + 8), Vector2(er.position.x + 4, -6), Color(st.trim, 0.85), 3.0)
+				ci.draw_line(Vector2(er.end.x - 4, -H + 8), Vector2(er.end.x - 4, -6), Color(st.trim, 0.85), 3.0)
+			"snow":
+				var y := -H + 14.0
+				while y < -10.0:
+					ci.draw_line(Vector2(mx - 4, y + 4), Vector2(mx + 4, y - 4), st.accent, 2.4)
+					y += 9.0
+				ci.draw_colored_polygon(Art.rrect(Rect2(er.position.x - 3, -H - 6, ew + 6, 12), 5.0), st.accent2)
+			_:
+				var y2 := -H + 20.0
+				while y2 < -12.0:
+					ci.draw_circle(Vector2(mx, y2), 2.4, Color(0.70, 0.70, 0.74))
+					y2 += 28.0
+				ci.draw_line(Vector2(er.position.x + 4, -H + 8), Vector2(er.position.x + 4, -6), Color(st.accent, 0.7), 2.0)
+		# the latch on the edge facing the road
+		_solid(ci, Art.rrect(Rect2(er.position.x - 4, -H * 0.47, 10, 30), 2.0), st.metal, 1.4)
+	# hinge knuckles on the far side
+	for hy in [-H * 0.84, -H * 0.5, -H * 0.16]:
+		_solid(ci, Art.rrect(Rect2(hx - 3, hy - 12, 9, 24), 2.0), st.metal, 1.4)
 
 func _bell(ci: Node2D, o: Dictionary) -> void:
 	var body := _mat()
@@ -1378,14 +1496,13 @@ func _draw_add(ci: Node2D) -> void:
 				_chevron(ci, Vector2(o.x + o.w * 0.5, -o.h - 40), -1.0, AMBER)
 				_chevron(ci, Vector2(o.x + o.w * 0.5, -o.h - 62), -1.0, AMBER)
 			GATE:
-				# 0.8.46: the cue sits on the door itself (the side-view door under
-				# its wall block), not on the old full-height gate outline
+				# 0.8.46: the cue sits on the giant side-view door itself
 				if not o.open:
-					var hub = Vector2(o.x + o.w * 0.5, -110.0)
-					Art.glow(ci, hub, 62.0, Color(LEAF, 0.35), 4)
+					var hub = Vector2(o.x + o.w * 0.5, -o.h * 0.5)
+					Art.glow(ci, hub, 74.0, Color(LEAF, 0.35), 4)
 					_spiral(ci, hub + Vector2(-80, 0), LEAF)
-					ci.draw_line(Vector2(o.x + 5, -208.0), Vector2(o.x + 5, -4.0), Color(LEAF, 0.4), 2.0)
-					ci.draw_rect(Rect2(o.x + 6, -208.0, o.w - 12, 204.0), Color(LEAF, 0.08))
+					ci.draw_line(Vector2(o.x + 3, -o.h + 10.0), Vector2(o.x + 3, -4.0), Color(LEAF, 0.4), 2.0)
+					ci.draw_rect(Rect2(o.x + 4, -o.h + 6.0, o.w - 8, o.h - 8.0), Color(LEAF, 0.07))
 			BELL:
 				var bp = Vector2(o.bell_x - 20, o.bell_y + 26)
 				var pulse = 0.6 + 0.4 * sin(t * 4.0)
