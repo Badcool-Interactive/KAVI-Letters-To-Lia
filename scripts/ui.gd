@@ -516,6 +516,61 @@ func layout_key() -> String:
 	return key
 
 ## A vertical fade from dark (top) to clear, behind handheld menu pages.
+## The shade behind centred menus (0.8.46): a dark rounded area whose edges
+## fade out over FEATHER px, drawn as gradient quads and corner fans.
+## The right-hand shade for side menus (0.8.46): clear over the left half of
+## the screen, deepening towards the right edge, like late light falling off.
+class _SideShade extends Control:
+	func _ready() -> void:
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var c := Color(0.02, 0.03, 0.08, 0.72)
+		var c0 := Color(c, 0.0)
+		var cm := Color(c, 0.45)
+		draw_polygon(PackedVector2Array([Vector2(w * 0.40, 0), Vector2(w * 0.62, 0), Vector2(w * 0.62, h), Vector2(w * 0.40, h)]),
+			PackedColorArray([c0, cm, cm, c0]))
+		draw_polygon(PackedVector2Array([Vector2(w * 0.62, 0), Vector2(w, 0), Vector2(w, h), Vector2(w * 0.62, h)]),
+			PackedColorArray([cm, c, c, cm]))
+
+class _SoftShade extends Control:
+	const FEATHER := 110.0
+	const CORE := Color(0.02, 0.03, 0.08, 0.66)
+
+	func _ready() -> void:
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size).grow(-10.0)
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			return
+		var f := FEATHER
+		var c := CORE
+		var c0 := Color(CORE, 0.0)
+		var i0 := r.position
+		var i1 := Vector2(r.end.x, r.position.y)
+		var i2 := r.end
+		var i3 := Vector2(r.position.x, r.end.y)
+		draw_rect(r, c)
+		var edges := [
+			[i0, i1, i1 + Vector2(0, -f), i0 + Vector2(0, -f)],
+			[i1, i2, i2 + Vector2(f, 0), i1 + Vector2(f, 0)],
+			[i2, i3, i3 + Vector2(0, f), i2 + Vector2(0, f)],
+			[i3, i0, i0 + Vector2(-f, 0), i3 + Vector2(-f, 0)],
+		]
+		for e in edges:
+			draw_polygon(PackedVector2Array(e), PackedColorArray([c, c, c0, c0]))
+		var corners := [[i0, PI], [i1, PI * 1.5], [i2, 0.0], [i3, PI * 0.5]]
+		for k in corners:
+			var pts := PackedVector2Array([k[0]])
+			var cols := PackedColorArray([c])
+			for j in 9:
+				pts.append(k[0] + Vector2.from_angle(float(k[1]) + PI * 0.5 * j / 8.0) * f)
+				cols.append(c0)
+			draw_polygon(pts, cols)
+
 class _SkyFade extends Control:
 	func _draw() -> void:
 		var h := size.y
@@ -1549,7 +1604,11 @@ func _heading(v: Container, text: String, size := 64, col := Color(1, 0.96, 0.9)
 	return l
 
 ## Centred in-world column over a soft dim (pause, results, story screens).
-func _center(width := 640.0, dim := 0.55) -> VBoxContainer:
+## side (0.8.46, owner: match the premium menus): results, pause and the
+## end-of-chapter cards sit in the right-hand column like the title and the
+## settings, over a soft shade from the right edge, with Kavi in view on the
+## left. Tall (handheld) screens keep the centred layout.
+func _center(width := 640.0, dim := 0.55, side := false) -> VBoxContainer:
 	_clear()
 	_opened_ms = Time.get_ticks_msec()
 	_auto_wire.call_deferred()
@@ -1557,20 +1616,32 @@ func _center(width := 640.0, dim := 0.55) -> VBoxContainer:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	side = side and not is_tall()
 	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.02, 0.05, dim)
+	bg.color = Color(0.01, 0.02, 0.05, dim * (0.4 if side else 0.75))
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# 0.8.45 (review): a soft card behind the text, so results and messages
-	# never sit straight on the busy scene (or on an obstacle behind them)
+	# 0.8.45 (review): never straight on the busy scene. 0.8.46 (owner: "this
+	# card doesn't match the rest of the premium menus"): no boxed card any
+	# more; a soft, feathered shade with no edge, so results, missions and
+	# pause float over the world like the title and settings do
 	var pc := PanelContainer.new()
-	var sb := _sb(Color(0.03, 0.04, 0.10, 0.80), Color(1, 1, 1, 0.12), 2, 40, 28, Color(0, 0, 0, 0.35))
+	var sb := StyleBoxEmpty.new()
 	sb.set_content_margin_all(40)
 	pc.add_theme_stylebox_override("panel", sb)
+	if side:
+		var ss := _SideShade.new()
+		ss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(ss)
+		ss.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		var shade := _SoftShade.new()
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pc.add_child(shade)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pc.anchor_left = 0.5
-	pc.anchor_right = 0.5
+	pc.anchor_left = 0.765 if side else 0.5
+	pc.anchor_right = 0.765 if side else 0.5
 	pc.anchor_top = 0.5
 	pc.anchor_bottom = 0.5
 	pc.offset_left = -width * 0.5 - 40
@@ -1588,7 +1659,7 @@ func _center(width := 640.0, dim := 0.55) -> VBoxContainer:
 	return v
 
 func show_pause() -> void:
-	var v := _center(560, 0.8)
+	var v := _center(560, 0.8, true)
 	_heading(v, "Paused", 80)
 	_gap(v, 10)
 	var r := _item(v, "Resume", main.resume, 46)
@@ -1597,7 +1668,7 @@ func show_pause() -> void:
 	r.grab_focus.call_deferred()
 
 func show_results(r: Dictionary) -> void:
-	var v := _center(720)
+	var v := _center(720, 0.55, true)
 	_heading(v, "NEW BEST!" if r.new_best else "Run complete", 80, Color(1.0, 0.85, 0.45) if r.new_best else Color(1, 0.96, 0.9))
 	var sc_l := _heading(v, "Score  0", 54)
 	_count_up(sc_l, int(r.score), bool(r.new_best))
@@ -1642,7 +1713,7 @@ func _stat_tiles(v: Container, tiles: Array) -> void:
 			x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func show_story_over(ch: int) -> void:
-	var v := _center(720)
+	var v := _center(720, 0.55, true)
 	_heading(v, "Out of hearts", 76, Color(1.0, 0.65, 0.75))
 	_small(v, "Kavi needs a rest. Your progress is saved: next time you start at chapter %d." % (ch + 1), 30, Color(1, 1, 1, 0.85))
 	_gap(v, 14)
@@ -1650,7 +1721,7 @@ func show_story_over(ch: int) -> void:
 	b.grab_focus.call_deferred()
 
 func show_tutorial_done() -> void:
-	var v := _center(720, 0.45)
+	var v := _center(720, 0.45, true)
 	_heading(v, "Nice moves, courier!", 70, Color(0.75, 1.0, 0.95))
 	_small(v, "Perfect timing builds TAILWIND (x2, x3, x4): more points and a brighter trail. A mistake only drops one tier.", 28, Color(1, 1, 1, 0.85))
 	_gap(v, 14)
@@ -2013,7 +2084,8 @@ func show_missions() -> void:
 		bar.k = float(m.p) / maxf(float(m.n), 1.0)
 		bar.custom_minimum_size = Vector2(980, 6)
 		v.add_child(bar)
-		if Missions.per_run(m):
+		# a per-run mission says so, unless its name already does
+		if Missions.per_run(m) and not ("one run" in Missions.text(m)):
 			_small(v, "in one run", 18, Color(1, 1, 1, 0.45))
 		_gap(v, 4)
 	_gap(v, 10)
