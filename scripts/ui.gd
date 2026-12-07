@@ -515,9 +515,6 @@ func layout_key() -> String:
 		key += str(Vector2i(vp / 96.0))
 	return key
 
-## A vertical fade from dark (top) to clear, behind handheld menu pages.
-## The shade behind centred menus (0.8.46): a dark rounded area whose edges
-## fade out over FEATHER px, drawn as gradient quads and corner fans.
 ## The right-hand shade for side menus (0.8.46): clear over the left half of
 ## the screen, deepening towards the right edge, like late light falling off.
 class _SideShade extends Control:
@@ -535,42 +532,7 @@ class _SideShade extends Control:
 		draw_polygon(PackedVector2Array([Vector2(w * 0.62, 0), Vector2(w, 0), Vector2(w, h), Vector2(w * 0.62, h)]),
 			PackedColorArray([cm, c, c, cm]))
 
-class _SoftShade extends Control:
-	const FEATHER := 110.0
-	const CORE := Color(0.02, 0.03, 0.08, 0.66)
-
-	func _ready() -> void:
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size).grow(-10.0)
-		if r.size.x <= 0.0 or r.size.y <= 0.0:
-			return
-		var f := FEATHER
-		var c := CORE
-		var c0 := Color(CORE, 0.0)
-		var i0 := r.position
-		var i1 := Vector2(r.end.x, r.position.y)
-		var i2 := r.end
-		var i3 := Vector2(r.position.x, r.end.y)
-		draw_rect(r, c)
-		var edges := [
-			[i0, i1, i1 + Vector2(0, -f), i0 + Vector2(0, -f)],
-			[i1, i2, i2 + Vector2(f, 0), i1 + Vector2(f, 0)],
-			[i2, i3, i3 + Vector2(0, f), i2 + Vector2(0, f)],
-			[i3, i0, i0 + Vector2(-f, 0), i3 + Vector2(-f, 0)],
-		]
-		for e in edges:
-			draw_polygon(PackedVector2Array(e), PackedColorArray([c, c, c0, c0]))
-		var corners := [[i0, PI], [i1, PI * 1.5], [i2, 0.0], [i3, PI * 0.5]]
-		for k in corners:
-			var pts := PackedVector2Array([k[0]])
-			var cols := PackedColorArray([c])
-			for j in 9:
-				pts.append(k[0] + Vector2.from_angle(float(k[1]) + PI * 0.5 * j / 8.0) * f)
-				cols.append(c0)
-			draw_polygon(pts, cols)
-
+## A vertical fade from dark (top) to clear, behind handheld menu pages.
 class _SkyFade extends Control:
 	func _draw() -> void:
 		var h := size.y
@@ -696,7 +658,7 @@ func show_title() -> void:
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 34)
 	v.add_child(stats)
-	for it in [["%d Stamps" % int(main.save.data.stamps), Color(1.0, 0.86, 0.55)], ["%d Sparks" % int(main.save.data.sparks), Color(0.65, 0.95, 1.0)], ["Best score %d" % main.best_any(), Color(1, 0.97, 0.9)]]:
+	for it in [["%d Stamps" % int(main.save.data.stamps), Color(1.0, 0.86, 0.55)], ["%d Sparks" % int(main.save.data.sparks), Color(0.65, 0.95, 1.0)]]:
 		var l := Label.new()
 		l.text = it[0]
 		l.add_theme_font_size_override("font_size", 30)
@@ -705,6 +667,22 @@ func show_title() -> void:
 		l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.05, 0.85))
 		_shadow(l)
 		stats.add_child(l)
+	# best score per mode (owner 0.8.46: "the high scores are different per
+	# mode but the menu shows one"): Story, Endless and Daily side by side
+	var bests := HBoxContainer.new()
+	bests.add_theme_constant_override("separation", 26)
+	v.add_child(bests)
+	var sd: Dictionary = main.save.data
+	for it in [["Best", -1], ["Story", int(sd.get("best_story", 0))], ["Endless", int(sd.get("best_endless", 0))], ["Daily", int(sd.get("best_daily", 0))]]:
+		var bl := Label.new()
+		bl.text = str(it[0]) if int(it[1]) < 0 else "%s  %d" % [it[0], int(it[1])]
+		bl.add_theme_font_size_override("font_size", 24)
+		var top_mode: bool = int(it[1]) > 0 and int(it[1]) == main.best_any()
+		bl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55) if top_mode else (Color(1, 0.97, 0.9, 0.6) if int(it[1]) < 0 else Color(1, 0.97, 0.9, 0.9)))
+		bl.add_theme_constant_override("outline_size", 8)
+		bl.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.05, 0.85))
+		_shadow(bl)
+		bests.add_child(bl)
 	if Dev.on():
 		# never mistake the developer build for a release (screenshots, playtests)
 		_small(v, "DEVELOPER BUILD  ·  Labs in Settings  ·  free Garage  ·  not for players", 22, Color(0.55, 1.0, 0.85, 0.8))
@@ -1618,7 +1596,9 @@ func _center(width := 640.0, dim := 0.55, side := false) -> VBoxContainer:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	side = side and not is_tall()
 	var bg := ColorRect.new()
-	bg.color = Color(0.01, 0.02, 0.05, dim * (0.4 if side else 0.75))
+	# centred menus (missions, messages): the whole screen evenly darker, no
+	# shape behind the text (owner 0.8.46: "just darken the whole screen")
+	bg.color = Color(0.01, 0.02, 0.05, dim * 0.4 if side else maxf(dim, 0.5) * 1.15)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1635,10 +1615,7 @@ func _center(width := 640.0, dim := 0.55, side := false) -> VBoxContainer:
 		ss.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(ss)
 		ss.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	else:
-		var shade := _SoftShade.new()
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pc.add_child(shade)
+
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.anchor_left = 0.765 if side else 0.5
 	pc.anchor_right = 0.765 if side else 0.5
