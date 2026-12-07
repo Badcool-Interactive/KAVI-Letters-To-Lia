@@ -82,7 +82,7 @@ const PAGES := {
 		{"r": [0.67, 0.45, 1, 1], "set": "kavi_room", "p": {"dark": true, "dawn": 0.45, "moon": 1.0}, "kavi": {"x": 0.5, "y": 0.97, "h": 0.62, "face": "grumpy"}},
 	], "steps": [0, 0, 1, 2, 3]},
 	"op09": {"frames": [
-		{"r": [0, 0, 0.55, 1], "set": "road", "p": {"door": true}, "kavi": {"x": 0.5, "y": 0.9, "h": 0.42, "face": "happy"}},
+		{"r": [0, 0, 0.55, 1], "set": "road", "p": {"door": true}, "kavi": {"x": 0.6, "y": 0.92, "h": 0.42, "face": "happy"}},
 		{"r": [0.55, 0, 1, 1], "set": "road", "p": {"far": true}, "kavi": {"x": 0.5, "y": 0.86, "h": 0.2, "face": "focus", "pose": "walk"}},
 	], "steps": [0, 1, 1, 1]},
 }
@@ -221,9 +221,40 @@ func _advance() -> void:
 		_finish()
 
 # ------------------------------------------------------------------ pages
+## The page keeps its shape (like a real comic page) and sits centred in any
+## window: ultrawide, tall or resized while reading.
+const PAGE_ASPECT := 1.943
+
 func _page_rect() -> Rect2:
 	var vs := _vs()
-	return Rect2(vs.x * 0.03, vs.y * 0.055, vs.x * 0.94, vs.y * 0.86)
+	var avail := Rect2(vs.x * 0.03, vs.y * 0.055, vs.x * 0.94, vs.y * 0.86)
+	var w := minf(avail.size.x, avail.size.y * PAGE_ASPECT)
+	var h := w / PAGE_ASPECT
+	return Rect2(avail.get_center() - Vector2(w, h) * 0.5, Vector2(w, h))
+
+func _frame_rect(fd: Dictionary) -> Rect2:
+	var pr := _page_rect()
+	var r: Array = fd.r
+	var rect := Rect2(pr.position + Vector2(float(r[0]) * pr.size.x, float(r[1]) * pr.size.y), Vector2((float(r[2]) - float(r[0])) * pr.size.x, (float(r[3]) - float(r[1])) * pr.size.y))
+	return rect.grow(-16.0 * _s() * 0.5)
+
+## The window changed size: move every panel and re-place the text.
+var _vs_last := Vector2.ZERO
+
+func _relayout() -> void:
+	for f in frames:
+		var rect := _frame_rect(f.def)
+		f.rect = rect
+		f.holder.position = rect.position
+		f.holder.polygon = PackedVector2Array([Vector2.ZERO, Vector2(rect.size.x, 0), rect.size, Vector2(0, rect.size.y)])
+	var old := bubbles.duplicate()
+	bubbles.clear()
+	for b in old:
+		var txt: String = b.label.text
+		b.label.queue_free()
+		_add_bubble(str(b.kind), txt, int(b.frame))
+		bubbles[-1].born = b.born
+	fxs.clear()
 
 func _open_page(i: int) -> void:
 	for f in frames:
@@ -238,13 +269,9 @@ func _open_page(i: int) -> void:
 	page_id = str(scenes[i].id)
 	_shot_done = false
 	var lay: Dictionary = PAGES.get(page_id, {})
-	var pr := _page_rect()
-	var g := 16.0 * _s()
+	_vs_last = _vs()
 	for fd in lay.get("frames", []):
-		var r: Array = fd.r
-		var rect := Rect2(pr.position + Vector2(float(r[0]) * pr.size.x, float(r[1]) * pr.size.y), Vector2((float(r[2]) - float(r[0])) * pr.size.x, (float(r[3]) - float(r[1])) * pr.size.y))
-		rect = rect.grow(-g * 0.5)
-		_add_frame(fd, rect)
+		_add_frame(fd, _frame_rect(fd))
 	_ready_t = -1.0
 	_show_step(0)
 
@@ -519,6 +546,9 @@ func _process(dt: float) -> void:
 	if not active:
 		return
 	t += dt
+	if _vs() != _vs_last and not frames.is_empty():
+		_vs_last = _vs()
+		_relayout()
 	var reduced: bool = main != null and bool(main.save.data.settings.get("reduced_motion", false))
 	for f in frames:
 		var age: float = t - float(f.born)
@@ -556,6 +586,13 @@ func _process(dt: float) -> void:
 		turning = -1.0
 		_open_page(page_i + 1)
 		return
+	if title_t >= 0.0:
+		# the paper and the page fade away into the live game world behind
+		var wa := clampf((t - title_t) / 1.2, 0.0, 1.0)
+		paper.modulate.a = 1.0 - wa
+		post.visible = wa < 0.5
+		if main != null and wa > 0.3:
+			main.kite.visible = true
 	if title_t >= 0.0 and main != null and shots and t - title_t > 2.6 and not _fired_title:
 		_fired_title = true
 		main._take_shot("nv10-title")
@@ -627,101 +664,203 @@ func _night(p: Dictionary) -> Array:
 		bot = bot.lerp(Color(0.10, 0.14, 0.28), 0.5 * (1.0 - d))
 	return [top, bot]
 
-## Kavi's room: a warm lamp, a desk, a shelf with his tools and an arched
-## window onto the night. Dark: the lamp is off and the light is cold.
+## Kavi's room: striped wallpaper, a wainscot, an arched window with teal
+## curtains and moonlight on the plank floor, a map with a dotted route from
+## his heart to hers, a shelf of tools, and a desk with a lamp and a little
+## holo radio. Dark: the lamp is off and only the cold screen glows.
 func _set_kavi_room(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 	var dark: bool = p.get("dark", false)
 	var W := r.size.x
 	var H := r.size.y
 	var u := minf(W, H)
-	var wall_t := Color(0.24, 0.17, 0.34) if not dark else Color(0.10, 0.11, 0.21)
-	var wall_b := Color(0.36, 0.22, 0.34) if not dark else Color(0.13, 0.13, 0.24)
+	var dim := 0.45 if dark else 1.0
+	var wall_t := Color(0.30, 0.20, 0.36).lerp(Color(0.10, 0.11, 0.21), 1.0 - dim)
+	var wall_b := Color(0.42, 0.26, 0.36).lerp(Color(0.13, 0.13, 0.24), 1.0 - dim)
 	_grad(ci, r, wall_t, wall_b)
-	# subtle wallpaper: little dots
-	for i in 40:
-		var q := Vector2(Art.hash01(i, 71) * W, Art.hash01(i, 72) * H * 0.8)
-		ci.draw_circle(q, u * 0.006, Color(1, 1, 1, 0.05))
-	# the window
+	# wallpaper stripes
+	var sw := maxf(u * 0.06, 12.0)
+	var x0 := 0.0
+	var k := 0
+	while x0 < W:
+		if k % 2 == 0:
+			ci.draw_rect(Rect2(x0, 0, sw, H * 0.62), Color(1, 1, 1, 0.035 * dim))
+		x0 += sw
+		k += 1
+	# wainscot and trim
+	ci.draw_rect(Rect2(0, H * 0.62, W, H * 0.2), Color(0.26, 0.16, 0.24).lerp(Color(0.08, 0.08, 0.16), 1.0 - dim))
+	ci.draw_rect(Rect2(0, H * 0.615, W, u * 0.014), Color(0.62, 0.42, 0.32).lerp(Color(0.2, 0.18, 0.28), 1.0 - dim))
+	# the window with curtains and moonlight
 	var wide: bool = p.get("wide", false)
 	var wx := W * (0.56 if not wide else 0.64)
-	var ww := W * (0.32 if not wide else 0.24)
-	var wy := H * 0.12
-	var wh := H * 0.5
+	var ww := W * (0.30 if not wide else 0.22)
+	var wy := H * 0.10
+	var wh := H * 0.46
 	var win := Rect2(wx, wy, ww, wh)
 	var sky: Array = _night(p)
-	var wpts := Art.rrect(win, ww * 0.5, 8)
-	ci.draw_colored_polygon(Art.rrect(win.grow(u * 0.022), ww * 0.5 + u * 0.022, 8), Color(0.55, 0.38, 0.30) if not dark else Color(0.22, 0.20, 0.30))
-	ci.draw_colored_polygon(wpts, sky[0])
+	var frame_col := Color(0.62, 0.42, 0.32).lerp(Color(0.22, 0.20, 0.30), 1.0 - dim)
+	ci.draw_colored_polygon(Art.rrect(win.grow(u * 0.02), ww * 0.5 + u * 0.02, 8), frame_col)
+	ci.draw_colored_polygon(Art.rrect(win, ww * 0.5, 8), sky[0])
 	ci.draw_polygon(PackedVector2Array([win.position + Vector2(0, wh * 0.45), Vector2(win.end.x, win.position.y + wh * 0.45), win.end, Vector2(win.position.x, win.end.y)]),
 		PackedColorArray([Color(sky[0]), Color(sky[0]), Color(sky[1]), Color(sky[1])]))
 	_stars(ci, win.grow(-u * 0.02), 14, 31, 1.0 - float(p.get("dawn", 0.0)))
 	var mu: float = float(p.get("moon", 0.35))
-	_moon(ci, win.position + Vector2(ww * lerpf(0.25, 0.78, mu), wh * (0.42 - sin(mu * PI) * 0.18)), u * 0.045, 1.0 - float(p.get("dawn", 0.0)) * 0.6)
-	ci.draw_line(win.position + Vector2(ww * 0.5, ww * 0.12), Vector2(win.position.x + ww * 0.5, win.end.y), Color(0.55, 0.38, 0.30) if not dark else Color(0.22, 0.20, 0.30), u * 0.012)
-	ci.draw_line(win.position + Vector2(0, wh * 0.62), win.position + Vector2(ww, wh * 0.62), Color(0.55, 0.38, 0.30) if not dark else Color(0.22, 0.20, 0.30), u * 0.012)
-	# a shelf with a toolbox and a little plant
-	var sy := H * 0.3
+	var mp := win.position + Vector2(ww * lerpf(0.25, 0.78, mu), wh * (0.42 - sin(mu * PI) * 0.18))
+	_moon(ci, mp, u * 0.04, 1.0 - float(p.get("dawn", 0.0)) * 0.6)
+	ci.draw_line(Vector2(win.position.x + ww * 0.5, win.position.y + ww * 0.1), Vector2(win.position.x + ww * 0.5, win.end.y), frame_col, u * 0.011)
+	ci.draw_line(win.position + Vector2(0, wh * 0.6), win.position + Vector2(ww, wh * 0.6), frame_col, u * 0.011)
+	# moonlight falling onto the floor
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(win.position.x, win.end.y), Vector2(win.end.x, win.end.y), Vector2(win.end.x - ww * 0.2, H), Vector2(win.position.x - ww * 0.55, H)]), Color(0.7, 0.8, 1.0, 0.06))
+	# curtains: soft folds gathered to the sides
+	var cc := Color(0.30, 0.62, 0.62).lerp(Color(0.14, 0.24, 0.3), 1.0 - dim)
+	for side in [-1.0, 1.0]:
+		var cx: float = win.position.x - u * 0.03 if side < 0.0 else win.end.x + u * 0.03
+		var pts := PackedVector2Array([Vector2(cx - side * u * 0.0, wy - u * 0.04), Vector2(cx + side * u * 0.07, wy - u * 0.04), Vector2(cx + side * u * 0.03, wy + wh * 0.55), Vector2(cx + side * u * 0.065, wy + wh + u * 0.04), Vector2(cx - side * u * 0.02, wy + wh + u * 0.04)])
+		ci.draw_colored_polygon(pts, cc)
+		ci.draw_line(Vector2(cx + side * u * 0.025, wy), Vector2(cx + side * u * 0.02, wy + wh), Color(0, 0, 0, 0.12), u * 0.008)
+	ci.draw_line(Vector2(win.position.x - u * 0.08, wy - u * 0.045), Vector2(win.end.x + u * 0.08, wy - u * 0.045), Color(0.75, 0.6, 0.45).lerp(Color(0.25, 0.22, 0.3), 1.0 - dim), u * 0.012)
+	# the map: two hearts and the dotted road between them
+	var mr := Rect2(W * 0.07, H * 0.1, W * 0.22, H * 0.2)
+	if mr.size.x > u * 0.12:
+		ci.draw_rect(mr, Color(0.96, 0.90, 0.78).lerp(Color(0.3, 0.3, 0.4), 1.0 - dim))
+		ci.draw_rect(mr, Color(0.5, 0.36, 0.3, 0.6), false, 1.5)
+		var coast := PackedVector2Array()
+		for i in 9:
+			coast.append(mr.position + Vector2(mr.size.x * (0.05 + i * 0.11), mr.size.y * (0.7 + sin(i * 1.7) * 0.12)))
+		ci.draw_polyline(coast, Color(0.45, 0.6, 0.8, 0.8 * dim), 1.5, true)
+		var ha := mr.position + mr.size * Vector2(0.18, 0.62)
+		var hb := mr.position + mr.size * Vector2(0.82, 0.3)
+		for i in 9:
+			var q := ha.lerp(hb, (i + 0.5) / 9.0) + Vector2(0, -sin((i + 0.5) / 9.0 * PI) * mr.size.y * 0.2)
+			ci.draw_circle(q, maxf(1.2, u * 0.004), Color(0.85, 0.3, 0.4, 0.9 * dim + 0.1))
+		KiteView._heart(ci, ha, maxf(4.0, u * 0.016), Color(0.3, 0.75, 0.8))
+		KiteView._heart(ci, hb, maxf(4.0, u * 0.016), Color(1.0, 0.45, 0.65))
+		ci.draw_rect(Rect2(mr.position + Vector2(mr.size.x * 0.42, -u * 0.01), Vector2(mr.size.x * 0.16, u * 0.022)), Color(1, 1, 0.85, 0.5))
+	# a shelf: toolbox, a gear, a little plant
+	var sy := H * 0.42
 	var sx := W * 0.06
-	ci.draw_rect(Rect2(sx, sy, W * 0.34, u * 0.018), Color(0.50, 0.34, 0.28) if not dark else Color(0.2, 0.18, 0.26))
-	ci.draw_rect(Rect2(sx + W * 0.03, sy - u * 0.07, u * 0.11, u * 0.07), Color(0.95, 0.45, 0.30) if not dark else Color(0.30, 0.22, 0.30))
-	ci.draw_rect(Rect2(sx + W * 0.03 + u * 0.035, sy - u * 0.09, u * 0.04, u * 0.02), Color(0.3, 0.3, 0.35))
-	ci.draw_rect(Rect2(sx + W * 0.2, sy - u * 0.05, u * 0.05, u * 0.05), Color(0.85, 0.55, 0.40))
-	for k in 3:
-		ci.draw_colored_polygon(Art.ellipse(Vector2(sx + W * 0.2 + u * 0.025 + (k - 1) * u * 0.02, sy - u * 0.07), Vector2(u * 0.014, u * 0.03), 10, (k - 1) * 0.5), Color(0.40, 0.75, 0.50))
-	# the desk lamp's warm pool of light
+	ci.draw_rect(Rect2(sx, sy, W * 0.3, u * 0.016), frame_col)
+	ci.draw_rect(Rect2(sx + W * 0.02, sy - u * 0.06, u * 0.1, u * 0.06), Color(0.95, 0.45, 0.30).lerp(Color(0.30, 0.22, 0.30), 1.0 - dim))
+	ci.draw_rect(Rect2(sx + W * 0.02 + u * 0.03, sy - u * 0.08, u * 0.04, u * 0.02), Color(0.3, 0.3, 0.35))
+	var gc := Vector2(sx + W * 0.16, sy - u * 0.035)
+	for i in 8:
+		var ang := i * TAU / 8.0 + t * 0.3
+		ci.draw_circle(gc + Vector2(cos(ang), sin(ang)) * u * 0.028, u * 0.01, Color(0.7, 0.72, 0.78, dim))
+	ci.draw_circle(gc, u * 0.026, Color(0.7, 0.72, 0.78, dim))
+	ci.draw_circle(gc, u * 0.01, wall_t)
+	var pp := Vector2(sx + W * 0.25, sy)
+	ci.draw_rect(Rect2(pp + Vector2(-u * 0.022, -u * 0.04), Vector2(u * 0.044, u * 0.04)), Color(0.85, 0.55, 0.40, dim))
+	for i in 3:
+		ci.draw_colored_polygon(Art.ellipse(pp + Vector2((i - 1) * u * 0.018, -u * 0.06), Vector2(u * 0.012, u * 0.026), 10, (i - 1) * 0.5), Color(0.40, 0.75, 0.50, dim))
+	# the desk: a lamp's warm pool and a blinking holo radio
+	var dy := H * 0.7
+	ci.draw_rect(Rect2(W * 0.03, dy, W * 0.3, u * 0.02), frame_col)
+	ci.draw_rect(Rect2(W * 0.05, dy, u * 0.014, H - dy), frame_col.darkened(0.2))
+	ci.draw_rect(Rect2(W * 0.31, dy, u * 0.014, H - dy), frame_col.darkened(0.2))
+	var lp := Vector2(W * 0.09, dy - u * 0.1)
 	if not dark:
-		var lp := Vector2(W * 0.16, H * 0.62)
-		Art.glow(ci, lp, u * 0.5, Color(1.0, 0.78, 0.45, 0.20))
-		ci.draw_line(lp + Vector2(0, u * 0.06), lp + Vector2(u * 0.05, u * 0.16), Color(0.25, 0.2, 0.25), u * 0.012)
-		ci.draw_colored_polygon(PackedVector2Array([lp + Vector2(-u * 0.05, u * 0.05), lp + Vector2(u * 0.05, u * 0.05), lp + Vector2(u * 0.025, -u * 0.02), lp + Vector2(-u * 0.025, -u * 0.02)]), Color(1.0, 0.72, 0.42))
-	# the floor and a round rug
-	var fy := H * 0.8
-	_grad(ci, Rect2(0, fy, W, H - fy), Color(0.30, 0.20, 0.26) if not dark else Color(0.10, 0.10, 0.18), Color(0.20, 0.13, 0.20) if not dark else Color(0.06, 0.06, 0.12))
-	ci.draw_colored_polygon(Art.ellipse(Vector2(W * 0.45, fy + (H - fy) * 0.55), Vector2(W * 0.3, (H - fy) * 0.35), 28), Color(0.85, 0.45, 0.55, 0.35 if not dark else 0.12))
+		Art.glow(ci, lp + Vector2(0, u * 0.04), u * 0.45, Color(1.0, 0.78, 0.45, 0.22))
+	ci.draw_line(Vector2(lp.x, dy), lp + Vector2(u * 0.02, u * 0.02), Color(0.25, 0.2, 0.25), u * 0.01)
+	ci.draw_colored_polygon(PackedVector2Array([lp + Vector2(-u * 0.04, u * 0.03), lp + Vector2(u * 0.05, u * 0.03), lp + Vector2(u * 0.025, -u * 0.025), lp + Vector2(-u * 0.015, -u * 0.025)]), Color(1.0, 0.72, 0.42) if not dark else Color(0.3, 0.26, 0.32))
+	var rp := Vector2(W * 0.24, dy)
+	ci.draw_colored_polygon(Art.rrect(Rect2(rp + Vector2(-u * 0.04, -u * 0.05), Vector2(u * 0.08, u * 0.05)), u * 0.01, 3), Color(0.25, 0.28, 0.38))
+	ci.draw_line(rp + Vector2(u * 0.025, -u * 0.05), rp + Vector2(u * 0.04, -u * 0.1), Color(0.6, 0.6, 0.7), 1.5)
+	var bl := 0.5 + 0.5 * sin(t * 3.0)
+	ci.draw_circle(rp + Vector2(u * 0.04, -u * 0.1), u * 0.008, Color(0.5, 1.0, 0.9, 0.4 + 0.6 * bl) if not dark else Color(1.0, 0.35, 0.35, 0.8))
+	ci.draw_rect(Rect2(rp + Vector2(-u * 0.03, -u * 0.04), Vector2(u * 0.035, u * 0.025)), Color(0.4, 1.0, 0.9, 0.5 * dim + 0.2))
+	# a plank floor and a round rug
+	var fy := H * 0.82
+	_grad(ci, Rect2(0, fy, W, H - fy), Color(0.42, 0.28, 0.26).lerp(Color(0.10, 0.10, 0.18), 1.0 - dim), Color(0.30, 0.19, 0.20).lerp(Color(0.06, 0.06, 0.12), 1.0 - dim))
+	var pk := 0.0
+	while pk < W:
+		ci.draw_line(Vector2(pk, fy), Vector2(pk - u * 0.06, H), Color(0, 0, 0, 0.12), 1.0)
+		pk += u * 0.14
+	ci.draw_colored_polygon(Art.ellipse(Vector2(W * 0.5, fy + (H - fy) * 0.55), Vector2(W * 0.3, (H - fy) * 0.33), 32), Color(0.85, 0.45, 0.55, 0.45 * dim))
+	ci.draw_colored_polygon(Art.ellipse(Vector2(W * 0.5, fy + (H - fy) * 0.55), Vector2(W * 0.22, (H - fy) * 0.22), 32), Color(1.0, 0.75, 0.6, 0.25 * dim))
 	if dark:
-		# cold blue light from the dead holo screen
 		Art.glow(ci, Vector2(W * 0.5, H * 0.5), u * 0.6, Color(0.4, 0.6, 1.0, 0.10))
 
-## Lia's room: lilac walls, a round window, fairy lights and a flower pot.
+## Lia's room: lilac walls with tiny hearts, a round window with pink
+## curtains and a star mobile, fairy lights, an easel with her sunrise
+## painting, a little bookshelf, a heart pillow and a flower pot.
 func _set_lia_room(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 	var W := r.size.x
 	var H := r.size.y
 	var u := minf(W, H)
-	_grad(ci, r, Color(0.36, 0.24, 0.44), Color(0.52, 0.30, 0.46))
-	# a round window with the same moon
+	_grad(ci, r, Color(0.40, 0.26, 0.48), Color(0.58, 0.34, 0.50))
+	for i in 34:
+		var q := Vector2(Art.hash01(i, 171) * W, Art.hash01(i, 172) * H * 0.75)
+		KiteView._heart(ci, q, u * 0.008, Color(1, 0.8, 0.9, 0.08))
 	var wide: bool = p.get("wide", false)
 	var wc := Vector2(W * (0.24 if not wide else 0.5), H * 0.36)
-	var wr := u * (0.22 if not wide else 0.24)
+	var wr := u * (0.2 if not wide else 0.22)
 	ci.draw_colored_polygon(Art.ellipse(wc, Vector2(wr, wr) * 1.12, 32), Color(0.95, 0.80, 0.86))
 	ci.draw_colored_polygon(Art.ellipse(wc, Vector2(wr, wr), 32), Color(0.10, 0.10, 0.26))
 	_stars(ci, Rect2(wc - Vector2(wr, wr) * 0.7, Vector2(wr, wr) * 1.4), 10, 41, 1.0)
-	_moon(ci, wc + Vector2(wr * 0.3, -wr * 0.25), wr * 0.2, 1.0)
+	_moon(ci, wc + Vector2(wr * 0.3, -wr * 0.25), wr * 0.18, 1.0)
 	ci.draw_line(wc - Vector2(wr, 0), wc + Vector2(wr, 0), Color(0.95, 0.80, 0.86), u * 0.012)
+	# pink curtains tied back with bows
+	for side in [-1.0, 1.0]:
+		var cx: float = wc.x + side * wr * 1.25
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(cx - u * 0.05, wc.y - wr * 1.35), Vector2(cx + u * 0.05, wc.y - wr * 1.35), Vector2(cx + u * 0.02, wc.y + wr * 0.1), Vector2(cx + u * 0.06, wc.y + wr * 1.2), Vector2(cx - u * 0.06, wc.y + wr * 1.2), Vector2(cx - u * 0.02, wc.y + wr * 0.1)]), Color(1.0, 0.62, 0.78))
+		ci.draw_circle(Vector2(cx, wc.y + wr * 0.1), u * 0.014, Color(1.0, 0.9, 0.5))
+	ci.draw_line(Vector2(wc.x - wr * 1.6, wc.y - wr * 1.36), Vector2(wc.x + wr * 1.6, wc.y - wr * 1.36), Color(0.95, 0.85, 0.7), u * 0.01)
+	# a star mobile turning slowly
+	for i in 3:
+		var mx := wc.x + (i - 1) * wr * 0.6
+		var my := wc.y - wr * 1.36 + u * (0.07 + 0.03 * (i % 2))
+		ci.draw_line(Vector2(mx, wc.y - wr * 1.36), Vector2(mx, my), Color(1, 1, 1, 0.4), 1.0)
+		var st := PackedVector2Array()
+		for j in 10:
+			var ang := -PI * 0.5 + j * TAU / 10.0 + sin(t * 0.8 + i) * 0.3
+			st.append(Vector2(mx, my) + Vector2(cos(ang), sin(ang)) * u * (0.022 if j % 2 == 0 else 0.01))
+		ci.draw_colored_polygon(st, Color(1.0, 0.92, 0.55))
 	# fairy lights along the top
 	var n := 9
 	for i in n + 1:
-		var x0 := W * (0.04 + 0.92 * i / float(n))
-		var sag := sin(PI * i / float(n)) * H * 0.06
-		var q := Vector2(x0, H * 0.06 + sag)
+		var q := Vector2(W * (0.04 + 0.92 * i / float(n)), H * 0.05 + sin(PI * i / float(n)) * H * 0.05)
 		if i < n:
-			var x1 := W * (0.04 + 0.92 * (i + 1) / float(n))
-			var q1 := Vector2(x1, H * 0.06 + sin(PI * (i + 1) / float(n)) * H * 0.06)
+			var q1 := Vector2(W * (0.04 + 0.92 * (i + 1) / float(n)), H * 0.05 + sin(PI * (i + 1) / float(n)) * H * 0.05)
 			ci.draw_line(q, q1, Color(0.2, 0.15, 0.2, 0.6), 1.5)
 		var cols := [Color(1.0, 0.82, 0.45), Color(1.0, 0.6, 0.8), Color(0.55, 0.95, 0.9)]
 		var c: Color = cols[i % 3]
 		var tw := 0.7 + 0.3 * sin(t * 2.0 + i * 1.7)
 		Art.glow(ci, q + Vector2(0, u * 0.012), u * 0.05, Color(c, 0.35 * tw))
 		ci.draw_circle(q + Vector2(0, u * 0.012), u * 0.01, Color(c, tw))
-	# the floor and a flower pot
+	# the floor: a soft carpet
 	var fy := H * 0.82
-	_grad(ci, Rect2(0, fy, W, H - fy), Color(0.42, 0.26, 0.38), Color(0.30, 0.18, 0.30))
-	var pot := Vector2(W * (0.86 if not wide else 0.88), fy + (H - fy) * 0.2)
-	ci.draw_colored_polygon(PackedVector2Array([pot + Vector2(-u * 0.05, -u * 0.07), pot + Vector2(u * 0.05, -u * 0.07), pot + Vector2(u * 0.038, 0), pot + Vector2(-u * 0.038, 0)]), Color(0.86, 0.50, 0.40))
-	ci.draw_line(pot + Vector2(0, -u * 0.07), pot + Vector2(0, -u * 0.2), Color(0.35, 0.7, 0.45), u * 0.01)
-	for k in 5:
-		var ang := k * TAU / 5.0 + t * 0.2
-		ci.draw_circle(pot + Vector2(0, -u * 0.22) + Vector2(cos(ang), sin(ang)) * u * 0.025, u * 0.018, Color(1.0, 0.62, 0.78))
-	ci.draw_circle(pot + Vector2(0, -u * 0.22), u * 0.014, Color(1.0, 0.86, 0.45))
+	_grad(ci, Rect2(0, fy, W, H - fy), Color(0.50, 0.30, 0.44), Color(0.36, 0.20, 0.34))
+	ci.draw_colored_polygon(Art.ellipse(Vector2(W * 0.5, fy + (H - fy) * 0.55), Vector2(W * 0.32, (H - fy) * 0.32), 32), Color(1.0, 0.85, 0.9, 0.18))
+	# a little bookshelf with coloured spines
+	var bx := W * (0.04 if not wide else 0.06)
+	var by := fy
+	ci.draw_rect(Rect2(bx, by - u * 0.22, u * 0.16, u * 0.22), Color(0.62, 0.42, 0.38))
+	for row in 2:
+		var yb := by - u * 0.02 - row * u * 0.1
+		ci.draw_rect(Rect2(bx + u * 0.01, yb - u * 0.08, u * 0.14, u * 0.08), Color(0.40, 0.26, 0.30))
+		for j in 6:
+			var hh := u * (0.05 + Art.hash01(j + row * 7, 9) * 0.025)
+			ci.draw_rect(Rect2(bx + u * (0.015 + j * 0.022), yb - hh, u * 0.018, hh), [Color(1, 0.6, 0.7), Color(0.6, 0.85, 1.0), Color(1.0, 0.85, 0.5), Color(0.7, 0.9, 0.6)][(j + row) % 4])
+	# the easel with her sunrise painting ("I painted the sunrise for you")
+	var ex := W * (0.78 if not wide else 0.8)
+	var ey := fy
+	ci.draw_line(Vector2(ex - u * 0.06, ey), Vector2(ex, ey - u * 0.3), Color(0.7, 0.5, 0.38), u * 0.01)
+	ci.draw_line(Vector2(ex + u * 0.06, ey), Vector2(ex, ey - u * 0.3), Color(0.7, 0.5, 0.38), u * 0.01)
+	var cv := Rect2(ex - u * 0.08, ey - u * 0.27, u * 0.16, u * 0.12)
+	ci.draw_rect(cv.grow(u * 0.006), Color(0.95, 0.92, 0.85))
+	ci.draw_polygon(PackedVector2Array([cv.position, Vector2(cv.end.x, cv.position.y), cv.end, Vector2(cv.position.x, cv.end.y)]),
+		PackedColorArray([Color(0.55, 0.5, 0.9), Color(0.55, 0.5, 0.9), Color(1.0, 0.7, 0.55), Color(1.0, 0.7, 0.55)]))
+	ci.draw_circle(Vector2(cv.get_center().x, cv.end.y - cv.size.y * 0.2), cv.size.y * 0.22, Color(1.0, 0.92, 0.6))
+	ci.draw_rect(Rect2(cv.position.x, cv.end.y - cv.size.y * 0.18, cv.size.x, cv.size.y * 0.18), Color(0.45, 0.35, 0.55))
+	# a heart pillow and a flower pot
+	if not wide:
+		KiteView._heart(ci, Vector2(W * 0.62, fy + (H - fy) * 0.15), u * 0.03, Color(1.0, 0.5, 0.65))
+	var pot := Vector2(W * (0.92 if not wide else 0.94), fy + (H - fy) * 0.2)
+	ci.draw_colored_polygon(PackedVector2Array([pot + Vector2(-u * 0.04, -u * 0.06), pot + Vector2(u * 0.04, -u * 0.06), pot + Vector2(u * 0.03, 0), pot + Vector2(-u * 0.03, 0)]), Color(0.86, 0.50, 0.40))
+	ci.draw_line(pot + Vector2(0, -u * 0.06), pot + Vector2(0, -u * 0.17), Color(0.35, 0.7, 0.45), u * 0.008)
+	for k2 in 5:
+		var ang2 := k2 * TAU / 5.0 + t * 0.2
+		ci.draw_circle(pot + Vector2(0, -u * 0.19) + Vector2(cos(ang2), sin(ang2)) * u * 0.02, u * 0.015, Color(1.0, 0.62, 0.78))
+	ci.draw_circle(pot + Vector2(0, -u * 0.19), u * 0.012, Color(1.0, 0.86, 0.45))
 
 ## The shared sky: two little homes on two hills, far apart, under one moon.
 func _set_sky(ci: Node2D, r: Rect2, p: Dictionary) -> void:
@@ -939,12 +1078,52 @@ func _set_road(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 		ci.draw_line(Vector2(x, y), Vector2(x, y - mh), Color(0.25, 0.2, 0.3), maxf(1.0, u * 0.01 * (1.0 - k)))
 		ci.draw_circle(Vector2(x, y - mh), maxf(1.5, u * 0.012 * (1.0 - k)), Color(1.0, 0.4, 0.4, 0.8))
 	if p.get("door", false):
-		# Kavi's open front door on the left, warm light spilling out
-		var d := Rect2(W * 0.04, H * 0.3, W * 0.2, H * 0.62)
-		ci.draw_rect(d.grow(u * 0.02), Color(0.28, 0.20, 0.30))
-		Art.glow(ci, d.get_center(), u * 0.5, Color(1.0, 0.78, 0.45, 0.25))
-		ci.draw_rect(d, Color(1.0, 0.82, 0.55))
-		ci.draw_colored_polygon(PackedVector2Array([d.position, d.position + Vector2(d.size.x * 0.35, d.size.y * 0.06), d.position + Vector2(d.size.x * 0.35, d.size.y * 0.94), Vector2(d.position.x, d.end.y)]), Color(0.55, 0.36, 0.30))
+		_house_front(ci, W, H, u)
+
+## Kavi's house, seen from the road: a cream wall under a tiled roof, the
+## open door with warm light spilling out, a window with a flower box, a lamp
+## and his courier mailbox with a heart letter waiting in it.
+func _house_front(ci: Node2D, W: float, H: float, u: float) -> void:
+	var hx := W * 0.36
+	var gy := H * 0.9
+	ci.draw_rect(Rect2(0, H * 0.18, hx, gy - H * 0.18), Color(0.96, 0.86, 0.74))
+	for i in 14:
+		var yy := H * 0.22 + i * u * 0.05
+		if yy < gy:
+			ci.draw_line(Vector2(0, yy), Vector2(hx, yy), Color(0.8, 0.66, 0.56, 0.25), 1.0)
+	# the tiled roof edge
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(0, H * 0.06), Vector2(hx + u * 0.08, H * 0.2), Vector2(hx + u * 0.08, H * 0.24), Vector2(0, H * 0.24)]), Color(0.78, 0.36, 0.30))
+	for i in 9:
+		var tx := i * (hx + u * 0.08) / 8.0
+		ci.draw_arc(Vector2(tx, H * 0.24), u * 0.03, 0.0, PI, 8, Color(0.6, 0.26, 0.22), 2.0, true)
+	# the open door
+	var d := Rect2(hx * 0.42, gy - H * 0.42, hx * 0.42, H * 0.42)
+	ci.draw_rect(d.grow(u * 0.018), Color(0.55, 0.34, 0.28))
+	Art.glow(ci, d.get_center() + Vector2(u * 0.1, 0), u * 0.45, Color(1.0, 0.8, 0.5, 0.3))
+	ci.draw_rect(d, Color(1.0, 0.84, 0.56))
+	ci.draw_colored_polygon(PackedVector2Array([d.position, d.position + Vector2(d.size.x * 0.32, d.size.y * 0.05), d.position + Vector2(d.size.x * 0.32, d.size.y * 0.95), Vector2(d.position.x, d.end.y)]), Color(0.35, 0.62, 0.62))
+	ci.draw_circle(d.position + Vector2(d.size.x * 0.27, d.size.y * 0.55), u * 0.008, Color(1.0, 0.85, 0.4))
+	# warm light on the path
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(d.position.x, gy), Vector2(d.end.x, gy), Vector2(d.end.x + u * 0.25, H), Vector2(d.position.x + u * 0.05, H)]), Color(1.0, 0.8, 0.5, 0.18))
+	# the window with a flower box
+	var w := Rect2(hx * 0.06, H * 0.34, hx * 0.28, H * 0.16)
+	ci.draw_rect(w.grow(u * 0.012), Color(0.55, 0.34, 0.28))
+	ci.draw_rect(w, Color(1.0, 0.78, 0.48))
+	ci.draw_line(Vector2(w.get_center().x, w.position.y), Vector2(w.get_center().x, w.end.y), Color(0.55, 0.34, 0.28), 2.0)
+	ci.draw_rect(Rect2(w.position.x - u * 0.01, w.end.y + u * 0.012, w.size.x + u * 0.02, u * 0.03), Color(0.7, 0.4, 0.3))
+	for i in 6:
+		ci.draw_circle(Vector2(w.position.x + w.size.x * (0.1 + i * 0.16), w.end.y + u * 0.01), u * 0.013, [Color(1, 0.55, 0.7), Color(1, 0.9, 0.5), Color(1, 1, 1)][i % 3])
+	# a lamp by the door
+	var lp := Vector2(d.end.x + u * 0.05, d.position.y + u * 0.02)
+	Art.glow(ci, lp, u * 0.12, Color(1.0, 0.85, 0.5, 0.4))
+	ci.draw_rect(Rect2(lp - Vector2(u * 0.014, u * 0.02), Vector2(u * 0.028, u * 0.04)), Color(1.0, 0.9, 0.6))
+	# the courier mailbox with a heart letter
+	var mb := Vector2(hx + u * 0.1, gy)
+	ci.draw_line(mb, mb + Vector2(0, -u * 0.12), Color(0.35, 0.28, 0.3), u * 0.012)
+	ci.draw_colored_polygon(Art.rrect(Rect2(mb + Vector2(-u * 0.045, -u * 0.17), Vector2(u * 0.09, u * 0.06)), u * 0.02, 4), Color(0.30, 0.75, 0.78))
+	_envelope(ci, mb + Vector2(0, -u * 0.19), u * 0.05, -0.15)
+	KiteView._heart(ci, mb + Vector2(u * 0.02, -u * 0.215), u * 0.008, Color(1.0, 0.5, 0.65))
+	ci.draw_rect(Rect2(0, gy, hx + u * 0.02, H - gy), Color(0.55, 0.44, 0.42))
 
 # ------------------------------------------------------------------ effects
 func _draw_frame_fx(_ci: Node2D, _fi: int) -> void:
@@ -1070,56 +1249,24 @@ func _tail(ci: Node2D, r: Rect2, tip: Vector2, col: Color, off: Vector2) -> void
 		end.y = by + 30.0 * s
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(bx - 16.0 * s, by) + off, Vector2(bx + 16.0 * s, by) + off, end + off]), col)
 
-## The last page: the dawn road, full bleed, and the title.
+## The last page: the comic fades into the real game world, and the game's
+## own logo (the title screen's KAVI) rises with the first line of the journey.
 func _draw_title(ci: Node2D) -> void:
 	var vs := _vs()
 	var s := _s()
-	var a := clampf((t - title_t) / 1.0, 0.0, 1.0)
+	var a := clampf((t - title_t) / 1.2, 0.0, 1.0)
 	if a <= 0.0:
 		return
-	# the sky and the sun
-	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(vs.x, 0), vs, Vector2(0, vs.y)]),
-		PackedColorArray([Color(0.30, 0.32, 0.66, a), Color(0.30, 0.32, 0.66, a), Color(1.0, 0.70, 0.55, a), Color(1.0, 0.70, 0.55, a)]))
-	var sun := Vector2(vs.x * 0.5, vs.y * 0.66)
-	Art.glow(ci, sun, vs.y * 0.6, Color(1.0, 0.85, 0.55, 0.4 * a))
-	ci.draw_circle(sun, vs.y * 0.09, Color(1.0, 0.9, 0.65, a))
-	var hill := PackedVector2Array()
-	for i in 41:
-		var x := vs.x * i / 40.0
-		hill.append(Vector2(x, vs.y * 0.7 + sin(x / vs.x * 6.0) * vs.y * 0.02))
-	hill.append(vs)
-	hill.append(Vector2(0, vs.y))
-	ci.draw_colored_polygon(hill, Color(0.30, 0.24, 0.38, a))
-	var road := PackedVector2Array()
-	var road_r := PackedVector2Array()
-	for i in 21:
-		var k0 := i / 20.0
-		var yy := lerpf(vs.y * 1.02, vs.y * 0.71, k0)
-		var cx := vs.x * 0.5 + sin(k0 * 3.0) * vs.x * 0.06 * (1.0 - k0)
-		var hw := lerpf(vs.x * 0.07, vs.x * 0.002, k0)
-		road.append(Vector2(cx - hw, yy))
-		road_r.append(Vector2(cx + hw, yy))
-	road_r.reverse()
-	road.append_array(road_r)
-	ci.draw_colored_polygon(road, Color(0.62, 0.46, 0.46, a))
-	for i in 6:
-		var k1 := 0.15 + i * 0.13
-		var my := lerpf(vs.y * 1.02, vs.y * 0.71, k1)
-		var mx := vs.x * 0.5 + sin(k1 * 3.0) * vs.x * 0.06 * (1.0 - k1) + lerpf(vs.x * 0.24, vs.x * 0.02, k1) * (1.0 if i % 2 == 0 else -1.0)
-		var mh := lerpf(vs.y * 0.22, vs.y * 0.03, k1)
-		ci.draw_line(Vector2(mx, my), Vector2(mx, my - mh), Color(0.22, 0.17, 0.28, a), maxf(1.5, 7.0 * s * (1.0 - k1)))
-		var blink := 0.5 + 0.5 * sin(t * 3.0 + i)
-		Art.glow(ci, Vector2(mx, my - mh), 30.0 * s * (1.0 - k1 * 0.6), Color(1.0, 0.45, 0.4, 0.4 * blink * a))
-		ci.draw_circle(Vector2(mx, my - mh), maxf(2.0, 7.0 * s * (1.0 - k1)), Color(1.0, 0.45, 0.4, a))
-	var f: Font = main.font if main != null else ThemeDB.fallback_font
-	var k := clampf((t - title_t - 0.5) / 0.9, 0.0, 1.0)
-	var big := maxi(int(170 * s), 40)
-	var y := vs.y * 0.36 + (1.0 - k) * 20.0 * s
-	ci.draw_string_outline(f, Vector2(0, y), "KAVI", HORIZONTAL_ALIGNMENT_CENTER, vs.x, big, int(16 * s), Color(0.12, 0.08, 0.2, 0.7 * k))
-	ci.draw_string(f, Vector2(0, y), "KAVI", HORIZONTAL_ALIGNMENT_CENTER, vs.x, big, Color(1.0, 0.97, 0.9, k))
-	var k2 := clampf((t - title_t - 1.2) / 0.9, 0.0, 1.0)
-	var mid := maxi(int(40 * s), 14)
-	ci.draw_string(f, Vector2(0, y + 70.0 * s), "LETTERS TO LIA", HORIZONTAL_ALIGNMENT_CENTER, vs.x, mid, Color(TEAL, k2))
+	# a soft shade at the top so the logo reads over any sky
+	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(vs.x, 0), Vector2(vs.x, vs.y * 0.55), Vector2(0, vs.y * 0.55)]),
+		PackedColorArray([Color(0.02, 0.03, 0.08, 0.45 * a), Color(0.02, 0.03, 0.08, 0.45 * a), Color(0.02, 0.03, 0.08, 0.0), Color(0.02, 0.03, 0.08, 0.0)]))
+	var k := clampf((t - title_t - 0.4) / 0.9, 0.0, 1.0)
+	if main != null and k > 0.0:
+		main._draw_logo(ci, Vector2(vs.x * 0.5, vs.y * 0.27), t - title_t - 0.4, s * 1.05)
 	var k3 := clampf((t - title_t - 2.0) / 0.9, 0.0, 1.0)
-	var fb: Font = main.font_body if main != null else ThemeDB.fallback_font
-	ci.draw_string(fb, Vector2(0, y + 130.0 * s), tr("The adventure begins."), HORIZONTAL_ALIGNMENT_CENTER, vs.x, maxi(int(30 * s), 13), Color(1, 1, 1, 0.85 * k3))
+	if k3 > 0.0:
+		var fb: Font = main.font_body if main != null else ThemeDB.fallback_font
+		var fs := maxi(int(32 * s), 13)
+		var line: String = tr("The adventure begins.")
+		ci.draw_string_outline(fb, Vector2(0, vs.y * 0.45), line, HORIZONTAL_ALIGNMENT_CENTER, vs.x, fs, int(8 * s), Color(0.02, 0.04, 0.1, 0.6 * k3))
+		ci.draw_string(fb, Vector2(0, vs.y * 0.45), line, HORIZONTAL_ALIGNMENT_CENTER, vs.x, fs, Color(1, 0.97, 0.9, k3))

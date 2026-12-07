@@ -1226,7 +1226,6 @@ func _open_page(pg: String, animate := true) -> void:
 ## Story Lab (0.8.45, dev only; hidden with the Maintenance Lab): play the
 ## whole opening or any single panel; nothing is marked as seen.
 func _page_story(animate := true) -> void:
-	const SD = preload("res://scripts/story/story_data.gd")
 	var v := _column(0.06, animate)
 	_heading(v, "Story Lab", 56)
 	_small(v, "Every line is provisional. Tap or Space goes on, Esc skips.", 22, Color(1, 1, 1, 0.6))
@@ -1234,13 +1233,8 @@ func _page_story(animate := true) -> void:
 	var first := _row(v, "THE OPENING · Graphic novel (new)", func(): main.novel.play(main, back_here), 32)
 	_row(v, "Play the whole opening (storybook)", func(): main.storybook.play("opening", back_here, 0, false, true), 30)
 	_row(v, "THE OPENING · Director's Cut (film + score)", func(): main.film.play(main, back_here), 32)
-	_row(v, "Prototype: living map + comic panels", func(): main.comic.play(back_here), 30)
-	_row(v, "Art A: cinematic storybook", func(): main.art_a.play(main, back_here), 30)
-	_row(v, "Art B: living miniature world (3D)", func(): main.art_b.play(main, back_here), 30)
-	_row(v, "Art C: premium graphic novel", func(): main.art_c.play(main, back_here), 30)
-	var titles: Array = SD.titles("opening")
-	for i in titles.size():
-		_row(v, "%d · %s" % [i + 1, titles[i]], func(): main.storybook.play("opening", back_here, i, true, true), 26)
+	# 0.8.46 (owner locked in the graphic novel): the older art experiments and
+	# the per-panel list left the Lab, so Back fits on every screen
 	_row(v, "Reset: show the opening again", func():
 		main.save.data.story.seen = {}
 		main.save.save()
