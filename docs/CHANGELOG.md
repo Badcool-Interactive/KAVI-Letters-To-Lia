@@ -40,6 +40,13 @@ Reliability and upkeep. No new gameplay.
   - the HUD, title tip, quotes, Kavi's thought bubble, pop-up words and tutorial hints are readable on the tall screen, also with the controller hidden;
   - the key hint bar uses short labels there;
   - Hide and Pause are moulded rubber buttons.
+- **Premium menus:**
+  - results, pause and the end-of-chapter cards sit in the right-hand column like the title and settings, over a soft shade instead of a boxed card;
+  - the missions page floats on a feathered shade.
+- **Tower repairs look like real hardware:**
+  - a brushed-metal device with a bevel, glass sheen and cross-head screws;
+  - round, shaded wires in cable trays with proper ties;
+  - hex bolts, and glowing breaker LEDs.
 - **Eye candy:**
   - shooting stars now and then on evening and night skies;
   - soft lens glints from a low sun;
