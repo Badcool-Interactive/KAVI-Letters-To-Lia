@@ -31,6 +31,23 @@ Reliability and upkeep. No new gameplay.
   - whatever Kavi wears when you update stays yours;
   - everything you bought before stays owned.
 - **Developer tools hidden:** the Maintenance Lab and Story Lab no longer show in Settings. Relays and towers in Story and Endless runs are unchanged.
+- **Much faster on PCs** (owner's PC, same conditions as 0.8.45):
+  - 1080p High: 91 fps → 126 fps;
+  - 5120×1440 Extreme: 63 fps → 88 fps;
+  - 5120×1440 Extreme now holds a steady 72 fps on a 144 Hz screen (was 48);
+  - how: the hills redraw every 2nd or 3rd frame and slide in between, as on phones (only slow animations like windmills update less often), and leaves and grass are drawn in one batch.
+- **More console-mode polish:**
+  - the HUD, title tip, quotes, Kavi's thought bubble, pop-up words and tutorial hints are readable on the tall screen, also with the controller hidden;
+  - the key hint bar uses short labels there;
+  - Hide and Pause are moulded rubber buttons.
+- **Eye candy:**
+  - shooting stars now and then on evening and night skies;
+  - soft lens glints from a low sun;
+  - collected stamps fly up into the stamp counter, which pulses.
+- **Developer build:**
+  - `tools/build-dev.sh` makes the maintainer's build with the dev tools;
+  - release builds can't carry them (a test checks the export presets);
+  - `docs/RELEASE_CHECKLIST.md` lists every step of a release.
 - **Checks that can't pass by accident:**
   - `tools/test.sh` now fails on import errors and on test failures;
   - a smoke boot must reach a live title screen;

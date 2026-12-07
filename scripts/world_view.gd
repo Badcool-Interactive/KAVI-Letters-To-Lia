@@ -491,6 +491,8 @@ func _draw_sky_light(ci: Node2D) -> void:
 					for rq in 3:
 						idx.append_array([b0 + rq, b0 + 4 + rq, b0 + rq + 1, b0 + rq + 1, b0 + 4 + rq, b0 + 5 + rq])
 			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, verts, vcols)
+	_draw_glints(ci, sp)
+	_draw_shooting_star(ci)
 	# water shimmer under the horizon
 	if pal.water > 0.01:
 		var wy = size.y * BASE[0] + 6.0 - cam_y * 0.01
@@ -500,6 +502,62 @@ func _draw_sky_light(ci: Node2D) -> void:
 			var cx = sp.x + (Art.hash01(i, 9) - 0.5) * spread * 2.0 + sin(t * 1.5 + i) * 10.0
 			var ln = 10.0 + Art.hash01(i, 4) * 60.0
 			ci.draw_line(Vector2(cx - ln, yy), Vector2(cx + ln, yy), Color(sc, 0.35 * pal.water * (0.5 + 0.5 * sin(t * 2.0 + i))), 2.0)
+
+## Eye candy (0.8.46, owner: "make the game prettier").
+## Now and then a shooting star crosses the upper sky on starry evenings and
+## nights. Deterministic from the clock (no state): one chance per slot.
+const SHOOT_SLOT := 6.5
+var shoot_debug := -1.0   # captures (--shootstar): always show one at this phase
+
+func _draw_shooting_star(ci: Node2D) -> void:
+	if pal.stars < 0.25 or not tr_from.is_empty() or Art.Q < 1:
+		return
+	var slot := int(floor(t / SHOOT_SLOT))
+	var k := 0.0
+	if shoot_debug >= 0.0:
+		slot = 4
+		k = shoot_debug
+	else:
+		if Art.hash01(slot, 901) > 0.6:
+			return
+		var life := 0.8 + Art.hash01(slot, 902) * 0.5
+		k = (t - slot * SHOOT_SLOT - Art.hash01(slot, 903) * 3.0) / life
+		if k < 0.0 or k > 1.0:
+			return
+	var w: float = size.x
+	var h: float = size.y
+	var dir := Vector2.from_angle(PI * (0.08 + Art.hash01(slot, 906) * 0.10))
+	if Art.hash01(slot, 907) < 0.5:
+		dir.x = -dir.x
+	var p0 := Vector2(w * (0.2 + Art.hash01(slot, 904) * 0.6), h * (0.05 + Art.hash01(slot, 905) * 0.18))
+	var head: Vector2 = p0 + dir * w * (0.16 + Art.hash01(slot, 908) * 0.12) * k
+	var a := sin(PI * k) * clampf(pal.stars, 0.0, 1.0)
+	var tail: float = (90.0 + 160.0 * minf(k * 2.0, 1.0)) * (w / 1920.0)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in 6:
+		var f := i / 5.0
+		pts.append(head - dir * tail * f)
+		cols.append(Color(0.85, 0.93, 1.0, a * (1.0 - f) * (1.0 - f)))
+	ci.draw_polyline_colors(pts, cols, 2.4, Art.AA)
+	Art.glow(ci, head, 12.0, Color(0.8, 0.9, 1.0, 0.8 * a))
+	ci.draw_circle(head, 1.9, Color(1, 1, 1, a))
+
+## Low sun, soft lens glints: a few faint discs along the line from the sun
+## through the middle of the screen (photographic, very subtle; never at night).
+func _draw_glints(ci: Node2D, sp: Vector2) -> void:
+	if sun_vis < 0.05 or not tr_from.is_empty() or pal.stars > 0.6 or Art.Q < 2:
+		return
+	var axis: Vector2 = size * 0.5 - sp
+	var sc: Color = pal.sun
+	var base_a: float = 0.15 * sun_vis * (0.5 if pal.get("day", false) else 1.0)
+	var fs := [0.6, 0.95, 1.3, 1.7]
+	var rs := [0.42, 0.2, 0.7, 0.3]
+	var ws := [1.0, 1.5, 0.55, 1.1]
+	for i in 4:
+		var q: Vector2 = sp + axis * float(fs[i])
+		var tint := sc.lerp(Color(0.55, 0.8, 1.0), i * 0.22)
+		Art.glow(ci, q, float(pal.sun_r) * float(rs[i]), Color(tint, base_a * float(ws[i])))
 
 # ------------------------------------------------------------------ layers
 func _layer_base(i: int) -> float:

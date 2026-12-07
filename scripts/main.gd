@@ -172,6 +172,11 @@ var fade = 0.0
 var fade_target = 0.0
 var card = {}             # chapter card {title, sub, t}
 var toasts: Array = []
+## Eye candy (0.8.46, owner: "make the game prettier"): every stamp Kavi
+## collects zips up into the stamp counter, which gives a little pulse.
+var _stamp_fly: Array = []   # {p: screen position at pickup, t}
+var _stamp_pulse := 0.0
+const STAMP_FLY_T := 0.5
 var caption = ""
 var caption_t = 0.0
 var hint = ""
@@ -348,6 +353,8 @@ func _build_scene() -> void:
 	add_child(bg)
 	world_view = WorldView.new()
 	Art.tri_arrays = not (OS.has_feature("mobile") or OS.has_feature("web")) and not ("--no-tri" in _args())
+	if "--shootstar" in _args():
+		world_view.shoot_debug = 0.45
 	bg.add_child(world_view)
 
 	cam = Camera2D.new()
@@ -1677,6 +1684,8 @@ func _physics_process(dt: float) -> void:
 			score += 10.0 * tw.tier()
 			synth.pickup_note(t)
 			fx.burst(Vector2(m.x, m.y), pal.mote, 8, 220, 0.4, 4)
+			if _stamp_fly.size() < 24:
+				_stamp_fly.append({"p": _world_to_screen(Vector2(m.x, m.y)), "t": 0.0})
 	score += sim.cur_speed() * dt / PX_PER_M * (1.5 if route == "wild" and mode != "story" else 1.0) * signal_mult
 	_run_moments()
 	if sim.x > seg_end:
@@ -1938,6 +1947,12 @@ func _process_main(delta: float) -> void:
 		ts.t += real_dt
 		ts.pos.y -= real_dt * 40.0
 	toasts = toasts.filter(func(ts): return ts.t < ts.life)
+	for sf in _stamp_fly:
+		sf.t += real_dt
+		if sf.t >= STAMP_FLY_T:
+			_stamp_pulse = 1.0
+	_stamp_fly = _stamp_fly.filter(func(sf): return sf.t < STAMP_FLY_T)
+	_stamp_pulse = maxf(_stamp_pulse - real_dt * 4.0, 0.0)
 	caption_t = maxf(caption_t - real_dt, 0.0)
 	hint_t = maxf(hint_t - real_dt, 0.0)
 	if card.size() > 0:
@@ -2562,8 +2577,23 @@ func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 			_text(ci, "%d to beat your best" % (best_v - int(score)), Vector2(sz.x * 0.5, top + 132), 26, Color(1.0, 0.85, 0.45, 0.6 + 0.3 * sin(t * 5.0)))
 	# stamps
 	var sp = Vector2(sz.x - 200, top + 56)
-	Art.glow(ci, sp, 22, Color(pal.mote, 0.6), 3)
-	ci.draw_circle(sp, 8, pal.mote)
+	var pu := _stamp_pulse * _stamp_pulse
+	Art.glow(ci, sp, 22 + 18 * pu, Color(pal.mote, 0.6 + 0.4 * pu), 3)
+	ci.draw_circle(sp, 8 + 4 * pu, pal.mote)
+	# collected stamps flying in (screen positions -> this scaled HUD's space)
+	var hk_now := ui_scale()
+	for sf in _stamp_fly:
+		var u: float = clampf(sf.t / STAMP_FLY_T, 0.0, 1.0)
+		var e := u * u * (3.0 - 2.0 * u)
+		var p0: Vector2 = sf.p / hk_now
+		var ctrl := Vector2(lerpf(p0.x, sp.x, 0.35), minf(p0.y, sp.y) - 160.0)
+		for j in 3:
+			var ej := maxf(e - j * 0.07, 0.0)
+			var q := p0.lerp(ctrl, ej).lerp(ctrl.lerp(sp, ej), ej)
+			var fa := (1.0 - j * 0.32) * (0.4 + 0.6 * u)
+			if j == 0:
+				Art.glow(ci, q, 16.0, Color(pal.mote, 0.55 * fa), 3)
+			ci.draw_circle(q, 5.5 - j * 1.4, Color(pal.mote.lerp(Color.WHITE, 0.35), fa))
 	_text(ci, str(stamps_run), sp + Vector2(24, 12), 36, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
 	# pause button (hidden while the portrait controller shows: it has Pause)
 	if get_meta("deck_active", false):
