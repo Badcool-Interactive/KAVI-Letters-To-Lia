@@ -42,11 +42,23 @@ Reliability and upkeep. No new gameplay.
   - Hide and Pause are moulded rubber buttons.
 - **Premium menus:**
   - results, pause and the end-of-chapter cards sit in the right-hand column like the title and settings, over a soft shade instead of a boxed card;
-  - the missions page floats on a feathered shade.
+  - centred pages (missions) evenly darken the whole screen.
 - **Tower repairs look like real hardware:**
   - a brushed-metal device with a bevel, glass sheen and cross-head screws;
   - round, shaded wires in cable trays with proper ties;
   - hex bolts, and glowing breaker LEDs.
+- **Fairer at high speed:**
+  - the Swoop burst never applies with an obstacle close ahead;
+  - gaps between obstacles grow with speed (up to 35% more room at top speed).
+- **Doors and signs:**
+  - gates swing open on a hinge like real doors when you Gust them;
+  - the duck-under sign has one clear arrow and tidy bunting.
+- **Tower stops:** the next country arrives while you repair, so Kavi steps out into the new place.
+- **Title:** the best score of each mode (Story, Endless, Daily).
+- **More variety:**
+  - fishing boats and yachts, and ships that differ from each other;
+  - balloons in six colours and four patterns;
+  - better-drawn people in the background, each with their own look.
 - **Eye candy:**
   - shooting stars now and then on evening and night skies;
   - soft lens glints from a low sun;
