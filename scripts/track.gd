@@ -104,6 +104,10 @@ static func make(t: int, x: float, sp: float, rng: RandomNumberGenerator) -> Dic
 			o.h = rng.randf_range(118, 136)
 	return o
 
+## Extra breathing room between obstacles at high speed (see gen_segment).
+static func gap_scale(sp: float) -> float:
+	return clampf(sqrt(sp / 600.0), 1.0, 1.35)
+
 ## Generates one segment of `secs` seconds at speed `sp` starting at `x0`.
 ## Returns the end x. `types` lists allowed obstacle types; `diff` is 0..1.
 func gen_segment(x0: float, secs: float, sp: float, diff: float, types: Array,
@@ -147,7 +151,10 @@ func gen_segment(x0: float, secs: float, sp: float, diff: float, types: Array,
 			placed.append(o)
 			hist.append(step)
 			t += obstacle_extent(o) / sp
-		t += lerpf(1.45, 0.62, ld) + rng.randf_range(0.0, lerpf(0.5, 0.25, ld)) + (1.0 - ramp) * 0.8
+		# 0.8.46 (owner: fast runs felt unfair): the faster the road, the less
+		# time an obstacle is on screen before Kavi reaches it, so the breathing
+		# room between obstacles grows with speed (x1.0 at 600 px/s, up to x1.35)
+		t += (lerpf(1.45, 0.62, ld) + rng.randf_range(0.0, lerpf(0.5, 0.25, ld))) * gap_scale(sp) + (1.0 - ramp) * 0.8
 	var seg_end := x0 + secs * sp
 	_validate(placed, x0, seg_end, sp)
 	for o in placed:

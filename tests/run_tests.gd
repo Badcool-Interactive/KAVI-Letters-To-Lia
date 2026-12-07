@@ -42,6 +42,7 @@ func _initialize() -> void:
 	test_save_recovery()
 	test_ads_hidden()
 	test_release_switches()
+	test_fair_speed()
 	test_no_auto_slide()
 	test_maint_tasks()
 	test_maint_pointer_paths()
@@ -385,6 +386,33 @@ func test_release_switches() -> void:
 	d.wear.suit = 5
 	Looks.ensure(d)
 	check(not Looks.owns(d, "suit", 5), "release: the keep-worn step runs only once")
+
+## 0.8.46 (owner: fast runs felt unfair): a Swoop burst never applies with an
+## obstacle close ahead, and gaps grow with speed.
+func test_fair_speed() -> void:
+	var none := {"jump_pressed": false, "jump_held": false, "down_pressed": false, "down_held": false, "gust_pressed": false, "letter_pressed": false}
+	var tr = Track.new()
+	tr.end_x = 99999.0
+	var s = Sim.new()
+	s.track = tr
+	s.v = 600.0
+	s.swoop_t = Sim.SWOOP_T
+	for i in 30:
+		s.step(1.0 / 120.0, none)
+	check(s.cur_speed() > 600.0 * 1.25, "swoop: open road -> the burst applies (%.0f px/s)" % s.cur_speed())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var tr2 = Track.new()
+	tr2.end_x = 99999.0
+	tr2.obs.append(Track.make(0, 400.0, 600.0, rng))   # a hurdle 0.67 s ahead
+	var s2 = Sim.new()
+	s2.track = tr2
+	s2.v = 600.0
+	s2.swoop_t = Sim.SWOOP_T
+	for i in 30:
+		s2.step(1.0 / 120.0, none)
+	check(s2.cur_speed() < 600.0 * 1.02, "swoop: obstacle close ahead -> no burst (%.0f px/s)" % s2.cur_speed())
+	check(is_equal_approx(Track.gap_scale(560.0), 1.0) and Track.gap_scale(1100.0) > 1.3, "gaps grow with speed (x%.2f at 1100 px/s)" % Track.gap_scale(1100.0))
 
 ## 0.8.28 regression: with no input, Kavi must NOT duck under a sign by himself.
 func test_no_auto_slide() -> void:

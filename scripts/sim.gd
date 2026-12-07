@@ -56,8 +56,25 @@ var bot_mode := false
 var frozen := false
 var speed_scale := 1.0
 
+## 0.8.46 (owner: "when I keep doing well I get faster but the obstacles
+## still come as if I were at normal speed"): the Swoop burst eases in and out
+## (swoop_k) and fades whenever the next obstacle is close, so chained Swoops
+## can never eat into the reaction time the course was built with.
+var swoop_k := 0.0
+const SWOOP_CLEAR_S := 1.0   # the burst needs this many seconds (base speed) of free road ahead
+
 func cur_speed() -> float:
-	return v * speed_scale * (SWOOP_MULT if swoop_t > 0.0 else 1.0)
+	return v * speed_scale * (1.0 + (SWOOP_MULT - 1.0) * swoop_k)
+
+func _road_clear_ahead() -> bool:
+	if track == null:
+		return true
+	var reach := x + v * speed_scale * SWOOP_CLEAR_S
+	for o in track.obs:
+		if o.x + o.w < x:
+			continue
+		return o.x > reach
+	return true
 
 func height() -> float:
 	return SLIDE_H if sliding else STAND_H
@@ -71,6 +88,8 @@ func step(dt: float, inp: Dictionary) -> void:
 	events.clear()
 	if dead or frozen:
 		return
+	var want := 1.0 if swoop_t > 0.0 and _road_clear_ahead() else 0.0
+	swoop_k = move_toward(swoop_k, want, dt * 6.0)
 	var sp := cur_speed()
 	x += sp * dt
 	swoop_t = maxf(swoop_t - dt, 0.0)
@@ -371,6 +390,7 @@ func respawn(px: float) -> void:
 	hovering = false
 	dead = false
 	swoop_t = 0.0
+	swoop_k = 0.0
 	planes.clear()
 	for o in track.obs:
 		if o.x > px - 10.0:
