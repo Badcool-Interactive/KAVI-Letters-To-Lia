@@ -878,12 +878,15 @@ func _judge_heat() -> void:
 
 ## A tower restored in Endless opens a new zone: a score bonus for the rest
 ## of the run (repairs are worth doing) and a clear "it gets harder" beat.
+## The Daily Relay gets the same bonus (0.8.46) but no heat: its road stays
+## the same for everyone.
 func tower_zone_up() -> void:
-	if mode != "endless":
+	if not (mode in ["endless", "daily"]):
 		return
 	zone += 1
 	signal_mult = 1.0 + 0.25 * (zone - 1)
-	heat = mini(heat + 1, 5)
+	if mode == "endless":
+		heat = mini(heat + 1, 5)
 	synth.play("tier", 0.9, -2.0)
 	synth.stinger("zone")
 	_toast("ZONE %d  ·  Signal x%s" % [zone, str(snappedf(signal_mult, 0.01))], get_viewport_rect().size * Vector2(0.5, 0.2), Color(0.55, 1.0, 0.85), 52)
@@ -957,7 +960,7 @@ const ACTIVITIES := [
 ]
 
 func _enter_recovery(then_junction: bool) -> void:
-	if _rested or (mode in ["story", "endless"] and not _stop_planned and maint.enabled()):
+	if _rested or (mode in ["story", "endless", "daily"] and not _stop_planned and maint.enabled()):
 		# the stop already happened at this stretch's station, or this stretch
 		# has none: no break, straight on (owner: "still too many breaks")
 		_rested = false
@@ -993,10 +996,10 @@ func _enter_recovery(then_junction: bool) -> void:
 var _biome_pre := -1
 
 func pre_turnover() -> void:
-	if not (mode in ["story", "endless"]) or not maint.panel.full():
+	if not (mode in ["story", "endless", "daily"]) or not maint.panel.full():
 		return
 	var nb := -1
-	if mode == "endless":
+	if mode != "story":
 		nb = (biome + 1) % 4
 	elif stage == "route" and chapter < 3:
 		nb = chapter + 1
@@ -1223,7 +1226,7 @@ func enter_maint() -> void:
 	synth.set_drive(0.0)
 	kite.expr = "focus"
 	stop_act = {}
-	if mode in ["story", "endless"]:
+	if mode in ["story", "endless", "daily"]:
 		# the rest stop: a local greets Kavi before the repair
 		stop_act = GREETINGS[randi() % GREETINGS.size()].duplicate()
 		var notes := ACTIVITIES.filter(func(a): return a.pose == "read")
@@ -1389,7 +1392,7 @@ func _clear_ahead() -> void:
 		story_done_px += maxf(seg_end - sim.x, 0.0)
 	track.obs = track.obs.filter(func(o): return o.x + Track.obstacle_extent(o) < sim.x - 10.0 or (o.t == RESCUE and o.passed))
 	track.motes = track.motes.filter(func(m): return m.x < sim.x)
-	if mode in ["story", "endless"]:
+	if mode in ["story", "endless", "daily"]:
 		maint.stations = maint.stations.filter(func(st): return st.x < sim.x or st.state != "offline")
 	seg_end = minf(seg_end, sim.x)
 
@@ -2247,6 +2250,18 @@ func _kite_screen() -> Vector2:
 	return _world_to_screen(Vector2(sim.x, sim.y - 60.0))
 
 func _toast(text: String, pos: Vector2, col: Color, size: int) -> void:
+	# 0.8.46: a toast that would land on a live one goes just below it (a tower
+	# restored in Endless or Daily shows ZONE and MISSION COMPLETE at once)
+	var k := ui_scale()
+	for _i in 6:
+		var moved := false
+		for o in toasts:
+			var gap: float = (float(o.size) + float(size)) * 0.6 * k
+			if absf(o.pos.x - pos.x) < 700.0 * k and absf(o.pos.y - pos.y) < gap:
+				pos.y = o.pos.y + gap
+				moved = true
+		if not moved:
+			break
 	toasts.append({"text": text, "pos": pos, "col": col, "size": size, "t": 0.0, "life": 1.1})
 
 func _show_card(title: String, sub: String, delay := 0.4) -> void:
@@ -3163,6 +3178,19 @@ func _setup_capture() -> void:
 			{"until": "maint_end", "max": 30.0}, {"do": "wait", "s": 3.0}, {"shot": "s-1-after"}, {"do": "maint_report"},
 			{"until_state": "recovery", "max": 90.0}, {"do": "maint_report"}, {"do": "quit"}]
 		return
+	if "--dailycap" in OS.get_cmdline_user_args():
+		# 0.8.46 (owner: "add towers to daily relay"): a relay, then the country's tower
+		save.data.tutorial_done = true
+		save.data.settings.maint_rest = "auto"
+		save.data.settings.maint_rest_s = 1.0
+		autopilot = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "maint_bot", "v": false}, {"do": "daily"}, {"do": "wait", "s": 2.5}, {"shot": "dr-0-start"},
+			{"until": "maint_task", "max": 150.0}, {"do": "wait", "s": 0.9}, {"shot": "dr-1-relay"}, {"do": "maint_bot", "v": true}, {"do": "maint_report"},
+			{"until": "maint_end", "max": 30.0}, {"do": "maint_bot", "v": false},
+			{"until": "maint_task", "max": 220.0}, {"do": "wait", "s": 0.9}, {"shot": "dr-2-tower"}, {"do": "maint_bot", "v": true}, {"do": "maint_report"},
+			{"until": "maint_tower", "max": 60.0}, {"do": "wait", "s": 0.5}, {"shot": "dr-3-zone"}, {"do": "wait", "s": 1.2}, {"shot": "dr-4-lighting"},
+			{"until": "maint_end", "max": 20.0}, {"do": "wait", "s": 1.0}, {"shot": "dr-5-running"}, {"do": "maint_report"}, {"do": "quit"}]
+		return
 	if "--whatsnew" in OS.get_cmdline_user_args():
 		save.data.tutorial_done = true
 		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "ui", "f": "show_whats_new"}, {"do": "wait", "s": 1.2}, {"shot": "w-0-whatsnew"},
@@ -3781,6 +3809,9 @@ func _capture_tick(dt: float) -> void:
 			card = {}
 		"endless":
 			start_endless(false)
+			card = {}
+		"daily":
+			start_endless(true)
 			card = {}
 		"end_run":
 			_end_run()

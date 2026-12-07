@@ -12,7 +12,9 @@ extends Node
 ## and the music eases to its calm layer.
 ##
 ## Off by default: stations only appear in the Maintenance Lab (dev) or when
-## "Stations in runs" is switched on there. The daily run never gets them.
+## "Stations in runs" is switched on there. The Daily Relay gets them like
+## Endless (0.8.46, owner); its repairs come from the day's seed, so every
+## player gets the same panels.
 ## Story hooks: the signals below carry plain dictionaries; nothing listens
 ## yet except the capture director.
 
@@ -80,6 +82,8 @@ var bot := false               # captures/tests: solve tasks automatically
 var _bot_t := 0.0
 var _sid := 0
 var _last_task := ""
+## Task order and puzzle layouts. Seeded from the date in the Daily Relay.
+var rng := RandomNumberGenerator.new()
 var _v0 := 0.0
 var _x0 := 0.0
 var _y0 := 0.0
@@ -105,7 +109,7 @@ func active_now() -> bool:
 func enabled() -> bool:
 	if main.mode == "lab":
 		return true
-	return bool(cfg("maint_stations")) and main.mode in ["story", "endless"]
+	return bool(cfg("maint_stations")) and main.mode in ["story", "endless", "daily"]
 
 func reset() -> void:
 	stations.clear()
@@ -113,6 +117,11 @@ func reset() -> void:
 	phase = ""
 	task = null
 	_warned = {}
+	_last_task = ""
+	if main != null and main.mode == "daily":
+		rng.seed = hash("maint-" + main._daily_key())
+	else:
+		rng.randomize()
 	if panel:
 		panel.close(true)
 
@@ -149,7 +158,11 @@ func _pick_tasks(kind: String) -> Array:
 	var names: Array = TASKS.keys()
 	if kind == "tower":
 		# 0.8.44.2 (owner): never the same repair twice in a row, towers too
-		names.shuffle()
+		for i in range(names.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp = names[i]
+			names[i] = names[j]
+			names[j] = tmp
 		if names[0] == _last_task:
 			names.push_back(names.pop_front())
 		_last_task = names[-1]
@@ -157,7 +170,7 @@ func _pick_tasks(kind: String) -> Array:
 	if lab_task != "":
 		return [lab_task]
 	var pool := names.filter(func(n): return n != _last_task)
-	var pick: String = pool[randi() % pool.size()]
+	var pick: String = pool[rng.randi() % pool.size()]
 	_last_task = pick
 	return [pick]
 
@@ -178,7 +191,7 @@ func plan_segment(x0: float, x1: float) -> bool:
 		if main.stage != "route":
 			return false
 		kind = "tower"
-	elif main.mode == "endless":
+	elif main.mode in ["endless", "daily"]:
 		if every > 0 and main.seg_idx % every == every - 1:
 			kind = "tower"
 		elif main.seg_idx % 2 == 0:
@@ -322,7 +335,7 @@ func _start_task() -> void:
 	task = TASKS[name].new()
 	task.font = main.font
 	task.font_body = main.font_body
-	task.setup(params, randi())
+	task.setup(params, rng.randi())
 	task.sound.connect(func(n, pt, v): main.synth.play(n, pt, v))
 	panel.show_task(task, active, task_i)
 	main.maint_camera(false)

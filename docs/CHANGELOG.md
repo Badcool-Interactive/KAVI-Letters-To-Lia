@@ -56,6 +56,7 @@ Reliability and upkeep. No new gameplay.
   - the duck-under sign has one clear arrow, tidy bunting, and its country's style (a blue Greek-key sign, a carved board with sun rosettes, a cream folk board with tulips, a snowy oak board with a rope border).
 - **The Garage** has the same soft shade as results and pause, so the item list reads clearly over the horizon.
 - **Tower stops:** the next country arrives while you repair, so Kavi steps out into the new place.
+- **Daily Relay has relays and towers** like Endless: a relay every other stretch and the country's tower every 4th, with the same zone score bonus. The repairs come from the day's seed, so everyone gets the same panels.
 - **Title:** the best score of each mode (Story, Endless, Daily).
 - **More variety:**
   - fishing boats and yachts, and ships that differ from each other;

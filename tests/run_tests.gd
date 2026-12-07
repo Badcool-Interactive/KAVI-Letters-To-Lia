@@ -51,6 +51,7 @@ func _initialize() -> void:
 	test_endless_ramp_fair()
 	test_version_numbers()
 	test_maint_no_repeat()
+	test_daily_towers()
 	test_score_data()
 	test_missions()
 	test_story_data()
@@ -574,6 +575,42 @@ func test_maint_no_repeat() -> void:
 		last = tasks[-1]
 	m.free()
 	check(bad == 0, "stations: no repair repeats right after itself (relays and towers, %d repeats)" % bad)
+
+## Just enough of main.gd for the station planner.
+class FakeMain:
+	var mode := "daily"
+	var stage := "route"
+	var seg_idx := 0
+	var biome := 0
+	var track = null
+	var save := {"data": {"settings": {}}}
+	func _daily_key() -> String:
+		return "2026-12-07"
+
+## 0.8.46 (owner: "add towers to daily relay"): the Daily Relay has relays
+## and towers on the Endless plan, and the same repairs for every player.
+func test_daily_towers() -> void:
+	var runs: Array = []
+	for r in 2:
+		var fm := FakeMain.new()
+		fm.track = Track.new()
+		var m = Maint.new()
+		m.main = fm
+		m.reset()
+		check(m.enabled(), "daily: stations are on in the Daily Relay")
+		var kinds: Array = []
+		var picks: Array = []
+		for i in 8:
+			fm.seg_idx = i
+			var got: bool = m.plan_segment(i * 20000.0, i * 20000.0 + 15000.0)
+			kinds.append(m.stations[-1].kind if got else "-")
+			if got:
+				picks.append(m.stations[-1].tasks)
+		picks.append(m.rng.randi())
+		runs.append({"kinds": kinds, "picks": picks})
+		m.free()
+	check(runs[0].kinds == ["-", "relay", "-", "tower", "-", "relay", "-", "tower"], "daily: a relay every other stretch, a tower every 4th (%s)" % str(runs[0].kinds))
+	check(runs[0].picks == runs[1].picks, "daily: the same repairs and puzzles for everyone on the same day")
 
 func test_version_numbers() -> void:
 	var U = load("res://scripts/updates.gd")
