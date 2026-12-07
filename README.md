@@ -26,7 +26,17 @@ Or download it from **[Releases](../../releases/latest)**:
 - **Fewer breaks:** one rest stop per stretch between stations, so the road keeps its rhythm.
 - New skies, a landmark in every country, and futuristic signal towers.
 
-Coming next: **0.8.46 Foundation** (safer saves, automatic checks, sharper menus). See the [roadmap](ROADMAP.md) and the [changelog](docs/CHANGELOG.md).
+## 🛠️ Coming in 0.8.46 (in testing)
+- **About 40% faster on PCs** and steady, even frame pacing (a smooth 72 fps on a 144 Hz screen).
+- **Giant doors in each country's tradition:** Gust one and it swings open on its hinge.
+- **Tower repairs that look like real hardware**, and the next country arrives while you repair.
+- **Fairer at high speed**, **safer saves**, premium menus, a polished handheld mode and more variety on the road.
+
+![Giant doors: Greece, Bulgaria, the Danube and Romania](docs/media/doors-0846.jpg)
+![Restoring power at a tower](docs/media/tower-repair-0846.jpg)
+![The handheld console mode](docs/media/handheld-0846.jpg)
+
+See the [roadmap](ROADMAP.md) and the [changelog](docs/CHANGELOG.md).
 
 ## Four countries, one journey
 
