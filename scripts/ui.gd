@@ -518,15 +518,17 @@ func layout_key() -> String:
 ## The right-hand shade for side menus (0.8.46): clear over the left half of
 ## the screen, deepening towards the right edge, like late light falling off.
 class _SideShade extends Control:
+	var strength := 1.0
+
 	func _ready() -> void:
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		var c := Color(0.02, 0.03, 0.08, 0.72)
+		var c := Color(0.02, 0.03, 0.08, minf(0.72 * strength, 0.9))
 		var c0 := Color(c, 0.0)
-		var cm := Color(c, 0.45)
+		var cm := Color(c, minf(0.45 * strength, 0.7))
 		draw_polygon(PackedVector2Array([Vector2(w * 0.40, 0), Vector2(w * 0.62, 0), Vector2(w * 0.62, h), Vector2(w * 0.40, h)]),
 			PackedColorArray([c0, cm, cm, c0]))
 		draw_polygon(PackedVector2Array([Vector2(w * 0.62, 0), Vector2(w, 0), Vector2(w, h), Vector2(w * 0.62, h)]),
@@ -797,6 +799,15 @@ func show_garage(cat := "scarf", animate := true) -> void:
 	main.apply_look()
 	_g_cat = cat
 	var v := _column(0.08, animate)
+	# 0.8.46 polish: the same soft shade from the right edge as results and
+	# pause, so the item list reads over the bright horizon and the foreground
+	if not is_tall() and _box != null:
+		var ss := _SideShade.new()
+		ss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ss.strength = 1.2
+		_box.add_child(ss)
+		_box.move_child(ss, 0)
+		ss.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_heading(v, "Garage", 64)
 	# wallet + exchange
 	var wallet := HBoxContainer.new()

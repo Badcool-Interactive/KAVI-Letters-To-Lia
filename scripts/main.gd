@@ -3109,6 +3109,14 @@ func _setup_capture() -> void:
 				{"do": "gallery", "part": 1}, {"do": "wait", "s": 1.2}, {"shot": "g%d-b" % ch}])
 		cap_steps.append({"do": "quit"})
 		return
+	if "--signs" in OS.get_cmdline_user_args():
+		# 0.8.46 review: one duck-under sign per country, close up
+		save.data.tutorial_done = true
+		cap_steps = []
+		for ch in [0, 1, 2, 3]:
+			cap_steps.append_array([{"do": "story", "ch": ch}, {"do": "wait", "s": 2.5}, {"do": "gallery", "part": 3}, {"do": "wait", "s": 1.0}, {"shot": "s%d" % ch}])
+		cap_steps.append({"do": "quit"})
+		return
 	if "--doors" in OS.get_cmdline_user_args():
 		# 0.8.46 review: three doors (closed, swinging, open) and a sign
 		save.data.tutorial_done = true
@@ -3617,7 +3625,7 @@ func _capture_tick(dt: float) -> void:
 			# lay out a row of obstacles ahead of a frozen Kavi
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 77 + int(st.part)
-			var row: Array = [[HURDLE, HURDLE, HURDLE, BEAM], [CART, TOWER, GATE, BLOOM], [GATE, GATE, GATE, GATE]][int(st.part)]
+			var row: Array = [[HURDLE, HURDLE, HURDLE, BEAM], [CART, TOWER, GATE, BLOOM], [GATE, GATE, GATE, GATE], [BEAM]][int(st.part)]
 			ui.show_none()
 			card = {}
 			sim.frozen = true

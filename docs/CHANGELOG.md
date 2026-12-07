@@ -53,7 +53,8 @@ Reliability and upkeep. No new gameplay.
 - **Doors and signs:**
   - gates are giant side-view doors, each in its country's tradition: a Cycladic blue arched door with a Greek key band and bougainvillea (Greece), a carved walnut gate with sun rosettes and iron studs (Bulgaria), a painted folk-tulip door (the Danube), and an oak gate with rope carving, a sun and a tree of life under snow (Romania);
   - closed, you see the door's edge; Gust it and it swings a quarter turn on its hinge to stand open beside the doorway with its whole face to you;
-  - the duck-under sign has one clear arrow and tidy bunting.
+  - the duck-under sign has one clear arrow, tidy bunting, and its country's style (a blue Greek-key sign, a carved board with sun rosettes, a cream folk board with tulips, a snowy oak board with a rope border).
+- **The Garage** has the same soft shade as results and pause, so the item list reads clearly over the horizon.
 - **Tower stops:** the next country arrives while you repair, so Kavi steps out into the new place.
 - **Title:** the best score of each mode (Story, Endless, Daily).
 - **More variety:**

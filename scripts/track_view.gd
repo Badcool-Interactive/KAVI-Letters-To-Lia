@@ -994,11 +994,27 @@ func _beam(ci: Node2D, o: Dictionary) -> void:
 		leg = Color(0.86, 0.80, 0.70).lerp(pal.layers[1], 0.35)
 	elif kind == "snow":
 		leg = Color(0.62, 0.66, 0.78).lerp(pal.layers[1], 0.3)
+	elif kind == "boards":
+		leg = Color(0.22, 0.50, 0.42).lerp(pal.layers[1], 0.25)   # 0.8.46: painted green, like the Danube doors
 	var top := bottom - 190.0
 	var l0: float = o.x - 26.0
 	var l1: float = o.x + o.w + 4.0
 	for lx in [l0, l1]:
 		_solid(ci, Art.rrect(Rect2(lx, top, 22, -top + 4), 5.0), leg, 2.5, true)
+		# 0.8.46 polish: the posts carry the country's door style
+		match kind:
+			"pavers":
+				_solid(ci, Art.rrect(Rect2(lx - 3, top + 6, 28, 12), 3.0), Color(0.16, 0.42, 0.80).lerp(pal.rim, 0.08), 2.0)
+			"moss":
+				_door_sun(ci, Vector2(lx + 11, top + 34), 9.0, Color(0.93, 0.72, 0.30), Color(0.80, 0.22, 0.18), 10)
+			"boards":
+				for by in [top + 26.0, bottom * 0.5]:
+					ci.draw_line(Vector2(lx + 3, by), Vector2(lx + 19, by), Color(0.96, 0.94, 0.86), 3.0)
+			"snow":
+				var ry := top + 12.0
+				while ry < -10.0:
+					ci.draw_line(Vector2(lx + 7, ry + 4), Vector2(lx + 15, ry - 4), Color(0.74, 0.60, 0.42), 2.2)
+					ry += 9.0
 	_solid(ci, Art.rrect(Rect2(l0 - 14, top - 18, l1 - l0 + 50, 24), 8.0), leg.lightened(0.06), 2.5)
 	match kind:
 		"pavers":
@@ -1027,19 +1043,66 @@ func _beam(ci: Node2D, o: Dictionary) -> void:
 		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 72), Color(rope.darkened(0.7), 0.9), 4.5, Art.AA)
 		ci.draw_line(Vector2(rx, top + 6), Vector2(rx, bottom - 72), rope, 2.5, Art.AA)
 	# board thickness (a darker underside edge) under the face
-	ci.draw_colored_polygon(Art.rrect(Rect2(o.x + 2, bottom - 70, o.w - 4, 74), 12.0), wood.darkened(0.45))
-	_solid(ci, Art.rrect(Rect2(o.x, bottom - 72, o.w, 72), 12.0), wood, 2.6, true)
-	# planks with grain and knots
-	ci.draw_line(Vector2(o.x + 6, bottom - 48), Vector2(o.x + o.w - 6, bottom - 48), wood.darkened(0.28), 2.0)
-	ci.draw_line(Vector2(o.x + 6, bottom - 24), Vector2(o.x + o.w - 6, bottom - 24), wood.darkened(0.28), 2.0)
-	for g in 3:
-		var gy: float = bottom - 62 + g * 24.0
-		var gpts := PackedVector2Array()
-		for q in 9:
-			var gx: float = o.x + 14 + q * (o.w - 28) / 8.0
-			gpts.append(Vector2(gx, gy + sin(q * 1.3 + g * 2.0 + float(o.seed)) * 2.0))
-		ci.draw_polyline(gpts, Color(wood.darkened(0.2), 0.55), 1.2, Art.AA)
-	ci.draw_colored_polygon(Art.ellipse(Vector2(o.x + o.w * 0.72, bottom - 36), Vector2(5, 3), 10), wood.darkened(0.35))
+	# 0.8.46 polish (owner: "see what could use polish"): the sign is painted in
+	# its country's style, like the giant doors: Aegean blue with a Greek key
+	# (Greece), carved walnut with sun rosettes (Bulgaria), a cream folk board
+	# with tulips (the Danube), carved oak with a rope border and snow (Romania)
+	var paint: Color = wood
+	match kind:
+		"pavers":
+			paint = Color(0.16, 0.42, 0.80).lerp(pal.rim, 0.08)
+		"boards":
+			paint = Color(0.95, 0.92, 0.82).lerp(pal.rim, 0.06)
+	var br := Rect2(o.x, bottom - 72, o.w, 72)
+	ci.draw_colored_polygon(Art.rrect(Rect2(o.x + 2, bottom - 70, o.w - 4, 74), 12.0), paint.darkened(0.45))
+	_solid(ci, Art.rrect(br, 12.0), paint, 2.6, true)
+	if not (kind in ["pavers", "boards"]):
+		# planks with grain and knots (the wooden signs)
+		ci.draw_line(Vector2(o.x + 6, bottom - 48), Vector2(o.x + o.w - 6, bottom - 48), paint.darkened(0.28), 2.0)
+		ci.draw_line(Vector2(o.x + 6, bottom - 24), Vector2(o.x + o.w - 6, bottom - 24), paint.darkened(0.28), 2.0)
+		for g in 3:
+			var gy: float = bottom - 62 + g * 24.0
+			var gpts := PackedVector2Array()
+			for q in 9:
+				var gx: float = o.x + 14 + q * (o.w - 28) / 8.0
+				gpts.append(Vector2(gx, gy + sin(q * 1.3 + g * 2.0 + float(o.seed)) * 2.0))
+			ci.draw_polyline(gpts, Color(paint.darkened(0.2), 0.55), 1.2, Art.AA)
+	match kind:
+		"pavers":
+			# a white frame and a Greek key band along the foot of the sign
+			ci.draw_polyline(Art.rrect(br.grow(-6.0), 8.0) + PackedVector2Array([Art.rrect(br.grow(-6.0), 8.0)[0]]), Color(0.97, 0.96, 0.92), 2.4, Art.AA)
+			var my: float = bottom - 26.0
+			var mx: float = o.x + 16.0
+			while mx + 20.0 <= o.x + o.w - 14.0:
+				ci.draw_polyline(PackedVector2Array([Vector2(mx, my + 9), Vector2(mx, my), Vector2(mx + 15.6, my), Vector2(mx + 15.6, my + 6), Vector2(mx + 6.4, my + 6), Vector2(mx + 6.4, my + 3)]), Color(0.97, 0.96, 0.92), 1.8)
+				ci.draw_line(Vector2(mx, my + 9), Vector2(mx + 20, my + 9), Color(0.97, 0.96, 0.92), 1.8)
+				mx += 20.0
+		"moss":
+			# a carved border with a painted red line, sun rosettes along it
+			ci.draw_polyline(Art.rrect(br.grow(-7.0), 8.0) + PackedVector2Array([Art.rrect(br.grow(-7.0), 8.0)[0]]), Color(0.80, 0.22, 0.18, 0.8), 2.0, Art.AA)
+			var n_s := maxi(1, int(o.w / 260.0))
+			for k in n_s:
+				_door_sun(ci, Vector2(o.x + o.w * (k + 0.5) / n_s, bottom - 36), 14.0, Color(0.93, 0.72, 0.30), Color(0.80, 0.22, 0.18), 12)
+		"boards":
+			# a green border and folk tulips along the cream board
+			ci.draw_polyline(Art.rrect(br.grow(-6.0), 8.0) + PackedVector2Array([Art.rrect(br.grow(-6.0), 8.0)[0]]), Color(0.22, 0.50, 0.42), 2.6, Art.AA)
+			var n_t := maxi(2, int(o.w / 170.0))
+			for k in n_t:
+				_door_tulip(ci, Vector2(o.x + o.w * (k + 0.5) / n_t, bottom - 12), 44.0, Color(0.86, 0.24, 0.24), Color(0.97, 0.95, 0.88), Color(0.30, 0.62, 0.30))
+		"snow":
+			# a carved rope border, and snow along the top of the sign
+			var rr := Art.rrect(br.grow(-7.0), 8.0)
+			for k in rr.size():
+				var p0: Vector2 = rr[k]
+				var p1: Vector2 = rr[(k + 1) % rr.size()]
+				var n_r := int(p0.distance_to(p1) / 9.0)
+				for q in n_r:
+					var c0 := p0.lerp(p1, (q + 0.5) / maxf(n_r, 1.0))
+					var dv := (p1 - p0).normalized()
+					ci.draw_line(c0 - dv * 3.0 - dv.orthogonal() * 3.5, c0 + dv * 3.0 + dv.orthogonal() * 3.5, Color(0.74, 0.60, 0.42), 2.0)
+			ci.draw_colored_polygon(Art.rrect(Rect2(o.x + 4, bottom - 78, o.w - 8, 10), 5.0), Color(0.94, 0.97, 1.0))
+		_:
+			ci.draw_colored_polygon(Art.ellipse(Vector2(o.x + o.w * 0.72, bottom - 36), Vector2(5, 3), 10), paint.darkened(0.35))
 	# metal brackets where the ropes hold the board
 	for bx in [o.x + 24.0, o.x + o.w - 24.0]:
 		ci.draw_rect(Rect2(bx - 7, bottom - 76, 14, 12), Color(0.35, 0.37, 0.42))
