@@ -160,7 +160,7 @@ const BIOMES := [
 		"obstacle": Color(0.93, 0.88, 0.80),
 		"kinds": [["temple", "lighthouse", "grove", "windmill", "temple", "grove"], ["temple", "column", "grove", "windmill", "house", "cypress", "grove"], ["olive", "column", "cypress", "bush", "rock", "olive"]],
 		"stars": 0.15, "aurora": 0.0, "water": 1.0,
-		"town": "village", "life": ["cafe", "kite_kid", "bench", "waver", "fisher"], "ships": ["sail", "ferry", "sail"], "air": ["plane", "balloon"],
+		"town": "village", "life": ["cafe", "kite_kid", "bench", "waver", "fisher"], "ships": ["sail", "ferry", "sail", "fishing", "yacht"], "air": ["plane", "balloon"],
 	},
 	{
 		"name": "Lanternwood", "surface": "moss", "country": "Bulgaria",
@@ -186,7 +186,7 @@ const BIOMES := [
 		"obstacle": Color(0.95, 0.88, 0.88),
 		"kinds": [["bridge", "grove", "turbine", "birch", "house", "grove"], ["turbine", "reed", "lily", "house", "bush"], ["reed", "lily", "reed", "bush", "rock"]],
 		"stars": 0.3, "aurora": 0.0, "water": 1.0,
-		"town": "city", "life": ["fisher", "bench", "kite_kid", "dog", "waver"], "ships": ["barge", "steamer", "sail"], "air": ["balloon", "birds"],
+		"town": "city", "life": ["fisher", "bench", "kite_kid", "dog", "waver"], "ships": ["barge", "steamer", "sail", "fishing"], "air": ["balloon", "birds"],
 	},
 	{
 		"name": "Starfall Heights", "surface": "snow", "country": "Romania",

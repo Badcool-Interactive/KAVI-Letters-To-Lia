@@ -1445,35 +1445,76 @@ func _draw_town(ci: Node2D, off: float, col: Color) -> void:
 				ci.draw_rect(Rect2(wx, wy, 3.0, 4.0), Color(win, (0.55 + 0.45 * Art.hash01(sd, 90 + k)) * fade))
 
 
-## A stick-figure silhouette. p = feet. Returns the right hand position.
-## A soft silhouette person (rounded body, tapered limbs, round hands and
-## feet). p = feet. Returns the right hand position.
+## A silhouette person. p = feet. Returns the right hand position.
+## 0.8.46 (owner: "the background people look cheap"): real proportions (a
+## smaller head, shoulders wider than the waist), knees and elbows, and a look
+## of their own: short hair, a bun, a ponytail, a cap or a sun hat, a dress or
+## trousers. The look comes from the life cell (_life_seed) and the order the
+## people are drawn in, so it never changes from frame to frame.
+var _life_seed := 0
+var _person_n := 0
+
 func _person(ci: Node2D, p: Vector2, s: float, col: Color, arm_l: float, arm_r: float, sit := false, kid := false) -> Vector2:
-	var k = s * (0.74 if kid else 1.0)
-	var hip = p + Vector2(0, -(15.0 if sit else 25.0) * k)
-	var chest = hip + Vector2(0, -16.0 * k)
-	var neck = hip + Vector2(0, -21.0 * k)
+	var k: float = s * (0.74 if kid else 1.0)
+	var sd: int = _life_seed * 7 + _person_n
+	_person_n += 1
+	var look := int(Art.hash01(sd, 952) * 5.0)   # 0 short, 1 bun, 2 ponytail, 3 cap, 4 sun hat
+	var dress: bool = not kid and Art.hash01(sd, 951) < 0.35
+	var build: float = lerpf(0.9, 1.12, Art.hash01(sd, 954))
+	var hip: Vector2 = p + Vector2(0, -(15.0 if sit else 25.0) * k)
+	var neck: Vector2 = hip + Vector2(0, -21.0 * k)
+	# legs with knees
 	if sit:
-		_limb_s(ci, hip, hip + Vector2(12 * k, 0), 5.0 * k, 4.2 * k, col)
-		_limb_s(ci, hip + Vector2(12 * k, 0), p + Vector2(12 * k, -2 * k), 4.2 * k, 3.4 * k, col)
-		ci.draw_colored_polygon(Art.ellipse(p + Vector2(15 * k, -1.5 * k), Vector2(4.5 * k, 2.2 * k), 10), col)
+		var knee: Vector2 = hip + Vector2(12 * k, -0.5 * k)
+		var foot: Vector2 = p + Vector2(12 * k, -2 * k)
+		_limb_s(ci, hip, knee, 5.2 * k, 4.4 * k, col)
+		_limb_s(ci, knee, foot, 4.2 * k, 3.2 * k, col)
+		ci.draw_colored_polygon(Art.ellipse(foot + Vector2(3 * k, 0.5 * k), Vector2(4.4 * k, 2.1 * k), 10), col)
 	else:
-		for fx in [-4.5, 4.5]:
-			_limb_s(ci, hip + Vector2(fx * 0.4 * k, 0), p + Vector2(fx * k, -2 * k), 4.6 * k, 3.4 * k, col)
-			ci.draw_colored_polygon(Art.ellipse(p + Vector2(fx * k + 2 * k, -1.5 * k), Vector2(4.2 * k, 2.2 * k), 10), col)
-	# torso: a soft rounded body, wider at the shoulders
-	ci.draw_colored_polygon(Art.ellipse((hip + neck) * 0.5 + Vector2(0, 1.5 * k), Vector2(6.2 * k, 12.5 * k), 14), col)
-	ci.draw_colored_polygon(Art.ellipse(chest, Vector2(7.2 * k, 5.5 * k), 12), col)
-	# head + neck
-	ci.draw_line(neck, neck + Vector2(0, -4 * k), col, 3.5 * k)
-	ci.draw_circle(neck + Vector2(0.5 * k, -9.0 * k), 6.8 * k, col)
-	var sh = neck + Vector2(0, 3.5 * k)
-	var hl = sh + Vector2(cos(arm_l), sin(arm_l)) * 15.0 * k
-	var hr = sh + Vector2(cos(arm_r), sin(arm_r)) * 15.0 * k
-	_limb_s(ci, sh, hl, 3.4 * k, 2.6 * k, col)
-	_limb_s(ci, sh, hr, 3.4 * k, 2.6 * k, col)
-	ci.draw_circle(hl, 2.6 * k, col)
-	ci.draw_circle(hr, 2.6 * k, col)
+		for fx in [-1.0, 1.0]:
+			var hp: Vector2 = hip + Vector2(fx * 2.2 * k, 0)
+			var ft: Vector2 = p + Vector2(fx * 4.2 * k, -2 * k)
+			var kn: Vector2 = (hp + ft) * 0.5 + Vector2(1.3 * k, 0)
+			_limb_s(ci, hp, kn, 4.9 * k, 4.0 * k, col)
+			_limb_s(ci, kn, ft, 4.0 * k, 3.0 * k, col)
+			ci.draw_colored_polygon(Art.ellipse(ft + Vector2(2.2 * k, 0.6 * k), Vector2(4.4 * k, 2.1 * k), 10), col)
+	# torso: shoulders wider than the waist, rounded shoulder caps
+	var sh: Vector2 = neck + Vector2(0, 3.5 * k)
+	var sw: float = 7.4 * k * build
+	var ww: float = 5.0 * k
+	ci.draw_colored_polygon(PackedVector2Array([sh + Vector2(-sw, -1.0 * k), sh + Vector2(sw, -1.0 * k), hip + Vector2(ww, 1.0 * k), hip + Vector2(-ww, 1.0 * k)]), col)
+	ci.draw_circle(sh + Vector2(-sw + 2.4 * k, 1.0 * k), 2.6 * k, col)
+	ci.draw_circle(sh + Vector2(sw - 2.4 * k, 1.0 * k), 2.6 * k, col)
+	if dress:
+		var hem: float = (8.0 if sit else 11.0) * k
+		ci.draw_colored_polygon(PackedVector2Array([hip + Vector2(-ww, -3 * k), hip + Vector2(ww, -3 * k), hip + Vector2(ww + 4.5 * k, hem), hip + Vector2(-ww - 4.5 * k, hem)]), col)
+	# neck and head
+	ci.draw_line(neck + Vector2(0, 1 * k), neck + Vector2(0, -3 * k), col, 3.2 * k)
+	var head: Vector2 = neck + Vector2(0.4 * k, -7.6 * k)
+	ci.draw_circle(head, 5.4 * k, col)
+	match look:
+		1:
+			ci.draw_circle(head + Vector2(-2.0 * k, -5.0 * k), 2.6 * k, col)   # a bun
+		2:
+			var sway: float = sin(t * 2.0 + sd) * 1.0 * k
+			_limb_s(ci, head + Vector2(-4.2 * k, -1.0 * k), head + Vector2(-8.0 * k + sway, 5.0 * k), 3.0 * k, 1.4 * k, col)   # a ponytail
+		3:
+			ci.draw_colored_polygon(Art.ellipse(head + Vector2(0, -2.6 * k), Vector2(5.6 * k, 3.4 * k), 12), col)   # a cap
+			_limb_s(ci, head + Vector2(2.0 * k, -2.4 * k), head + Vector2(8.6 * k, -2.0 * k), 2.0 * k, 1.4 * k, col)
+		4:
+			ci.draw_colored_polygon(Art.ellipse(head + Vector2(0, -3.0 * k), Vector2(9.5 * k, 1.7 * k), 14), col)   # a sun hat
+			ci.draw_colored_polygon(Art.ellipse(head + Vector2(0, -5.2 * k), Vector2(4.6 * k, 3.2 * k), 12), col)
+		_:
+			ci.draw_circle(head + Vector2(-1.2 * k, -1.4 * k), 5.3 * k, col)   # short hair, a fuller back of the head
+	# arms with elbows; the hands land where they always did
+	var hl: Vector2 = sh + Vector2(cos(arm_l), sin(arm_l)) * 15.0 * k
+	var hr: Vector2 = sh + Vector2(cos(arm_r), sin(arm_r)) * 15.0 * k
+	for hand in [hl, hr]:
+		var d: Vector2 = (hand - sh)
+		var el: Vector2 = sh + d * 0.5 + d.orthogonal().normalized() * 1.8 * k * (1.0 if d.x >= 0.0 else -1.0)
+		_limb_s(ci, sh, el, 3.4 * k, 2.9 * k, col)
+		_limb_s(ci, el, hand, 2.9 * k, 2.3 * k, col)
+		ci.draw_circle(hand, 2.4 * k, col)
 	return hr
 
 ## Tapered limb with rounded ends.
@@ -1502,6 +1543,8 @@ func _draw_life(ci: Node2D, off: float, col: Color) -> void:
 		if life.is_empty() or fade < 0.03:
 			continue
 		var kind: String = life[int(Art.hash01(c, 702) * life.size()) % life.size()]
+		_life_seed = c
+		_person_n = 0
 		# fade out while passing behind Kavi, so nothing reads as part of him
 		var near = 1.0 - clampf((absf(p.x - hero_x) - 110.0) / 170.0, 0.0, 1.0)
 		# 0.8.45 (review): also fade behind obstacles, so no ghost figure muddies their outline
@@ -1629,8 +1672,12 @@ func _draw_ships(ci: Node2D, y0: float) -> void:
 		var sa := _age(skey)
 		if sa < 2.0:
 			p.y += sin(sa * 9.0) * 4.0 * exp(-sa * 2.0)
-		var top_h := {"sail": 80.0, "ferry": 62.0, "barge": 34.0, "steamer": 62.0}
-		var half_w := {"sail": 34.0, "ferry": 92.0, "barge": 110.0, "steamer": 72.0}
+		# 0.8.46 (owner: "why do all the boats look the same"): two more kinds and
+		# per-ship variety (masts, decks, funnels, cargo) from the ship's own hash
+		var v1 := Art.hash01(c, 806)
+		var v2 := Art.hash01(c, 807)
+		var top_h := {"sail": 80.0, "ferry": 62.0, "barge": 34.0, "steamer": 62.0, "fishing": 58.0, "yacht": 32.0}
+		var half_w := {"sail": 34.0, "ferry": 92.0, "barge": 110.0, "steamer": 72.0, "fishing": 42.0, "yacht": 70.0}
 		var hh: float = top_h.get(kind, 50.0) * s
 		var hw: float = half_w.get(kind, 60.0) * s
 		_hits_sea.append({"kind": "ship", "key": skey, "rect": Rect2(p.x - hw, p.y - hh, hw * 2.0, hh + 6.0),
@@ -1641,17 +1688,30 @@ func _draw_ships(ci: Node2D, y0: float) -> void:
 				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-34 * s, -8 * s), p + Vector2(34 * s, -8 * s), p + Vector2(24 * s, 0), p + Vector2(-26 * s, 0)]), sc)
 				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-2 * s, -12 * s), p + Vector2(-2 * s, -78 * s), p + Vector2(28 * s, -12 * s)]), sc)
 				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-6 * s, -14 * s), p + Vector2(-6 * s, -62 * s), p + Vector2(-26 * s, -14 * s)]), sc)
+				if v1 > 0.5:
+					# a ketch: a smaller mizzen sail astern
+					ci.draw_colored_polygon(PackedVector2Array([p + Vector2(22 * s, -12 * s), p + Vector2(22 * s, -46 * s), p + Vector2(36 * s, -12 * s)]), sc)
+				if v2 > 0.6:
+					ci.draw_line(p + Vector2(-2 * s, -76 * s), p + Vector2(-2 * s + 4 * s, -84 * s), sc, 2.0)   # a pennant
 				lights.append(p + Vector2(-2 * s, -80 * s))
 			"ferry":
 				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-90 * s, -18 * s), p + Vector2(96 * s, -18 * s), p + Vector2(80 * s, 0), p + Vector2(-84 * s, 0)]), sc)
-				ci.draw_rect(Rect2(p.x - 60 * s, p.y - 32 * s, 110 * s, 14 * s), sc)
-				ci.draw_rect(Rect2(p.x - 40 * s, p.y - 44 * s, 64 * s, 12 * s), sc)
-				ci.draw_rect(Rect2(p.x + 6 * s, p.y - 62 * s, 12 * s, 18 * s), sc)
-				for k in 9:
-					lights.append(p + Vector2((-54 + k * 12) * s, -26 * s))
+				var decks := 1 + int(v1 * 2.99)
+				for dk in decks:
+					var dw: float = (110.0 - dk * 26.0) * s
+					ci.draw_rect(Rect2(p.x - 60 * s + dk * 10 * s, p.y - (32 + dk * 12) * s, dw, 13 * s), sc)
+					for k in int(dw / (12.0 * s)) - 1:
+						lights.append(p + Vector2((-54 + dk * 10 + k * 12) * s, -(26 + dk * 12) * s))
+				var fxo := lerpf(-20.0, 30.0, v2)
+				ci.draw_rect(Rect2(p.x + fxo * s, p.y - (50 + decks * 12) * s, 12 * s, 20 * s), sc)
 			"barge":
 				ci.draw_rect(Rect2(p.x - 110 * s, p.y - 9 * s, 220 * s, 9 * s), sc)
 				ci.draw_rect(Rect2(p.x - 100 * s, p.y - 16 * s, 150 * s, 7 * s), sc)
+				# cargo: a few containers or a low pile, different on every barge
+				var nbox := 1 + int(v1 * 3.99)
+				for bi in nbox:
+					var bh: float = (8.0 + Art.hash01(c * 5 + bi, 808) * 12.0) * s
+					ci.draw_rect(Rect2(p.x + (-96 + bi * 38) * s, p.y - 16 * s - bh, 34 * s, bh), sc)
 				ci.draw_rect(Rect2(p.x + 70 * s, p.y - 34 * s, 28 * s, 25 * s), sc)
 				lights.append(p + Vector2(84 * s, -26 * s))
 				lights.append(p + Vector2(-108 * s, -12 * s))
@@ -1659,6 +1719,8 @@ func _draw_ships(ci: Node2D, y0: float) -> void:
 				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-70 * s, -14 * s), p + Vector2(74 * s, -14 * s), p + Vector2(62 * s, 0), p + Vector2(-64 * s, 0)]), sc)
 				ci.draw_rect(Rect2(p.x - 50 * s, p.y - 28 * s, 90 * s, 14 * s), sc)
 				ci.draw_rect(Rect2(p.x - 8 * s, p.y - 58 * s, 10 * s, 30 * s), sc)
+				if v1 > 0.5:
+					ci.draw_rect(Rect2(p.x + 14 * s, p.y - 52 * s, 9 * s, 24 * s), sc)
 				var wc = p + Vector2(-38 * s, -14 * s)
 				ci.draw_arc(wc, 15 * s, PI, TAU, 10, sc, 4.0 * s)
 				for q in 6:
@@ -1667,6 +1729,24 @@ func _draw_ships(ci: Node2D, y0: float) -> void:
 					ci.draw_circle(sp, (5.0 + pf * 12.0) * s, Color(pal.fog, 0.22 * (1.0 - pf) * pal.water))
 				for k in 6:
 					lights.append(p + Vector2((-44 + k * 14) * s, -21 * s))
+			"fishing":
+				# a little fishing boat: wheelhouse, a mast with outrigger booms
+				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-40 * s, -12 * s), p + Vector2(42 * s, -14 * s), p + Vector2(32 * s, 0), p + Vector2(-34 * s, 0)]), sc)
+				var whx := lerpf(-24.0, 6.0, v1)
+				ci.draw_rect(Rect2(p.x + whx * s, p.y - 30 * s, 20 * s, 18 * s), sc)
+				ci.draw_line(p + Vector2(-8 * s, -12 * s), p + Vector2(-8 * s, -56 * s), sc, 2.5 * s)
+				ci.draw_line(p + Vector2(-8 * s, -50 * s), p + Vector2(-46 * s, -22 * s), sc, 1.5)
+				ci.draw_line(p + Vector2(-8 * s, -50 * s), p + Vector2(28 * s, -24 * s), sc, 1.5)
+				lights.append(p + Vector2((whx + 10.0) * s, -24 * s))
+				lights.append(p + Vector2(-8 * s, -57 * s))
+			"yacht":
+				# a sleek motor yacht: long low hull, a swept cabin with a window band
+				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-66 * s, -12 * s), p + Vector2(72 * s, -10 * s), p + Vector2(54 * s, 0), p + Vector2(-60 * s, 0)]), sc)
+				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-40 * s, -12 * s), p + Vector2(30 * s, -12 * s), p + Vector2(14 * s, -26 * s), p + Vector2(-30 * s, -26 * s)]), sc)
+				if v1 > 0.45:
+					ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-26 * s, -26 * s), p + Vector2(6 * s, -26 * s), p + Vector2(-4 * s, -34 * s), p + Vector2(-20 * s, -34 * s)]), sc)
+				for k in 5:
+					lights.append(p + Vector2((-30 + k * 11) * s, -18 * s))
 		for lp in lights:
 			ci.draw_rect(Rect2(lp.x - 1.5, lp.y - 1.5, 3.0, 3.0), Color(_warm(1.3), pal.water))
 			# reflection streak
@@ -1761,9 +1841,15 @@ func _draw_air_set(ci: Node2D, air: Array, alpha: float) -> void:
 				continue
 			var bx = raw - lap * w * 1.6 - w * 0.3
 			var by = h * (0.155 + Art.hash01(b, 912) * 0.04) + sin(t * 0.5 + b * 2.0) * 5.0   # 0.8.45: between the top HUD band and the headline/tutorial area
-			var hues := [Color(0.95, 0.42, 0.35), Color(1.0, 0.72, 0.30), Color(0.35, 0.75, 0.80)]
-			var bc: Color = hues[int(Art.hash01(b, 913 + lap) * 3.0) % 3].lerp(pal.sky[1], 0.35)
+			# 0.8.46 (owner: "same for the balloons"): six colours and four patterns,
+			# picked per lap like the rest of the balloon's look
+			var hues := [Color(0.95, 0.42, 0.35), Color(1.0, 0.72, 0.30), Color(0.35, 0.75, 0.80), Color(0.62, 0.45, 0.90), Color(0.55, 0.85, 0.45), Color(1.0, 0.55, 0.72)]
+			var hi0 := int(Art.hash01(b, 913 + lap) * 6.0) % 6
+			var bc: Color = hues[hi0].lerp(pal.sky[1], 0.35)
 			bc.a = alpha
+			var bc2: Color = hues[(hi0 + 2 + int(Art.hash01(b, 916 + lap) * 3.0)) % 6].lerp(pal.sky[1], 0.30)
+			bc2.a = alpha
+			var pat := int(Art.hash01(b, 915 + lap) * 4.0) % 4
 			var bkey := "balloon:%d" % b
 			var ba := _age(bkey)
 			if ba < 1.3:
@@ -1794,8 +1880,34 @@ func _draw_air_set(ci: Node2D, air: Array, alpha: float) -> void:
 			if sl.length() > 0.05:
 				var sa0 := sl.angle()
 				ci.draw_arc(bp, r * 0.97, sa0 - 0.9, sa0 + 0.9, 12, Color(pal.rim.lightened(0.25), 0.6 * sl.length() * alpha), 2.5)
-			# vertical gores in a lighter colour
-			ci.draw_colored_polygon(Art.ellipse(bp + Vector2(0, r * 0.1), Vector2(r * 0.32, r * 1.05), 14), Color(bc.lightened(0.22), alpha))
+			match pat:
+				0:
+					# vertical gores in a lighter colour
+					ci.draw_colored_polygon(Art.ellipse(bp + Vector2(0, r * 0.1), Vector2(r * 0.32, r * 1.05), 14), Color(bc.lightened(0.22), alpha))
+				1:
+					# a belt band round the middle in the second colour
+					var band := PackedVector2Array()
+					for q in 7:
+						var yy: float = lerpf(-0.12, 0.30, q / 6.0) * r
+						band.append(bp + Vector2(-sqrt(maxf(r * r - yy * yy, 0.0)), yy))
+					for q in 7:
+						var yy: float = lerpf(0.30, -0.12, q / 6.0) * r
+						band.append(bp + Vector2(sqrt(maxf(r * r - yy * yy, 0.0)), yy))
+					ci.draw_colored_polygon(band, bc2)
+				2:
+					# two-tone: the right half in the second colour
+					var half := PackedVector2Array()
+					for q in 11:
+						var u2 := lerpf(-PI * 0.5, PI * 0.18, q / 10.0)
+						half.append(bp + Vector2(cos(u2), sin(u2)) * r)
+					half.append(bp + Vector2(r * 0.28, r * 1.35))
+					half.append(bp + Vector2(0, r * 1.35))   # closes back to the crown (first point)
+					ci.draw_colored_polygon(half, bc2)
+				_:
+					# polka dots
+					for q in 6:
+						var dp: Vector2 = bp + Vector2((Art.hash01(q, 917) - 0.5) * r * 1.2, (Art.hash01(q, 918) - 0.6) * r * 1.3)
+						ci.draw_circle(dp, r * 0.13, Color(bc2.lightened(0.15), alpha))
 			ci.draw_arc(bp, r * 0.78, PI * 1.15, PI * 1.55, 8, Color(1, 1, 1, 0.22 * alpha), 2.0)
 			var thr = bp + Vector2(0, r * 1.35)
 			var bk = thr + Vector2(0, 14)
