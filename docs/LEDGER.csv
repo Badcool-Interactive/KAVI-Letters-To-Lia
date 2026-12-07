@@ -40,3 +40,4 @@ docs/media/title-98k.jpg,owner's own in-game screenshot of KAVI 0.8.46 (title sc
 docs/media/doors-0846.jpg,in-game captures of KAVI 0.8.46 (tools/capture.sh --doors),project-original,none,n/a,cropped and combined with ffmpeg
 docs/media/tower-repair-0846.jpg,in-game capture of KAVI 0.8.46 (tools/capture.sh --maintcap, 2560x720),project-original,none,n/a,cropped and combined with ffmpeg
 docs/media/handheld-0846.jpg,in-game captures of KAVI 0.8.46 handheld mode (tools/capture.sh --portrait),project-original,none,n/a,cropped and combined with ffmpeg
+assets/fonts/NotoSans-SemiBold.ttf,openSUSE package google-noto-sans-fonts 20261101 (upstream github.com/notofonts; sha256 a4e91fd5…); fallback for Greek letters,SIL OFL 1.1 (assets/fonts/NotoSans-OFL.txt),none,n/a,none

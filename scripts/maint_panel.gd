@@ -5,6 +5,7 @@ extends Control
 ## straight to the task; keys come in through maint.key(). The scenery stays
 ## visible around it (only a light dim), so a repair still feels like a break.
 
+const I18n = preload("res://scripts/i18n.gd")
 const Art = preload("res://scripts/art.gd")
 const MTask = preload("res://scripts/mtask.gd")
 
@@ -317,7 +318,7 @@ static func _closed_pts(p: PackedVector2Array) -> PackedVector2Array:
 func _txt(s: String, pos: Vector2, size: int, col: Color, f: Font = null, align := HORIZONTAL_ALIGNMENT_CENTER, w := 2000.0) -> void:
 	var fo: Font = f if f != null else font
 	var x := pos.x - w * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (pos.x if align == HORIZONTAL_ALIGNMENT_LEFT else pos.x - w)
-	draw_string(fo, Vector2(x, pos.y), s, align, w, size, col)
+	draw_string(fo, Vector2(x, pos.y), tr(s), align, w, size, col)
 
 func _draw() -> void:
 	if task == null or k <= 0.0:
@@ -362,7 +363,7 @@ func _draw() -> void:
 		Art.glow(self, lc, 34.0, Color(teal if online else MTask.WAIT, 0.4))
 		draw_circle(lc, 10.0, teal if online else MTask.WAIT)
 	draw_arc(lc, 12.0, 0.0, TAU, 20, Color(1, 1, 1, 0.25), 2.0, Art.AA)
-	_txt(str(station.get("name", "Relay")).to_upper(), Vector2(d.position.x + 96.0, hy), 28, MTask.CREAM, font, HORIZONTAL_ALIGNMENT_LEFT, 600.0)
+	_txt(I18n.upper(tr(str(station.get("name", "Relay")))), Vector2(d.position.x + 96.0, hy), 28, MTask.CREAM, font, HORIZONTAL_ALIGNMENT_LEFT, 600.0)
 	var last: bool = index >= station.get("tasks", []).size() - 1
 	var status := ("ONLINE" if last else "STEP DONE") if online else ("OFFLINE" if index == 0 else "REPAIRING")
 	_txt(status, Vector2(d.end.x - 132.0, hy), 28, teal if online else MTask.WAIT, font, HORIZONTAL_ALIGNMENT_RIGHT, 400.0)

@@ -436,7 +436,7 @@ func _draw() -> void:
 	if _deck_hidden():
 		_pill_rect = Rect2(S.x * 0.5 - S.x * 0.12, b.end.y + S.x * 0.05, S.x * 0.24, S.x * 0.045)
 		_rr(_pill_rect, _pill_rect.size.y * 0.5, PLASTIC)
-		draw_string(font, _pill_rect.position + Vector2(0, _pill_rect.size.y * 0.68), "Show controls", HORIZONTAL_ALIGNMENT_CENTER, _pill_rect.size.x, int(S.x * 0.02), Color(1, 1, 1, 0.8))
+		draw_string(font, _pill_rect.position + Vector2(0, _pill_rect.size.y * 0.68), tr("Show controls"), HORIZONTAL_ALIGNMENT_CENTER, _pill_rect.size.x, int(S.x * 0.02), Color(1, 1, 1, 0.8))
 		return
 	var z := _zones()
 	var u: float = z.u
@@ -453,7 +453,7 @@ func _draw() -> void:
 	var cr := Rect2(deck_rect.position.x + deck_rect.size.x * 0.5 - cw * 0.5, deck_rect.position.y + u * 0.3, cw, u * 0.42)
 	_rr(cr, cr.size.y * 0.5, Color(chip_c, 0.14))
 	_disc(cr.position + Vector2(cr.size.y * 0.55, cr.size.y * 0.5), cr.size.y * 0.14, Color(chip_c, 0.6 + 0.4 * sin(_t * 3.0)))
-	draw_string(font, cr.position + Vector2(cr.size.y * 0.3, cr.size.y * 0.7), chip, HORIZONTAL_ALIGNMENT_CENTER, cw, int(u * 0.19), Color(chip_c, 0.9))
+	draw_string(font, cr.position + Vector2(cr.size.y * 0.3, cr.size.y * 0.7), tr(chip), HORIZONTAL_ALIGNMENT_CENTER, cw, int(u * 0.19), Color(chip_c, 0.9))
 	_draw_dpad(z.dpad, u * bounce, k, font)
 	_draw_ab(z, u, k, bounce, font)
 	_pill(z.hide, "HIDE", 1.0, _pressed("hide"), font, u)
@@ -498,7 +498,7 @@ func _draw_marquee(S: Vector2, font: Font, r: Rect2) -> void:
 	if game != null and not game.loading and str(game.state) in ["run", "recovery", "rescue", "junction", "paused"]:
 		tier = int(game.tw.tier())
 	var lx := r.end.x - S.x * 0.06
-	draw_string(font, Vector2(lx - S.x * 0.20, cy - S.x * 0.019), "TAILWIND", HORIZONTAL_ALIGNMENT_RIGHT, S.x * 0.20 + S.x * 0.012, int(S.x * 0.014), Color(1, 1, 1, 0.35))
+	draw_string(font, Vector2(lx - S.x * 0.20, cy - S.x * 0.019), tr("TAILWIND"), HORIZONTAL_ALIGNMENT_RIGHT, S.x * 0.20 + S.x * 0.012, int(S.x * 0.014), Color(1, 1, 1, 0.35))
 	for i in 4:
 		var c := Vector2(lx - (3 - i) * S.x * 0.034, cy + S.x * 0.006)
 		var on := 0.0
@@ -533,7 +533,7 @@ func _draw_lcd(S: Vector2, font: Font, r: Rect2) -> void:
 	var dh := r.size.y * 0.52
 	for i in n:
 		var x0 := r.position.x + cw * i
-		draw_string(font, Vector2(x0 + r.size.y * 0.25, r.position.y + r.size.y * 0.30), fields[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(r.size.y * 0.19), Color(LCD_ON, 0.5))
+		draw_string(font, Vector2(x0 + r.size.y * 0.25, r.position.y + r.size.y * 0.30), tr(fields[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(r.size.y * 0.19), Color(LCD_ON, 0.5))
 		var digits: String = fields[i][1]
 		var dw := dh * 0.52
 		var dx := x0 + r.size.y * 0.25
@@ -602,7 +602,7 @@ func _draw_power(S: Vector2, font: Font) -> void:
 	draw_line(c + Vector2(0, -r * 0.62), c + Vector2(0, -r * 0.12), ic, r * 0.13, true)
 	if held:
 		draw_arc(c, r * 1.25, -PI * 0.5, -PI * 0.5 + TAU * f, 40, Color(1.0, 0.45, 0.35), r * 0.16, true)
-		draw_string(font, c + Vector2(r * 1.7, r * 0.35), "Hold to turn off", HORIZONTAL_ALIGNMENT_LEFT, -1, int(S.x * 0.02), Color(1, 1, 1, 0.75))
+		draw_string(font, c + Vector2(r * 1.7, r * 0.35), tr("Hold to turn off"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(S.x * 0.02), Color(1, 1, 1, 0.75))
 
 ## Above the game: round the screen's corners like modern glass.
 func _draw_over() -> void:
@@ -658,8 +658,8 @@ func _draw_dpad(c: Vector2, u: float, k: float, font: Font) -> void:
 		_fill(PackedVector2Array([tip, arm - dir * u * 0.12 + side, arm - dir * u * 0.12 - side]), col)
 	var fs := int(u * 0.22)
 	if k > 0.01:
-		draw_string(font, Vector2(c.x - u * 1.5, c.y - L - u * 0.25), "HOP", HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(TEAL, k))
-		draw_string(font, Vector2(c.x - u * 1.5, c.y + L + u * 0.5), "SCOOT", HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(PINK, k))
+		draw_string(font, Vector2(c.x - u * 1.5, c.y - L - u * 0.25), tr("HOP"), HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(TEAL, k))
+		draw_string(font, Vector2(c.x - u * 1.5, c.y + L + u * 0.5), tr("SCOOT"), HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(PINK, k))
 
 func _draw_ab(z: Dictionary, u: float, k: float, bounce: float, font: Font) -> void:
 	var a: Vector2 = z.a
@@ -706,8 +706,8 @@ func _draw_ab(z: Dictionary, u: float, k: float, bounce: float, font: Font) -> v
 				for i in 3:
 					_disc(c + Vector2((-1 + i) * u * 0.2, u * 1.05), u * 0.055, Color(1.0, 0.85, 0.4, (0.9 if i < int(game.touch.letters) else 0.18) * k))
 		var ly: float = c.y + r + u * (0.55 if e[0] == "a" else 0.62) + (u * 0.2 if e[0] == "b" else 0.0)
-		draw_string(font, Vector2(c.x - u * 1.5, ly), e[3], HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(1, 1, 1, 0.6 * (1.0 - k)))
-		draw_string(font, Vector2(c.x - u * 1.5, ly), e[4], HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(1, 1, 1, 0.6 * k))
+		draw_string(font, Vector2(c.x - u * 1.5, ly), tr(e[3]), HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(1, 1, 1, 0.6 * (1.0 - k)))
+		draw_string(font, Vector2(c.x - u * 1.5, ly), tr(e[4]), HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, fs, Color(1, 1, 1, 0.6 * k))
 
 ## Hide / Pause: rubber pills in a moulded slot (0.8.46 polish, was a flat
 ## grey lozenge): the slot is cut into the shell, the pill sits proud of it
@@ -743,8 +743,8 @@ func _pill(r: Rect2, text: String, alpha: float, on: bool, font: Font, u: float)
 	# the label, debossed into the shell under the slot
 	var lp := Vector2(r.position.x, r.end.y + u * 0.42)
 	var fs := int(u * 0.2)
-	draw_string(font, lp + Vector2(0, maxf(1.0, u * 0.015)), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(INK, 0.7 * alpha))
-	draw_string(font, lp, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(1, 1, 1, 0.62 * alpha))
+	draw_string(font, lp + Vector2(0, maxf(1.0, u * 0.015)), tr(text), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(INK, 0.7 * alpha))
+	draw_string(font, lp, tr(text), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(1, 1, 1, 0.62 * alpha))
 
 static func _closed(p: PackedVector2Array) -> PackedVector2Array:
 	var c := p.duplicate()

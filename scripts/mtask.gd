@@ -81,7 +81,7 @@ func _finish() -> void:
 # ---------------------------------------------------------------- drawing helpers
 func _txt(ci: CanvasItem, s: String, pos: Vector2, size: int, col: Color, f: Font = null) -> void:
 	var fo: Font = f if f != null else font
-	ci.draw_string(fo, Vector2(pos.x - 1000.0, pos.y), s, HORIZONTAL_ALIGNMENT_CENTER, 2000.0, size, col)
+	ci.draw_string(fo, Vector2(pos.x - 1000.0, pos.y), String(TranslationServer.translate(s)), HORIZONTAL_ALIGNMENT_CENTER, 2000.0, size, col)
 
 ## A recessed plate (where a control sits).
 func _plate(ci: CanvasItem, r: Rect2, rad: float, col := INK) -> void:

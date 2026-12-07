@@ -202,6 +202,8 @@ var finale = {}
 var kite_override = false
 var kite_pos = Vector2.ZERO
 var input_latch = {"jump": false, "down": false, "gust": false, "letter": false}
+const I18n = preload("res://scripts/i18n.gd")
+var lang := "en"              # 0.8.46: the language in use (en, el, bg, ro)
 var autopilot = false
 var paused_from = ""
 var rescue_planned = {}   # {"chapter": c} or {"seg": n}
@@ -298,12 +300,19 @@ func _ready() -> void:
 			save.data.settings.graphics = a.substr(11)
 		if a.begins_with("--quality="):
 			forced_quality = ["low", "medium", "high"].find(a.substr(10))
+		if a.begins_with("--lang="):
+			save.data.settings.lang = a.substr(7)
 		if a.begins_with("--bench-cap="):
 			set_meta("bench_cap", int(a.substr(12)))
 		if a.begins_with("--bench="):
 			bench = {"out": a.substr(8), "frames": [], "script": [], "draws": [], "prims": [], "t": 0.0, "pace": "--bench-pace" in _args()}
 			Painter.profiling = true
 	_apply_settings()
+	# 0.8.46: the saved fullscreen choice (PC only: a browser needs a click first;
+	# captures and benchmarks keep the window they were given)
+	if bool(save.data.settings.get("fullscreen", false)) and not OS.has_feature("web") \
+			and not OS.has_feature("mobile") and capture_dir == "" and bench.size() == 0:
+		set_fullscreen(true)
 	if capture_dir != "":
 		_setup_capture()
 	# Returning players (any earlier progress) are never forced into it.
@@ -565,7 +574,7 @@ func _apply_pending_quality() -> void:
 	save.data.settings.auto_q = Art.Q
 	save.save()
 	if down and state != "title":
-		_toast("Graphics: " + str(get_meta("quality_name")) + " (smoother)", Vector2(get_viewport_rect().size.x * 0.5, get_viewport_rect().size.y * 0.2), Color(1, 1, 1, 0.7), 28)
+		_toast("Graphics: %s (smoother)" % str(get_meta("quality_name")), Vector2(get_viewport_rect().size.x * 0.5, get_viewport_rect().size.y * 0.2), Color(1, 1, 1, 0.7), 28)
 
 ## The Master slider controls the ident and the game. The Game bus fades
 ## independently, so the logo can play while music, effects and ambience wait.
@@ -598,6 +607,10 @@ func _apply_intro_audio_gain() -> void:
 
 func _apply_settings() -> void:
 	var st: Dictionary = save.data.settings
+	var was_lang := lang
+	lang = I18n.install(str(st.get("lang", "auto")))
+	if lang != was_lang:
+		_glyph_i = 0   # warm the new letters again
 	_apply_audio_settings()
 	touch.left_handed = st.left_handed
 	touch.scale_k = st.controls_scale
@@ -631,8 +644,23 @@ func _load_font(path: String, weight: int) -> Font:
 	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
 	# a touch of extra space between letters reads better on PC screens
 	v.spacing_glyph = 1
-	v.fallbacks = [sys]
+	# 0.8.46 languages: Fredoka has no Cyrillic, Greek or Romanian s/t-comma;
+	# Nunito covers Cyrillic and Romanian, Noto Sans covers Greek. Bundled, so
+	# the web build (no system fonts) shows them too.
+	var fb: Array = []
+	if path != BODY_FONT and ResourceLoader.exists(BODY_FONT):
+		var nv := FontVariation.new()
+		nv.base_font = load(BODY_FONT)
+		nv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+		fb.append(nv)
+	if ResourceLoader.exists(GREEK_FONT):
+		fb.append(load(GREEK_FONT))
+	fb.append(sys)
+	v.fallbacks = fb
 	return v
+
+const BODY_FONT := "res://assets/fonts/Nunito.ttf"
+const GREEK_FONT := "res://assets/fonts/NotoSans-SemiBold.ttf"
 
 func go_title() -> void:
 	_qb.clear()
@@ -1413,7 +1441,7 @@ func _on_fail() -> void:
 		tw.mistake()
 		hearts -= 1
 		seg_hits += 1
-		_toast("%d heart%s left" % [hearts, "" if hearts == 1 else "s"] if hearts > 0 else "Out of hearts", _kite_screen() + Vector2(0, -170), Color(1.0, 0.55, 0.65), 44)
+		_toast(("1 heart left" if hearts == 1 else "%d hearts left" % hearts) if hearts > 0 else "Out of hearts", _kite_screen() + Vector2(0, -170), Color(1.0, 0.55, 0.65), 44)
 	shake = 14.0 if save.data.settings.shake else 0.0
 	synth.play("fail")
 	kite.expr = "dizzy"
@@ -1595,6 +1623,31 @@ func _notification(what: int) -> void:
 		if loading or (state == "title" and not (garage_open or menu_dim)):
 			return
 		_back_pressed()
+	# 0.8.46: switching away (Alt-Tab, a phone call, the notification shade,
+	# another browser tab) pauses a run, so Kavi never runs into obstacles unseen
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		auto_pause()
+
+## 0.8.46: fullscreen on PC and in the browser (Settings > Graphics, F11,
+## Alt+Enter). The choice is remembered on PC; a browser asks again each visit.
+func is_fullscreen() -> bool:
+	var m := DisplayServer.window_get_mode()
+	return m == DisplayServer.WINDOW_MODE_FULLSCREEN or m == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+func set_fullscreen(on: bool) -> void:
+	if OS.has_feature("mobile"):
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	if not OS.has_feature("web") and bool(save.data.settings.get("fullscreen", false)) != on:
+		save.data.settings.fullscreen = on
+		save.save()
+
+## Pause on focus loss: only a live run, never a capture or a benchmark.
+func auto_pause() -> void:
+	if capture_dir != "" or bench.size() > 0 or autopilot:
+		return
+	if state in ["run", "recovery", "junction", "maint"]:
+		toggle_pause()
 
 ## The web build has no Quit (closing the tab is how you leave a web page).
 func can_quit() -> bool:
@@ -1623,6 +1676,7 @@ func _shutdown() -> void:
 	if _shut_down:
 		return
 	_shut_down = true
+	I18n.uninstall()   # 0.8.46: before the scripts are freed
 	if is_instance_valid(_intro_video):
 		_intro_video.stop()
 		_intro_video.stream = null
@@ -2269,6 +2323,7 @@ func _show_card(title: String, sub: String, delay := 0.4) -> void:
 
 # ------------------------------------------------------------------ HUD
 func _text(ci: Node2D, s: String, p: Vector2, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_CENTER, outline := 0) -> void:
+	s = tr(s)   # 0.8.46 languages (English passes straight through)
 	var w = 2000.0
 	var x = p.x - w * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (p.x if align == HORIZONTAL_ALIGNMENT_LEFT else p.x - w)
 	if outline > 0:
@@ -2291,6 +2346,12 @@ const GLYPH_COMBOS := [
 	[96, 14], [96, 0], [84, 14], [84, 0], [76, 8], [76, 0], [72, 12], [20, 0], [24, 0], [25, 6], [25, 0], [19, 4], [19, 0], [26, 6],
 ]
 var _glyph_i := 0
+## 0.8.46: the extra letters each language needs, warmed the same way
+const LANG_CHARS := {
+	"el": "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρσςτυφχψωάέήίόύώϊϋΐΰΆΈΉΊΌΎΏ«»",
+	"bg": "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯабвгдежзийклмнопрстуфхцчшщъьюя„“",
+	"ro": "ĂÂÎȘȚăâîșț„”",
+}
 
 func _warm_glyphs(ci: Node2D, budget_usec: int) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -2298,9 +2359,9 @@ func _warm_glyphs(ci: Node2D, budget_usec: int) -> void:
 		var c: Array = GLYPH_COMBOS[_glyph_i]
 		_glyph_i += 1
 		if c[1] > 0:
-			ci.draw_string_outline(font, Vector2(-4000, -4000), WARM_CHARS, HORIZONTAL_ALIGNMENT_LEFT, -1, c[0], c[1], Color(1, 1, 1, 0.01))
+			ci.draw_string_outline(font, Vector2(-4000, -4000), WARM_CHARS + LANG_CHARS.get(lang, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, c[0], c[1], Color(1, 1, 1, 0.01))
 		else:
-			ci.draw_string(font, Vector2(-4000, -4000), WARM_CHARS, HORIZONTAL_ALIGNMENT_LEFT, -1, c[0], Color(1, 1, 1, 0.01))
+			ci.draw_string(font, Vector2(-4000, -4000), WARM_CHARS + LANG_CHARS.get(lang, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, c[0], Color(1, 1, 1, 0.01))
 
 func _draw_hud(ci: Node2D) -> void:
 	if _glyph_i < GLYPH_COMBOS.size():
@@ -2541,7 +2602,7 @@ func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
 		widths.clear()
 		total = 0.0
 		for it in items:
-			var w: float = font.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0 + font.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 46.0
+			var w: float = font.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0 + font.get_string_size(tr(it[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 46.0
 			widths.append(w)
 			total += w
 		if total <= sz.x - 60.0:
@@ -2557,7 +2618,7 @@ func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
 		var kw: float = font.get_string_size(items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20.0
 		ci.draw_colored_polygon(Art.rrect(Rect2(x, y - 22, kw, 36), 9), Color(1, 1, 1, 0.16 * ka))
 		ci.draw_string(font, Vector2(x + 10, y + 5), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95 * ka))
-		ci.draw_string(font, Vector2(x + kw + 10, y + 5), items[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.7 * ka))
+		ci.draw_string(font, Vector2(x + kw + 10, y + 5), tr(items[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.7 * ka))
 		x += widths[i]
 
 func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
@@ -2609,8 +2670,13 @@ func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 	else:
 		_text(ci, str(int(score)), Vector2(sz.x * 0.5, top + 64), 60, Color(1, 0.98, 0.94), HORIZONTAL_ALIGNMENT_CENTER, 8)
 		var key = "best_daily" if mode == "daily" else "best_endless"
-		_text(ci, "best %d  ·  %s%s%s" % [int(save.data[key]), pal.name, "  ·  WILD x1.5" if route == "wild" else "",
-			("  ·  ZONE %d  ·  SIGNAL x%s" % [zone, str(snappedf(signal_mult, 0.01))]) if zone > 1 else ""], Vector2(sz.x * 0.5, top + 100), 24, Color(1, 1, 1, 0.6))
+		# 0.8.46 languages: each piece is translated on its own
+		var sub: String = tr("best %d") % int(save.data[key]) + "  ·  " + tr(pal.name)
+		if route == "wild":
+			sub += "  ·  " + tr("WILD x1.5")
+		if zone > 1:
+			sub += "  ·  " + tr("ZONE %d  ·  SIGNAL x%s") % [zone, str(snappedf(signal_mult, 0.01))]
+		_text(ci, sub, Vector2(sz.x * 0.5, top + 100), 24, Color(1, 1, 1, 0.6))
 		# best-chase: how far to the best, once it's within reach
 		var best_v := int(save.data[key])
 		if best_v > 0 and score > best_v * 0.75 and score < best_v:
@@ -2672,6 +2738,14 @@ func _set_input_mode(m: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_mouse_idle = 0.0
+	# 0.8.46: F11 or Alt+Enter switches fullscreen anywhere (PC and browser)
+	if event is InputEventKey and event.pressed and not event.echo and not OS.has_feature("mobile") \
+			and (event.keycode == KEY_F11 or (event.alt_pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER])):
+		set_fullscreen(not is_fullscreen())
+		get_viewport().set_input_as_handled()
+		if ui != null and ui.has_method("refresh_settings_page"):
+			ui.refresh_settings_page("graphics")
+		return
 	if loading:
 		if _web_gate and (event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventKey) and event.is_pressed():
 			_web_gate = false
@@ -3177,6 +3251,28 @@ func _setup_capture() -> void:
 			{"until": "maint_task", "max": 90.0}, {"do": "wait", "s": 0.3}, {"shot": "s-0-panel"}, {"do": "maint_report"},
 			{"until": "maint_end", "max": 30.0}, {"do": "wait", "s": 3.0}, {"shot": "s-1-after"}, {"do": "maint_report"},
 			{"until_state": "recovery", "max": 90.0}, {"do": "maint_report"}, {"do": "quit"}]
+		return
+	if "--langcap" in OS.get_cmdline_user_args():
+		# 0.8.46 languages: the main screens in the language given by --lang=
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.5}, {"shot": "l-0-title"},
+			{"do": "ui", "f": "show_settings"}, {"do": "wait", "s": 1.0}, {"shot": "l-1-settings"},
+			{"do": "page", "p": "access"}, {"do": "wait", "s": 1.0}, {"shot": "l-2-access"},
+			{"do": "ui", "f": "show_title"}, {"do": "wait", "s": 0.6}, {"do": "garage", "cat": "suit"}, {"do": "wait", "s": 1.2}, {"shot": "l-3-garage"},
+			{"do": "ui", "f": "show_title"}, {"do": "wait", "s": 0.6},
+			{"do": "maint_bot", "v": false}, {"do": "maint_lab", "kind": "relay", "task": "power"}, {"until": "maint_task", "max": 20.0}, {"do": "wait", "s": 0.9}, {"shot": "l-4-panel"},
+			{"do": "maint_bot", "v": true}, {"until": "maint_end", "max": 20.0}, {"do": "wait", "s": 0.5},
+			{"do": "endless"}, {"do": "autopilot", "on": true}, {"do": "wait", "s": 3.5}, {"shot": "l-5-run"},
+			{"do": "focus_out"}, {"do": "wait", "s": 1.0}, {"shot": "l-6-pause"}, {"do": "resume"},
+			{"do": "end_run"}, {"do": "wait", "s": 2.0}, {"shot": "l-7-results"}, {"do": "quit"}]
+		return
+	if "--focuscap" in OS.get_cmdline_user_args():
+		# 0.8.46: switching away mid-run pauses; the Graphics page has Fullscreen
+		save.data.tutorial_done = true
+		autopilot = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "endless"}, {"do": "wait", "s": 4.0}, {"shot": "f-0-running"},
+			{"do": "focus_out"}, {"do": "wait", "s": 1.2}, {"shot": "f-1-paused"}, {"do": "maint_report"},
+			{"do": "end_run"}, {"do": "wait", "s": 1.5}, {"do": "ui", "f": "show_settings"}, {"do": "page", "p": "graphics"}, {"do": "wait", "s": 1.0}, {"shot": "f-2-graphics"}, {"do": "quit"}]
 		return
 	if "--dailycap" in OS.get_cmdline_user_args():
 		# 0.8.46 (owner: "add towers to daily relay"): a relay, then the country's tower
@@ -3813,6 +3909,16 @@ func _capture_tick(dt: float) -> void:
 		"daily":
 			start_endless(true)
 			card = {}
+		"focus_out":
+			# act as a real player: the capture/autopilot guard is lifted for this one call
+			var cd = capture_dir
+			var ap = autopilot
+			capture_dir = ""
+			autopilot = false
+			_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			capture_dir = cd
+			autopilot = ap
+			print("focus: after focus-out the state is %s" % state)
 		"end_run":
 			_end_run()
 		"force_junction":
@@ -4032,8 +4138,16 @@ func _draw_plane_game(ci: Node2D) -> void:
 		var ha := clampf((state_t - 2.5) / 0.6, 0.0, 1.0) * (0.75 + 0.25 * sin(t * 3.0))
 		var hsz := get_viewport_rect().size
 		var hu := ui_scale()   # bigger on the handheld's tall screen (0.8.46)
-		var verb := "tap" if OS.has_feature("mobile") or get_meta("deck_active", false) else "click"
-		_text(ci, "Tip: %s near the paper plane to steer it to %s" % [verb, HERO], Vector2(hsz.x * 0.29, hsz.y * 0.25 + 120.0 * hu), int(26 * hu), Color(1, 0.95, 0.85, ha * appear), HORIZONTAL_ALIGNMENT_CENTER, int(6 * hu))
+		var tip := "Tip: tap near the paper plane to steer it to %s" if OS.has_feature("mobile") or get_meta("deck_active", false) \
+			else "Tip: click near the paper plane to steer it to %s"
+		# 0.8.46 languages: a long tip shrinks to fit the left of the screen
+		var tip_s: String = tr(tip) % HERO
+		var tip_fs := int(26 * hu)
+		var tip_w := font.get_string_size(tip_s, HORIZONTAL_ALIGNMENT_LEFT, -1, tip_fs).x
+		var tip_room := hsz.x * 0.29 * 2.0 - 140.0
+		if tip_w > tip_room:
+			tip_fs = maxi(int(tip_fs * tip_room / tip_w), 12)
+		_text(ci, tip_s, Vector2(hsz.x * 0.29, hsz.y * 0.25 + 120.0 * hu), tip_fs, Color(1, 0.95, 0.85, ha * appear), HORIZONTAL_ALIGNMENT_CENTER, int(6 * hu))
 	_draw_title_poem(ci)
 	if plane_delivered > 0:
 		var sz := get_viewport_rect().size
@@ -5149,7 +5263,7 @@ func _draw_bubble(ci: Node2D) -> void:
 	var tx := clampf((kp.x - c.x) / pop, -bw * 0.5 + 34.0, bw * 0.5 - 34.0)
 	var tail := PackedVector2Array([Vector2(tx + 6.0 * side, bh * 0.5 - 2), Vector2(tx + 26.0 * side, bh * 0.5 - 2), Vector2(tx, bh * 0.5 + 18)])
 	ci.draw_colored_polygon(tail, Color(1.0, 0.98, 0.94, a))
-	ci.draw_multiline_string(font_body, Vector2(-tw * 0.5, -bh * 0.5 + 30.0), _bubble.text, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, -1, Color(0.12, 0.12, 0.20, a))
+	ci.draw_multiline_string(font_body, Vector2(-tw * 0.5, -bh * 0.5 + 30.0), tr(_bubble.text), HORIZONTAL_ALIGNMENT_CENTER, tw, fs, -1, Color(0.12, 0.12, 0.20, a))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Garage letter preview (0.8.33): picking a letter colour makes Kavi throw one,

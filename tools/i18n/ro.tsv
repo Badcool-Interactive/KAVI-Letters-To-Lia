@@ -1,0 +1,705 @@
+# Romanian (ro) glossary
+# Gust = Rafală; Tailwind = Vânt din spate; Hop = Salt / Sari; Scoot = Alunecă; Swoop = Plonjon
+# Stamps = Timbre; Sparks = Scântei; Relay = Releu; tower = turn; mast = catarg
+# Garage = Garaj; Stamp Book = Album de timbre; Missions = Misiuni; Kind Mode = Mod Blând
+# Daily Relay = Releul zilnic; The Endless Road = Drumul fără sfârșit; Scenic View = Priveliște
+# Yiayia Froso = Bunica Froso; courier = curier; Lab = Laborator
+shader_type canvas_item;\nrender_mode blend_add;\n	shader_type canvas_item;\nrender_mode blend_add;\n
+shader_type canvas_item;\n	shader_type canvas_item;\n
+The Amber Shore	Țărmul de Chihlimbar
+Greece	Grecia
+Lanternwood	Pădurea Felinarelor
+Bulgaria	Bulgaria
+Mirrorwater	Apa-Oglindă
+Danube · Bulgaria and Romania	Dunărea · Bulgaria și România
+Starfall Heights	Culmile Stelelor
+Romania	România
+Marek	Marek
+Nana Vira	Nana Vira
+Zip	Zip
+Bogdan & Sharo	Bogdan & Sharo
+Whole costumes Kavi wears over his body.	Costume întregi pe care Kavi le poartă pe tot corpul.
+The colour of his shell and trims.	Culoarea carcasei și a marginilor.
+The glow colour of his screen face.	Culoarea strălucirii feței lui de pe ecran.
+The shape of his eyes on the screen.	Forma ochilor de pe ecran.
+His scarf colour and pattern.	Culoarea și modelul eșarfei.
+The little ornament on his antenna.	Mica podoabă de pe antenă.
+Accessories: glasses, a bow, a flower, headphones, a crown.	Accesorii: ochelari, fundă, floare, căști, coroană.
+His courier bag.	Geanta lui de curier.
+What he leaves behind while running: stars, hearts, petals, snow.	Ce lasă în urmă când aleargă: stele, inimi, petale, zăpadă.
+The colour of the paper-plane letters he throws (C key / small button).	Culoarea avioanelor de hârtie pe care le aruncă (tasta C / butonul mic).
+Suits	Costume
+Paint	Vopsea
+Visor	Vizor
+Faces	Fețe
+Scarves	Eșarfe
+Antenna	Antenă
+Extras	Extra
+Bags	Genți
+Trails	Dâre
+Letters	Scrisori
+Sunset Orange	Portocaliu de apus
+Sky Blue	Albastru cer
+Rose	Roz
+Honey Gold	Auriu de miere
+Mint	Mentă
+Violet	Violet
+Candy Stripes	Dungi dulci
+Rainbow	Curcubeu
+Cyan Glow	Strălucire cyan
+Sunny	Însorit
+Bubblegum	Roz de gumă
+Lime	Lime
+Lavender	Lavandă
+Classic	Clasic
+Midnight	Miez de noapte
+Coral Reef	Recif de corali
+Forest	Pădure
+Bubble Pink	Roz bule
+Diamond	Diamant
+Star	Stea
+Heart	Inimă
+Leaf	Frunză
+Courier eyes	Ochi de curier
+Button eyes	Ochi-nasture
+Star eyes	Ochi-stea
+Soft crescents	Semilune blânde
+Courier satchel	Geantă de curier
+Mint daypack	Rucsac mentă
+Plum postbag	Poștalion prună
+Golden rolltop	Rulou auriu
+Nothing	Nimic
+Round glasses	Ochelari rotunzi
+Red bow	Fundă roșie
+Daisy	Margaretă
+Headphones	Căști
+Little crown	Coroniță
+Wind (classic)	Vânt (clasic)
+Stars	Stele
+Hearts	Inimi
+Petals	Petale
+Snowflakes	Fulgi de nea
+Paper white	Alb hârtie
+Blush pink	Roz pal
+Sky	Cer
+Gold	Aur
+Courier	Curier
+Kitty	Pisicuță
+Explorer	Explorator
+Astro Bubble	Astro Bulă
+Teapot	Ceainic
+Bunny	Iepuraș
+Blocky	Cubic
+Sprout	Mugur
+Lion	Leu
+Bear	Urs
+Fox	Vulpe
+Panda	Panda
+Frog	Broscuță
+Penguin	Pinguin
+Bee	Albină
+Dino	Dino
+Tiger	Tigru
+Axolotl	Axolotl
+Bat	Liliac
+Red Panda	Panda roșu
+Otter	Vidră
+Turtle	Țestoasă
+%d %s	%d %s
+Sparks	Scântei
+Stamps	Timbre
+Letters to Lia	Scrisori către Lia
+Every mile I walk is a line I write, and every line ends with you.	Fiecare milă pe care o merg e un rând scris, și fiecare rând se termină cu tine.
+Stars are only stamps on the envelope of the night.	Stelele sunt doar timbre pe plicul nopții.
+The road is long and my boots are small, but a letter is light, and I carry it all.	Drumul e lung și cizmele-mi sunt mici, dar o scrisoare e ușoară și o duc pe toată.
+Wind, if you reach her first, tell her I am coming.	Vântule, dacă ajungi la ea primul, spune-i că vin.
+Mountains are only hills that dreamed a little bigger.	Munții sunt doar dealuri care au visat un pic mai mare.
+The sea writes waves. I write footsteps.	Marea scrie valuri. Eu scriu pași.
+I have no wings, only somewhere to be.	N-am aripi, doar un loc unde trebuie să ajung.
+A poem is a road you can fold into your pocket.	O poezie e un drum pe care îl poți plia în buzunar.
+Rain on my screen, sun on my scarf: every weather walks me closer.	Ploaie pe ecranul meu, soare pe eșarfă: orice vreme mă apropie de tine.
+Kavi	Kavi
+Lia	Lia
+Yiayia Froso waves from her doorstep: \"The mast went dark again! Eat something after, little courier.\"	Bunica Froso flutură de pe prag: \"Catargul s-a stins iar! Mănâncă ceva după aia, micule curier.\"
+The shopkeeper calls out: \"Kavi! The signal's down since morning. Can you take a look?\"	Negustorul strigă: \"Kavi! Semnalul e căzut de dimineață. Te uiți și tu?\"
+A kid runs over: \"The tower's broken! Can you fix it? Can you? Can you?\"	Un copil aleargă spre el: \"Turnul s-a stricat! Îl repari? Îl repari? Îl repari?\"
+A farmer tips her hat: \"Welcome, courier. That old mast needs your hands.\"	O fermieră își ridică pălăria: \"Bun venit, curierule. Catargul ăla bătrân are nevoie de mâinile tale.\"
+%s: %s	%s: %s
+Chapter %d · %s	Capitolul %d · %s
+Welcome, courier	Bun venit, curierule
+%s runs on his own. You make the moves.	%s aleargă singur. Tu alegi mișcările.
+YOU'RE READY!	EȘTI GATA!
+The Endless Road	Drumul fără sfârșit
+Daily Relay	Releu zilnic
+How far will %s's tailwind carry?	Cât de departe îl duce vântul din spate pe %s?
+Flawless! The wind picks up	Perfect! Vântul se întețește
+ZONE %d  ·  Signal x%s	ZONA %d  ·  Semnal x%s
+Yiayia Froso insists: \"Eat! You're all circuits and no koulouri!\"	Bunica Froso insistă: \"Mănâncă! Ești numai circuite și niciun covrig!\"
+A shopkeeper hands Kavi cold water. \"For the road, little courier.\"	Un negustor îi dă lui Kavi apă rece. \"Pentru drum, micule curier.\"
+Message from Lia: \"I painted the sunrise for you today.\"	Mesaj de la Lia: \"Azi am pictat răsăritul pentru tine.\"
+Kavi checks the map. Lia is getting closer.	Kavi se uită pe hartă. Lia e tot mai aproape.
+Snap! A new memory for the scrapbook.	Clic! O amintire nouă pentru album.
+Kids cheer from the roadside: \"Go, Kavi, go!\"	Copiii strigă de pe marginea drumului: \"Hai, Kavi, hai!\"
+A farmer shares a ripe peach from the orchard.	O fermieră îi dă o piersică coaptă din livadă.
+Message from Lia: \"The storks came back today. I saved you a sketch.\"	Mesaj de la Lia: \"Berzele s-au întors azi. Ți-am păstrat un desen.\"
+Message from Lia: \"Grandma calls me Cornelia when I'm late for dinner. You can keep calling me Lia.\"	Mesaj de la Lia: \"Bunica îmi spune Cornelia când întârzii la cină. Tu poți să-mi spui mai departe Lia.\"
+Message from Lia: \"You promised you'd come. Every letter is a step closer.\"	Mesaj de la Lia: \"Ai promis că vii. Fiecare scrisoare e un pas mai aproape.\"
+Kavi writes in his notebook: \"Every mile I walk is a line I write, and every line ends with you.\"	Kavi scrie în caiet: \"Fiecare milă pe care o merg e un rând scris, și fiecare rând se termină cu tine.\"
+Kavi writes in his notebook: \"Stars are only stamps on the envelope of the night.\"	Kavi scrie în caiet: \"Stelele sunt doar timbre pe plicul nopții.\"
+Kavi writes in his notebook: \"Wind, if you reach her first, tell her I am coming.\"	Kavi scrie în caiet: \"Vântule, dacă ajungi la ea primul, spune-i că vin.\"
+Kavi writes in his notebook: \"The sea writes waves. I write footsteps.\"	Kavi scrie în caiet: \"Marea scrie valuri. Eu scriu pași.\"
+Chapter done!  +%d Stamps   +%d Sparks	Capitol terminat!  +%d Timbre   +%d Scântei
+WILD ROUTE	RUTĂ SĂLBATICĂ
+SCENIC ROUTE	RUTĂ PITOREASCĂ
+%s swoops in out of nowhere!  Kavi: \"THANK YOU!!\"  %s: \"Anytime, little courier. Ride safe!\"	%s apare de nicăieri!  Kavi: \"MULȚUMESC!!\"  %s: \"Oricând, micule curier. Drum bun!\"
+THANK YOU!	MULȚUMESC!
+Rescued by 	Salvat de 
+Maintenance Lab	Laborator
+Small relay	Releu mic
+Major tower	Turn mare
++ memory: 	+ amintire: 
+Lia: \"You came all this way...\"   Kavi: \"I promised I'd come.\"	Lia: \"Ai venit atât de departe...\"   Kavi: \"Am promis că vin.\"
+Out of hearts	Fără inimi
+Try again!	Mai încearcă!
++%d Stamps   +%d Sparks	+%d Timbre   +%d Scântei
+SWOOP!	PLONJON!
+PERFECT GUST	RAFALĂ PERFECTĂ
+SHOO!	HAI, ZBOARĂ!
+BULLSEYE!	ÎN ȚINTĂ!
+PERFECT BLOOM	FLOARE PERFECTĂ
+SKY HOP!	SALT PE CER!
+nice glide	planare reușită
+oops! (Kind Mode)	hopa! (Mod Blând)
+NEW BEST!	RECORD NOU!
+%d m	%d m
+MISSION COMPLETE!	MISIUNE ÎNDEPLINITĂ!
+%s   +%d Stamps	%s   +%d Timbre
+Stamp Book: %s page complete!  +%d Sparks	Album de timbre: pagina %s e completă!  +%d Scântei
+TAILWIND x%d	VÂNT DIN SPATE x%d
+HOP  ·  press UP (Space)  —  hold for a higher jump. Jump late for PERFECT.	SALT  ·  apasă SUS (Space)  —  ține apăsat pentru un salt mai înalt. Sari târziu pentru PERFECT.
+SCOOT  ·  hold DOWN to slide under. Start late for PERFECT.	ALUNECĂ  ·  ține apăsat JOS ca să aluneci pe dedesubt. Începe târziu pentru PERFECT.
+Jump right at the edge of a gap for a PERFECT.	Sari fix la marginea prăpastiei pentru un PERFECT.
+HOVER  ·  keep holding UP after a jump to glide on your thrusters.	PLUTEȘTE  ·  ține apăsat SUS după salt ca să plutești cu propulsoarele.
+GUST  ·  press GUST (X) to blow the gate open. Closer = PERFECT.	RAFALĂ  ·  apasă RAFALĂ (X) ca să deschizi poarta cu suflul. Mai aproape = PERFECT.
+LETTER  ·  press LETTER (C): the paper plane rings the bell and drops the bridge.	SCRISOARE  ·  apasă SCRISOARE (C): avionul de hârtie sună clopoțelul și coboară podul.
+DIVE  ·  jump, then press DOWN in the air to slam the bloom. It bounces you sky-high.	PICAJ  ·  sari, apoi apasă JOS în aer ca să lovești floarea. Te aruncă sus de tot.
+RUNAWAY CART  ·  it rolls toward you, so HOP a little earlier than usual.	CĂRUȚ FUGAR  ·  vine spre tine, așa că sari ceva mai devreme ca de obicei.
+PIGEONS  ·  SCOOT under them (DOWN), or GUST (X) to shoo them away.	PORUMBEI  ·  ALUNECĂ pe sub ei (JOS) sau dă o RAFALĂ (X) ca să-i alungi.
+PARCEL TOWER  ·  HOLD UP for a big hop, and keep holding to hover over the top.	TURN DE COLETE  ·  ȚINE SUS pentru un salt mare și continuă să ții ca să plutești peste vârf.
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"()+-x%/·\u201c\u201d\u2014\u00eb	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"()+-x%/·\u201c\u201d\u2014\u00eb
+Every letter was a step to you.	Fiecare scrisoare a fost un pas spre tine.
+W / Up / Space	W / Up / Space
+Hop · hold to hover	Salt · ține apăsat să plutești
+S / Down	S / Down
+Scoot · dive in air	Alunecare · picaj în aer
+Gust	Rafală
+Letter	Scrisoare
+P / Esc	P / Esc
+Pause	Pauză
+W / Up	W / Up
+Hop	Salt
+Scoot	Alunecă
+PRACTICE RUN	ALERGARE DE ANTRENAMENT
+%.1f km to Lia  ·  %s	%.1f km până la Lia  ·  %s
+MAINTENANCE LAB	LABORATOR DE ÎNTREȚINERE
+dev only  ·  Esc / Back for the menu	doar pentru dezvoltatori  ·  Esc / Înapoi pentru meniu
+%d to beat your best	încă %d până la recordul tău
++1 Spark	+1 Scânteie
++%d Stamps	+%d Timbre
+%s / %s	%s / %s
+Whoa, too many pushes!	Hopa, prea multe împingeri!
+Letter delivered!	Scrisoare livrată!
+Letters delivered: %d	Scrisori livrate: %d
+Hello!	Salut!
+Hi there!	Bună!
+Wheee	Iuhuu
+Ahoy!	Ohoi!
+Wheeeee!	Iuhuuuu!
+Sending love!	Trimit dragoste!
+Toot toot!	Tut tut!
+Tweet!	Cip cirip!
+Shall I compare thee to a summer's day? / Thou art more lovely and more temperate.	Să te asemăn cu o zi de vară? / Tu ești mai dulce și mai blândă.
+William Shakespeare	William Shakespeare
+So long as men can breathe or eyes can see, / So long lives this, and this gives life to thee.	Cât oamenii respiră și ochii văd, / Atât trăiește asta și îți dă viață ție.
+My bounty is as boundless as the sea, / My love as deep.	Generozitatea mea e fără margini ca marea, / iubirea mea la fel de adâncă.
+William Shakespeare, Romeo and Juliet	William Shakespeare, Romeo și Julieta
+How do I love thee? Let me count the ways.	Cum te iubesc? Lasă-mă să număr felurile.
+Elizabeth Barrett Browning	Elizabeth Barrett Browning
+O my Luve's like a red, red rose / That's newly sprung in June.	Iubirea mea e ca un trandafir roșu, roșu, / Ce abia a înflorit în iunie.
+Robert Burns	Robert Burns
+And I will love thee still, my dear, / Till a' the seas gang dry.	Și te voi iubi mereu, iubito, / Până când mările s-or usca.
+My heart is like a singing bird.	Inima mea e ca o pasăre care cântă.
+Christina Rossetti	Christina Rossetti
+She walks in beauty, like the night / Of cloudless climes and starry skies.	Ea merge în frumusețe, ca noaptea / Din ținuturi senine și ceruri înstelate.
+Lord Byron	Lord Byron
+Grow old along with me! / The best is yet to be.	Îmbătrânește alături de mine! / Ce-i mai bun abia urmează.
+Robert Browning	Robert Browning
+Tread softly because you tread on my dreams.	Calcă ușor, căci calci pe visele mele.
+W. B. Yeats	W. B. Yeats
+And the sunlight clasps the earth, / And the moonbeams kiss the sea.	Și lumina soarelui cuprinde pământul, / Iar razele lunii sărută marea.
+Percy Bysshe Shelley	Percy Bysshe Shelley
+Life has loveliness to sell.	Viața are frumusețe de vânzare.
+Sara Teasdale	Sara Teasdale
+\"Hope\" is the thing with feathers / That perches in the soul.	\"Speranța\" e lucrul cu pene / Care se cuibărește în suflet.
+Emily Dickinson	Emily Dickinson
+Come live with me and be my love.	Vino să trăiești cu mine și fii iubirea mea.
+Christopher Marlowe	Christopher Marlowe
+Forever is composed of Nows.	Veșnicia e alcătuită din Acumuri.
+That Love is all there is / Is all we know of Love.	Că Iubirea e tot ce există / Este tot ce știm despre Iubire.
+If you shed tears when you miss the sun, / you also miss the stars.	Dacă verși lacrimi când simți lipsa soarelui, / vei simți lipsa și a stelelor.
+Rabindranath Tagore	Rabindranath Tagore
+Let life be beautiful like summer flowers / and death like autumn leaves.	Fie viața frumoasă ca florile verii / și moartea ca frunzele toamnei.
+The butterfly counts not months but moments, / and has time enough.	Fluturele nu numără luni, ci clipe, / și are timp destul.
+Whatever our souls are made of, / his and mine are the same.	Din orice ar fi făcute sufletele noastre, / al lui și al meu sunt la fel.
+Emily Bront\u00eb, Wuthering Heights	Emily Brontë, La răscruce de vânturi
+A thing of beauty is a joy for ever.	Un lucru frumos e o bucurie pe veci.
+John Keats	John Keats
+The course of true love never did run smooth.	Drumul adevăratei iubiri n-a fost niciodată neted.
+Love looks not with the eyes, but with the mind.	Iubirea nu privește cu ochii, ci cu mintea.
+Doubt thou the stars are fire... / But never doubt I love.	Te poți îndoi că stelele sunt foc... / Dar nu te îndoi că te iubesc.
+William Shakespeare, Hamlet	William Shakespeare, Hamlet
+from Kavi's notebook	din caietul lui Kavi
+Master	Maestru
+Click or tap to start	Apasă sau atinge ca să începi
+%d minutes of play	%d minute de joacă
+A good moment to stretch, blink and sip some water.	E un moment bun să te întinzi, să clipești și să bei puțină apă.
+%d min %d s	%d min %d s
+Frame time %.1f ms   ·   Graphics chip %.1f ms	Timp pe cadru %.1f ms   ·   Cip grafic %.1f ms
+Drawing size %dx%d   ·   Screen %dx%d	Mărime desen %dx%d   ·   Ecran %dx%d
+Device: %s	Dispozitiv: %s
+Frames measured: %d	Cadre măsurate: %d
+%.0f fps	%.0f fps
+1%% low %.0f   0.1%% low %.0f	1%% jos %.0f   0.1%% jos %.0f
+frame %.1f ms   gpu %.1f ms   draw %.1f ms	cadru %.1f ms   gpu %.1f ms   desen %.1f ms
+Benchmark: 10 seconds...	Test de performanță: 10 secunde...
+Low	Mic
+Medium	Mediu
+High	Mare
+Benchmark: %.0f fps average, %.0f fps 1%% low. Picked %s (Auto).	Test: %.0f fps în medie, %.0f fps 1%% jos. Ales: %s (Auto).
+Roses are red, robots are... metal?	Trandafirii sunt roșii, roboții sunt... de metal?
+Lia, you are like a stamp. Wait, no.	Lia, ești ca un timbru. Stai, nu.
+Ode to a sock. Hmm. Let's not.	Odă unui ciorap. Hmm. Mai bine nu.
+The moon is round. Also cheese? No.	Luna e rotundă. Și brânza? Nu.
+Beep boop, I love... um... soup?	Bip bop, te iubesc... ăă... ciorbă?
+My heart goes ding! Like a bell. A loud one.	Inima îmi face ding! Ca un clopoțel. Unul zgomotos.
+Haha... I'll try again!	Haha... mai încerc o dată!
+*yawn*... wake me up when we run!	*căscat*... trezește-mă când alergăm!
+I wanna see Liaaaa!	Vreau s-o văd pe Liaaaa!
+When are we going to Liaaa???	Când mergem la Liaaa???
+I look amazing. Can we GO now?	Arăt grozav. Putem PLECA acum?
+Lia is waiting... and I'm trying on hats.	Lia așteaptă... iar eu probez pălării.
+Pleeease press Play!	Te rooog apasă Start!
+Okay okay, but which one would LIA like?	Bine, bine, dar pe care ar vrea-o LIA?
+WAAAAAAH!	BUHUUU!
+I was SO close to Lia...	Eram ATÂT de aproape de Lia...
+*sniff* ...one more try?	*snif* ...încă o încercare?
+Dang it!	Of!
+I meant to do that.	Voiam să fac asta.
+Nooooo! Not fair!!	Nuuuu! Nu e corect!!
+...okay. One more run.	...bine. Încă o alergare.
+Lighthouse Mast	Catargul Farului
+Forest Mast	Catargul Pădurii
+River Mast	Catargul Râului
+Summit Mast	Catargul Culmii
+Relay R-%02d	Releu R-%02d
+Tower offline ahead	Turn oprit în față
+Relay offline ahead	Releu oprit în față
+Signal transmitted	Semnal transmis
+Power restored	Curent restabilit
++1 heart	+1 inimă
+Relay	Releu
+ONLINE	PORNIT
+STEP DONE	PAS TERMINAT
+OFFLINE	OPRIT
+Step %d of %d  ·  No rush, Kavi is safe here	Pasul %d din %d  ·  Fără grabă, Kavi e în siguranță aici
+No rush, Kavi is safe here	Fără grabă, Kavi e în siguranță aici
+Connection established	Conexiune stabilită
+Address confirmed	Adresă confirmată
+Done	Gata
+Make %d perfect moves in one run	Fă %d mișcări perfecte într-o alergare
+Make %d perfect moves	Fă %d mișcări perfecte
+Reach Tailwind x%d	Atinge Vânt din spate x%d
+Ring %d bells with letters	Sună %d clopoței cu scrisori
+Gust open %d gates	Deschide %d porți cu Rafale
+Shoo %d flocks of pigeons	Alungă %d stoluri de porumbei
+Swoop %d times	Plonjează de %d ori
+Bounce off %d blooms	Sari de pe %d flori
+Run %d m in one run	Aleargă %d m într-o alergare
+Score %d in one run	Fă %d puncte într-o alergare
+Restore %d relays or towers	Repară %d relee sau turnuri
+Finish %d stretches without a bump	Termină %d tronsoane fără nicio lovitură
+Finish %d story chapters	Termină %d capitole din poveste
+Restore power	Repornește curentul
+Flip every switch to ON	Mută toate comutatoarele pe ON
+Arrows to choose  ·  Enter / A to use	Săgeți ca să alegi  ·  Enter / A ca să folosești
+Set the relay address	Setează adresa releului
+Roll the drums to match the tag, then press SEND	Rotește tamburii să se potrivească cu eticheta, apoi apasă TRIMITE
+Left / Right to choose  ·  Up / Down to roll  ·  Enter / A on SEND	Stânga / Dreapta ca să alegi  ·  Sus / Jos ca să rotești  ·  Enter / A pe TRIMITE
+SEND SIGNAL TO	TRIMITE SEMNAL LA
+SEND	TRIMITE
+%d / %d drums match	%d / %d tamburi potriviți
+Reconnect the cables	Reconectează cablurile
+Plug each cable into the socket with the same shape	Bagă fiecare cablu în mufa cu aceeași formă
+Up / Down to choose a cable  ·  Enter / A to pick it up	Sus / Jos ca să alegi un cablu  ·  Enter / A ca să-l iei
+Up / Down to choose a socket  ·  Enter / A to plug in  ·  Left to put it back	Sus / Jos ca să alegi o mufă  ·  Enter / A ca să conectezi  ·  Stânga ca să-l pui înapoi
+%d / %d connected	%d / %d conectate
+Flip every switch up to ON	Mută toate comutatoarele în sus, pe ON
+Left / Right to choose  ·  Up or Enter / A to flip	Stânga / Dreapta ca să alegi  ·  Sus sau Enter / A ca să muți
+MAIN BUS  %d / %d	MAGISTRALA  %d / %d
+L%d	L%d
+Game	Joc
+Show controls	Arată comenzile
+GAME CONTROLS	COMENZILE JOCULUI
+MENU CONTROLS	COMENZILE MENIULUI
+HI-SCORE	RECORD
+Hold to turn off	Ține apăsat ca să oprești
+OK	OK
+Tap the top of the left pad	Atinge partea de sus a padului din stânga
+Jump right at the edge: 	Sari fix la margine: 
+tap the top of the left pad	atinge partea de sus a padului din stânga
+HOP toward the flower	SARI spre floare
+Get airborne first: 	Mai întâi ia-ți zborul: 
+RUNAWAY CART!	CĂRUȚ FUGAR!
+It rolls toward you, so hop a little early: 	Vine spre tine, așa că sari un pic mai devreme: 
+BIG HOP	SALT MARE
+Tap and HOLD the top of the left pad	Atinge și ȚINE partea de sus a padului din stânga
+ to clear the tall parcel tower	 ca să treci de turnul înalt de colete
+HOLD to HOVER	ȚINE ca să PLUTEȘTI
+Keep your thumb on the top of the left pad	Ține degetul pe partea de sus a padului din stânga
+: the thrusters glide over wide gaps	: propulsoarele plutesc peste prăpăstii largi
+DIVE!	PICAJ!
+Tap the bottom of the left pad	Atinge partea de jos a padului din stânga
+ in the air to slam the bloom	 în aer ca să lovești floarea
+ in the air, keep holding to turbo-slide	 în aer, ține apăsat pentru alunecare turbo
+Hold the bottom of the left pad	Ține apăsat partea de jos a padului din stânga
+ to slide under	 ca să aluneci pe dedesubt
+Tap the big right button	Atinge butonul mare din dreapta
+: blow the gate open	: deschide poarta cu suflul
+ to Gust the pigeons away (or scoot under them)	 ca să alungi porumbeii cu o Rafală (sau alunecă pe sub ei)
+Tap the small right button	Atinge butonul mic din dreapta
+: the paper plane rings the bell	: avionul de hârtie sună clopoțelul
+Button	Buton
+Label	Etichetă
+Scenic View	Priveliște
+No obstacles, just Kavi running through Europe.	Fără obstacole, doar Kavi care aleargă prin Europa.
+Country	Țară
+The whole journey	Toată călătoria
+The Danube	Dunărea
+Look	Aspect
+Like Settings	Ca în Setări
+Day	Zi
+Evening	Seară
+Sounds	Sunete
+Music + world	Muzică + lume
+World only	Doar lumea
+Quiet	Liniște
+Start	Start
+Back	Înapoi
+Tour	Tur
+Back  (Esc)	Înapoi  (Esc)
+Continue the journey	Continuă călătoria
+Play story	Joacă povestea
+Chapter %d  ·  %s	Capitolul %d  ·  %s
+Carry the letters all the way to %s	Du scrisorile până la %s
+Endless Road	Drumul fără sfârșit
+Missions	Misiuni
+Missions  ·  %d / %d stamps	Misiuni  ·  %d / %d timbre
+Garage	Garaj
+Settings	Setări
+Tutorial	Tutorial
+Quit	Ieșire
+Watch a short ad: +1 Spark (%d left today)	Vezi o reclamă scurtă: +1 Scânteie (încă %d azi)
+%d Stamps	%d Timbre
+%d Sparks	%d Scântei
+Best	Record
+Story	Poveste
+Endless	Fără sfârșit
+Daily	Zilnic
+%s  %d	%s  %d
+DEVELOPER BUILD  ·  Labs in Settings  ·  free Garage  ·  not for players	VERSIUNE DEZVOLTATOR  ·  Laboratoare în Setări  ·  Garaj gratis  ·  nu pentru jucători
+Swap %d Stamps for 1 Spark	Schimbă %d Timbre pe 1 Scânteie
+1 Spark for %d Stamps	1 Scânteie pentru %d Timbre
+Developer build: everything is free here. Release builds charge Stamps and Sparks.	Versiune dezvoltator: aici totul e gratis. Versiunile publice costă Timbre și Scântei.
+Wearing	Purtat
+Free	Gratis
+Owned	Al tău
+Not enough yet	Încă nu ajunge
+Dev only: try the new relay and tower repairs without a long run.	Doar pentru dezvoltatori: încearcă noile reparații de relee și turnuri fără o alergare lungă.
+Relays and towers in real runs, the Daily Relay too (on by default).	Relee și turnuri în alergări adevărate, și în Releul zilnic (pornit implicit).
+Fill the whole screen. F11 or Alt+Enter switch it at any time.	Umple tot ecranul. F11 sau Alt+Enter îl schimbă oricând.
+Like a phone's app timer: a gentle note after this much play, at the next calm moment.	Ca temporizatorul de aplicații al unui telefon: o notă blândă după atâta joacă, în următorul moment liniștit.
+Wait for Continue, or carry on by itself after a few seconds.	Așteaptă Continuă, sau merge mai departe singur după câteva secunde.
+How many switches, cables and number drums each repair has.	Câte comutatoare, cabluri și tamburi cu numere are fiecare reparație.
+A repaired relay gives back one lost heart, like a checkpoint.	Un releu reparat dă înapoi o inimă pierdută, ca un punct de control.
+Which country the Lab road runs through.	Prin ce țară trece drumul din Laborator.
+Volumes for the whole game, the music, sound effects and the sounds of the world.	Volumul pentru tot jocul, muzică, efecte sonore și sunetele lumii.
+How detailed and smooth the game looks. Auto picks what suits this device.	Cât de detaliat și fluid arată jocul. Auto alege ce se potrivește dispozitivului.
+Button size and which hand the touch buttons are for.	Mărimea butoanelor și pentru ce mână sunt butoanele tactile.
+Options that make the game gentler or calmer.	Opțiuni care fac jocul mai blând sau mai calm.
+Version, where to get updates, and who made the game.	Versiunea, de unde iei actualizări și cine a făcut jocul.
+Everything at once, including the studio intro.	Totul deodată, inclusiv introducerea studioului.
+The soundtrack of each country.	Coloana sonoră a fiecărei țări.
+Hops, perfects, menus and the little world toys.	Sărituri, perfecte, meniuri și mici jucării ale lumii.
+Waves, birds, wind and the river around Kavi.	Valuri, păsări, vânt și râul din jurul lui Kavi.
+A tiny buzz when you press the handheld's buttons, and a bump when Kavi trips (phones only).	Un mic bâzâit când apeși butoanele consolei și o zguduire când Kavi se împiedică (doar telefoane).
+Modern: each country's full song, which grows as your Tailwind climbs, plus little live world moments (gulls, bells...). OG: the original short music loops, without the live world moments.	Modern: cântecul întreg al fiecărei țări, care crește odată cu Vântul din spate, plus mici momente vii ale lumii (pescăruși, clopote...). OG: buclele muzicale scurte originale, fără momentele vii ale lumii.
+How big the touch buttons are on phones and tablets.	Cât de mari sunt butoanele tactile pe telefoane și tablete.
+Swaps the touch buttons left and right.	Schimbă butoanele tactile între stânga și dreapta.
+The whole journey goes through all four countries; or stay in one.	Toată călătoria trece prin toate cele patru țări; sau rămâi într-una.
+Like Settings uses your Time of day setting; or pick one just for Scenic View.	Ca în Setări folosește setarea Momentul zilei; sau alege una doar pentru Priveliște.
+Music with the world's sounds, only the world (wind, birds, water), or quiet.	Muzică cu sunetele lumii, doar lumea (vânt, păsări, apă), sau liniște.
+KAVI is a soft, cute pointer in the game's colours. Normal uses your computer's own pointer.	KAVI e un indicator moale și drăguț în culorile jocului. Normal folosește indicatorul calculatorului tău.
+Obstacles never end a run; Kavi just bonks and keeps going.	Obstacolele nu pun capăt alergării; Kavi doar se lovește și merge mai departe.
+Kavi hovers a little on his own over gaps.	Kavi plutește singur puțin peste prăpăstii.
+The whole game runs a bit slower.	Tot jocul merge un pic mai încet.
+Less shaking, swaying and flashing.	Mai puține zguduiri, legănări și sclipiri.
+The screen shakes a little on bumps and landings.	Ecranul se zguduie puțin la lovituri și aterizări.
+Starts on High and steps down only if this device is slow. Remembers what works.	Pornește pe Mare și coboară doar dacă dispozitivul e lent. Ține minte ce merge.
+Lightest. Fewer details, no glow. For older phones.	Cea mai ușoară. Mai puține detalii, fără strălucire. Pentru telefoane vechi.
+Good balance. Most details, glow on. Phones draw at 1080p.	Echilibru bun. Cele mai multe detalii, cu strălucire. Telefoanele desenează la 1080p.
+Everything on, full sharpness.	Totul pornit, claritate maximă.
+High plus smoothed edges (FXAA) and more effects. Can heat up phones.	Mare plus margini netezite (FXAA) și mai multe efecte. Poate încălzi telefoanele.
+Choose each graphics option yourself.	Alege tu fiecare opțiune grafică.
+How many trees, houses, stars and little details fill the world.	Câți copaci, case, stele și mici detalii umplu lumea.
+Soft glow around lights, the sun and Kavi's face.	Strălucire blândă în jurul luminilor, al soarelui și al feței lui Kavi.
+Sunbeams and moonbeams through the sky.	Raze de soare și de lună prin cer.
+Soft out-of-focus lights drifting in front of the camera.	Lumini blânde, încețoșate, plutesc în fața camerei.
+How many sparks, puffs and confetti appear.	Câte scântei, pufuri și confetti apar.
+Phones: draw at the screen's full sharpness, or at 1080p for speed.	Telefoane: desenează la claritatea întreagă a ecranului, sau la 1080p pentru viteză.
+Smooth: the highest rate your screen shows evenly (like 72 or 48 on a 144 Hz monitor). Or a fixed limit; higher uses more battery.	Fluid: cea mai mare rată pe care ecranul o arată uniform (ca 72 sau 48 pe un monitor de 144 Hz). Sau o limită fixă; mai mare consumă mai multă baterie.
+Classic: the original colourful sunsets. Auto follows your clock (day 7 am to 7 pm). Or always Day or Evening.	Clasic: apusurile colorate originale. Auto urmează ceasul tău (zi de la 7 la 19). Sau mereu Zi sau Seară.
+Shows frames per second while you play. Detailed adds 1% lows and timings.	Arată cadre pe secundă cât joci. Detaliat adaugă 1% jos și timpii.
+How smoothly the game ran since it started.	Cât de fluid a mers jocul de la pornire.
+Measures 10 seconds of Scenic View at High, then picks an Auto level.	Măsoară 10 secunde de Priveliște pe Mare, apoi alege un nivel Auto.
+Tap ? to learn what an option does.	Atinge ? ca să afli ce face o opțiune.
+Sound	Sunet
+Graphics	Grafică
+Controls	Comenzi
+Accessibility	Accesibilitate
+About KAVI	Despre KAVI
+Story Lab	Laboratorul poveștii
+Every line is provisional. Tap or Space goes on, Esc skips.	Fiecare replică e provizorie. Atinge sau Space merge mai departe, Esc sare peste.
+Play the whole opening	Joacă toată introducerea
+THE OPENING · Director's Cut (film + score)	INTRODUCEREA · Versiunea regizorului (film + muzică)
+Prototype: living map + comic panels	Prototip: hartă vie + panouri de benzi desenate
+Art A: cinematic storybook	Artă A: poveste cinematografică
+Art B: living miniature world (3D)	Artă B: lume miniatură vie (3D)
+Art C: premium graphic novel	Artă C: roman grafic premium
+%d · %s	%d · %s
+Reset: show the opening again	Resetează: arată din nou introducerea
+The opening will play again	Introducerea va rula din nou
+Try a small relay	Încearcă un releu mic
+Try a major tower	Încearcă un turn mare
+Power panel only	Doar panoul de curent
+Cables only	Doar cablurile
+Address only	Doar adresa
+Panel size	Mărimea panoului
+Small	Mic
+Normal	Normal
+Big	Mare
+After a repair	După o reparație
+Continue	Continuă
+Auto	Auto
+Lab country	Țara laboratorului
+Repairs give a heart	Reparațiile dau o inimă
+Stations in Story & Endless	Stații în Poveste și Fără sfârșit
+Tap Continue to keep running	Atinge Continuă ca să alergi mai departe
+Space, Enter or A to keep running	Space, Enter sau A ca să alergi mai departe
+Continue  >	Continuă  >
+Master volume	Volum general
+Music	Muzică
+Sound effects	Efecte sonore
+World sounds	Sunetele lumii
+Sound style	Stil sonor
+Modern	Modern
+Button size	Mărime butoane
+Vibration	Vibrații
+On	Pornit
+Off	Oprit
+Left-handed controls	Comenzi pentru stângaci
+Mouse pointer	Indicator mouse
+Kind Mode	Mod Blând
+Hover assist over gaps	Ajutor de plutire peste prăpăstii
+Relaxed speed (82%)	Viteză relaxată (82%)
+Reduced motion	Mișcare redusă
+Camera shake	Zguduirea camerei
+Play-time reminder	Memento de joacă
+15 min	15 min
+20 min	20 min
+30 min	30 min
+45 min	45 min
+60 min	60 min
+Custom	Personalizat
+Scenery detail	Detaliile decorului
+Glow	Strălucire
+Light rays	Raze de lumină
+Floating lights	Lumini plutitoare
+Effects	Efecte
+Few	Puține
+Lots	Multe
+Resolution	Rezoluție
+Full	Plină
+Frame-rate cap	Limită de cadre
+Smooth	Fluid
+None	Niciuna
+Fullscreen	Ecran complet
+Time of day	Momentul zilei
+Performance overlay	Afișaj performanță
+Simple	Simplu
+Detailed	Detaliat
+Performance stats	Statistici performanță
+Run benchmark	Rulează testul
+PresetPanel	PresetPanel
+PresetTitle	PresetTitle
+By day	Ziua
+In the evening	Seara
+Pic_	Pic_
+Auto (picks for your device)	Auto (alege pentru dispozitivul tău)
+Performance	Performanță
+Since the game started (%s):	De la pornirea jocului (%s):
+Average  %s fps     1%% low  %s fps     0.1%% low  %s fps	Medie  %s fps     1%% jos  %s fps     0.1%% jos  %s fps
+Last 10 s:  %s fps average,  %s fps 1%% low	Ultimele 10 s:  %s fps în medie,  %s fps 1%% jos
+More details	Mai multe detalii
+Shown	Afișat
+Paused	Pauză
+Resume	Continuă
+Restart	Repornește
+Main menu	Meniu principal
+Run complete	Alergare terminată
+Score  0	Scor  0
+perfect moves	mișcări perfecte
+best Tailwind	cel mai bun Vânt din spate
+best score	cel mai bun scor
+Collected:  +%d Stamps    +%d Sparks	Strâns:  +%d Timbre    +%d Scântei
+Spend them in the Garage. Sparks come from Tailwind x4 and every 10 perfect moves.	Cheltuiește-le în Garaj. Scânteile vin de la Vânt din spate x4 și la fiecare 10 mișcări perfecte.
+So close! Only %d points from your best.	Aproape! Doar %d puncte până la recordul tău.
+◆  %s   %d / %d	◆  %s   %d / %d
+Run again	Din nou
+Double my Stamps (+%d) with a short ad	Dublează-mi Timbrele (+%d) cu o reclamă scurtă
+Kavi needs a rest. Your progress is saved: next time you start at chapter %d.	Kavi are nevoie de odihnă. Progresul tău e salvat: data viitoare începi de la capitolul %d.
+Back to home	Înapoi acasă
+Nice moves, courier!	Mișcări frumoase, curierule!
+Perfect timing builds TAILWIND (x2, x3, x4): more points and a brighter trail. A mistake only drops one tier.	Momentele perfecte aduc VÂNT DIN SPATE (x2, x3, x4): mai multe puncte și o dâră mai strălucitoare. O greșeală coboară doar o treaptă.
+Start the story	Începe povestea
+Replay the tutorial?	Reiei tutorialul?
+A short practice run (about a minute) that shows every move again. Your story progress and Garage stay as they are.	O alergare scurtă de antrenament (cam un minut) care arată din nou toate mișcările. Progresul poveștii și Garajul rămân cum sunt.
+Yes, start the tutorial	Da, pornește tutorialul
+No, back to the menu	Nu, înapoi la meniu
+New in KAVI %s	Nou în KAVI %s
+Relays and towers: Kavi stops to fix the signal network. Restore power, plug in cables, set the address. No timer, no rush.	Relee și turnuri: Kavi se oprește să repare rețeaua de semnal. Repornește curentul, conectează cablurile, setează adresa. Fără cronometru, fără grabă.
+Endless: every tower you fix opens a new Zone with a bigger Signal score bonus.	Fără sfârșit: fiecare turn reparat deschide o Zonă nouă cu un bonus mai mare de Semnal.
+Endless gets harder sooner, and adapts: play flawless and the wind picks up.	Fără sfârșit devine mai greu mai repede și se adaptează: joacă fără greșeală și vântul se întețește.
+Play-time reminder: Settings › Accessibility can nudge you after 15, 30 or 60 minutes.	Memento de joacă: Setări › Accesibilitate te poate atenționa după 15, 30 sau 60 de minute.
+Got it, let's run	Am înțeles, hai să alergăm
+Try the new tutorial	Încearcă noul tutorial
+Leave the game?	Ieși din joc?
+Your stamps, sparks and story progress are saved.	Timbrele, scânteile și progresul poveștii sunt salvate.
+Yes, quit	Da, ies
+No, keep playing	Nu, continui să joc
+Skip tutorial  >	Sari peste tutorial  >
+Skip  >	Sari peste  >
+A fork in the road	O bifurcație pe drum
+Wild route  (Up)	Rută sălbatică  (Sus)
+shorter and faster to Lia, but much harder	mai scurtă și mai rapidă spre Lia, dar mult mai grea
+harder, faster, score x1.5	mai grea, mai rapidă, scor x1.5
+Scenic route  (Down)	Rută pitorească  (Jos)
+longer and gentler, with more kind strangers	mai lungă și mai blândă, cu mai mulți străini cumsecade
+calmer stretch, steady score	tronson mai calm, scor constant
+EASY ROUTE: tap anywhere!	RUTĂ UȘOARĂ: atinge oriunde!
+no rush, the calm road is fine too	fără grabă, drumul calm e bun și el
+Kavi found Lia.	Kavi a găsit-o pe Lia.
+The Endless Road is waiting.	Drumul fără sfârșit îl așteaptă.
+Ad placeholder	Loc pentru reclamă
+No ad network is connected yet (pending the legal and Families Policy review). The reward is granted for testing.	Încă nu e conectată nicio rețea de reclame (în așteptarea verificării juridice și a Politicii pentru Familii). Recompensa se acordă pentru testare.
+About	Despre
+KAVI: Letters to Lia	KAVI: Scrisori către Lia
+A little courier robot carrying letters across Europe to his friend Lia.	Un mic robot curier care duce scrisori prin Europa către prietena lui, Lia.
+CREATED BY	CREAT DE
+Singh Baljeet	Singh Baljeet
+Version %s   ·   Made with Godot Engine %s	Versiunea %s   ·   Făcut cu Godot Engine %s
+Check for updates	Caută actualizări
+Play online	Joacă online
+Downloads	Descărcări
+Source code	Cod sursă
+Finish a mission to earn Stamps and a stamp for your book. A new one takes its place.	Termină o misiune ca să câștigi Timbre și un timbru pentru album. Una nouă îi ia locul.
+%d / %d	%d / %d
+one run	o alergare
+in one run	într-o alergare
+Stamp Book   %d / %d	Album de timbre   %d / %d
+Each finished mission sticks a stamp on the page of the country you were in. A full page: +%d Sparks.	Fiecare misiune terminată lipește un timbru pe pagina țării în care erai. O pagină plină: +%d Scântei.
+Score  %d	Scor  %d
+KAVI-linux.x86_64	KAVI-linux.x86_64
+KAVI-windows.exe	KAVI-windows.exe
+KAVI-android.apk	KAVI-android.apk
+Kavi.x86_64	Kavi.x86_64
+Kavi.exe	Kavi.exe
+Checking GitHub…	Se verifică GitHub…
+Accept: application/vnd.github+json	Accept: application/vnd.github+json
+Couldn’t check GitHub. Try again in a moment.	N-am putut verifica GitHub. Mai încearcă într-un moment.
+KAVI %s is available.	KAVI %s este disponibil.
+The browser build is still being published. Check again shortly.	Versiunea de browser încă se publică. Verifică din nou peste puțin.
+GitHub didn’t return a stable KAVI release. Try again later.	GitHub n-a returnat o versiune KAVI stabilă. Mai încearcă mai târziu.
+Couldn’t read the release version.	N-am putut citi versiunea.
+♥  We’re still the best!	♥  Tot noi suntem cei mai tari!
+ This preview is ahead of GitHub’s v%s.	 Această previzualizare e înaintea versiunii v%s de pe GitHub.
+Checking the browser build…	Se verifică versiunea de browser…
+Couldn’t check the browser build. Try again shortly.	N-am putut verifica versiunea de browser. Mai încearcă peste puțin.
+A verified download for this device isn’t available yet.	Încă nu există o descărcare verificată pentru acest dispozitiv.
+Couldn’t prepare a folder for the update.	N-am putut pregăti un dosar pentru actualizare.
+Downloading KAVI %s…	Se descarcă KAVI %s…
+Couldn’t start the download. Try again.	N-am putut porni descărcarea. Mai încearcă.
+Downloading KAVI %s… %d%%	Se descarcă KAVI %s… %d%%
+The download didn’t finish. Try again.	Descărcarea nu s-a terminat. Mai încearcă.
+The download didn’t match GitHub’s checksum. Try again.	Descărcarea nu se potrivește cu suma de control de pe GitHub. Mai încearcă.
+Couldn’t save the verified update.	N-am putut salva actualizarea verificată.
+KAVI %s is downloaded and verified.	KAVI %s e descărcat și verificat.
+Reload KAVI	Reîncarcă KAVI
+Open the official web build	Deschide versiunea web oficială
+(() => { const u = new URL(location.href); u.searchParams.set('kavi', %s); location.replace(u.href); })()	(() => { const u = new URL(location.href); u.searchParams.set('kavi', %s); location.replace(u.href); })()
+The downloaded file changed. Check for updates again.	Fișierul descărcat s-a schimbat. Caută din nou actualizări.
+location.origin === 'https://badcool-interactive.github.io' && location.pathname.toLowerCase().startsWith('/kavi-letters-to-lia/')	location.origin === 'https://badcool-interactive.github.io' && location.pathname.toLowerCase().startsWith('/kavi-letters-to-lia/')
+AndroidRuntime	AndroidRuntime
+JavaClassWrapper	JavaClassWrapper
+The Android installer couldn’t open. Use Latest published release.	Instalatorul Android nu s-a putut deschide. Folosește Ultima versiune publicată.
+Allow installs from KAVI in Android settings, then tap Install update again.	Permite instalări din KAVI în setările Android, apoi atinge din nou Instalează actualizarea.
+Android couldn’t open the APK. Use Latest published release.	Android n-a putut deschide APK-ul. Folosește Ultima versiune publicată.
+Confirm the update in Android’s installer.	Confirmă actualizarea în instalatorul Android.
+Use Latest published release for this copy of KAVI.	Folosește Ultima versiune publicată pentru această copie KAVI.
+KAVI couldn’t prepare to restart. Use Latest published release.	KAVI n-a putut să se pregătească de repornire. Folosește Ultima versiune publicată.
+KAVI couldn’t restart. Use Latest published release.	KAVI n-a putut reporni. Folosește Ultima versiune publicată.
+Restarting KAVI…	Se repornește KAVI…
+The update couldn’t replace this copy of KAVI. Use Latest published release.	Actualizarea n-a putut înlocui această copie KAVI. Folosește Ultima versiune publicată.
+Graphics: %s (smoother)	Grafică: %s (mai fluid)
+1 heart left	A mai rămas 1 inimă
+%d hearts left	Au mai rămas %d inimi
+Tip: tap near the paper plane to steer it to %s	Sfat: atinge lângă avionul de hârtie ca să-l duci spre %s
+Tip: click near the paper plane to steer it to %s	Sfat: dă clic lângă avionul de hârtie ca să-l duci spre %s
+Quality: %s%s   ·   Frame cap: %s	Calitate: %s%s   ·   Limită cadre: %s
+ (custom)	 (personalizat)
+%s · cap %s	%s · limită %s
+Need %d more Sparks	Îți mai trebuie %d Scântei
+Need %d more Stamps	Îți mai trebuie %d Timbre
+The game's language. Auto follows your device.	Limba jocului. „Auto” urmează dispozitivul tău.
+Language	Limbă
+Install update	Instalează actualizarea
+Restart and update	Repornește și actualizează
+PERFECT	PERFECT
+TAILWIND	VÂNT DIN SPATE
+best %d	record %d
+WILD x1.5	DRUM SĂLBATIC x1.5
+ZONE %d  ·  SIGNAL x%s	ZONA %d  ·  SEMNAL x%s
+REPAIRING	REPARAȚIE
+ON	ON
+OFF	OFF
+HIDE	ASCUNDE
+PAUSE	PAUZĂ
+SCORE	SCOR
+STAMPS	TIMBRE
+SPARKS	SCÂNTEI
+HOP	SALT
+SCOOT	ALUNECĂ
+GUST	RAFALĂ
+BACK	ÎNAPOI
+LETTER	SCRISOARE
+SWOOP	PLONJON
+distance	distanță

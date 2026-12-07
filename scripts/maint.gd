@@ -18,6 +18,7 @@ extends Node
 ## Story hooks: the signals below carry plain dictionaries; nothing listens
 ## yet except the capture director.
 
+const I18n = preload("res://scripts/i18n.gd")
 const Art = preload("res://scripts/art.gd")
 const MTask = preload("res://scripts/mtask.gd")
 const MaintPanel = preload("res://scripts/maint_panel.gd")
@@ -709,5 +710,5 @@ func _draw_tower(ci: Node2D, st: Dictionary) -> void:
 	var plate := Rect2(st.x - 110.0, -232.0, 180.0, 30.0)
 	ci.draw_colored_polygon(Art.rrect(plate.grow(3.0), 8.0), INK)
 	ci.draw_colored_polygon(Art.rrect(plate, 6.0), Color(0.16, 0.20, 0.32))
-	ci.draw_string(main.font_body, Vector2(plate.position.x, plate.position.y + 22.0), str(st.name).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 17, Color(1, 0.95, 0.85, 0.9))
+	ci.draw_string(main.font_body, Vector2(plate.position.x, plate.position.y + 22.0), I18n.upper(String(TranslationServer.translate(str(st.name)))), HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 17, Color(1, 0.95, 0.85, 0.9))
 

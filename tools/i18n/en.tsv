@@ -1,0 +1,699 @@
+shader_type canvas_item;\nrender_mode blend_add;\n	scripts/art.gd:91
+shader_type canvas_item;\n	scripts/art.gd:98
+The Amber Shore	scripts/art.gd:153
+Greece	scripts/art.gd:153
+Lanternwood	scripts/art.gd:166
+Bulgaria	scripts/art.gd:166
+Mirrorwater	scripts/art.gd:179
+Danube · Bulgaria and Romania	scripts/art.gd:179
+Starfall Heights	scripts/art.gd:192
+Romania	scripts/art.gd:192
+Marek	scripts/chars.gd:246
+Nana Vira	scripts/chars.gd:247
+Zip	scripts/chars.gd:248
+Bogdan & Sharo	scripts/chars.gd:249
+Whole costumes Kavi wears over his body.	scripts/looks.gd:24
+The colour of his shell and trims.	scripts/looks.gd:24
+The glow colour of his screen face.	scripts/looks.gd:25
+The shape of his eyes on the screen.	scripts/looks.gd:25
+His scarf colour and pattern.	scripts/looks.gd:26
+The little ornament on his antenna.	scripts/looks.gd:26
+Accessories: glasses, a bow, a flower, headphones, a crown.	scripts/looks.gd:27
+His courier bag.	scripts/looks.gd:27
+What he leaves behind while running: stars, hearts, petals, snow.	scripts/looks.gd:28
+The colour of the paper-plane letters he throws (C key / small button).	scripts/looks.gd:29
+Suits	scripts/looks.gd:32
+Paint	scripts/looks.gd:32
+Visor	scripts/looks.gd:32
+Faces	scripts/looks.gd:32
+Scarves	scripts/looks.gd:32
+Antenna	scripts/looks.gd:33
+Extras	scripts/looks.gd:33
+Bags	scripts/looks.gd:33
+Trails	scripts/looks.gd:33
+Letters	scripts/looks.gd:33
+Sunset Orange	scripts/looks.gd:39
+Sky Blue	scripts/looks.gd:40
+Rose	scripts/looks.gd:41
+Honey Gold	scripts/looks.gd:42
+Mint	scripts/looks.gd:43
+Violet	scripts/looks.gd:44
+Candy Stripes	scripts/looks.gd:45
+Rainbow	scripts/looks.gd:46
+Cyan Glow	scripts/looks.gd:49
+Sunny	scripts/looks.gd:50
+Bubblegum	scripts/looks.gd:51
+Lime	scripts/looks.gd:52
+Lavender	scripts/looks.gd:53
+Classic	scripts/looks.gd:56
+Midnight	scripts/looks.gd:57
+Coral Reef	scripts/looks.gd:58
+Forest	scripts/looks.gd:59
+Bubble Pink	scripts/looks.gd:60
+Diamond	scripts/looks.gd:63
+Star	scripts/looks.gd:64
+Heart	scripts/looks.gd:65
+Leaf	scripts/looks.gd:66
+Courier eyes	scripts/looks.gd:69
+Button eyes	scripts/looks.gd:70
+Star eyes	scripts/looks.gd:71
+Soft crescents	scripts/looks.gd:72
+Courier satchel	scripts/looks.gd:75
+Mint daypack	scripts/looks.gd:76
+Plum postbag	scripts/looks.gd:77
+Golden rolltop	scripts/looks.gd:78
+Nothing	scripts/looks.gd:81
+Round glasses	scripts/looks.gd:82
+Red bow	scripts/looks.gd:83
+Daisy	scripts/looks.gd:84
+Headphones	scripts/looks.gd:85
+Little crown	scripts/looks.gd:86
+Wind (classic)	scripts/looks.gd:89
+Stars	scripts/looks.gd:90
+Hearts	scripts/looks.gd:91
+Petals	scripts/looks.gd:92
+Snowflakes	scripts/looks.gd:93
+Paper white	scripts/looks.gd:96
+Blush pink	scripts/looks.gd:97
+Sky	scripts/looks.gd:99
+Gold	scripts/looks.gd:100
+Courier	scripts/looks.gd:103
+Kitty	scripts/looks.gd:104
+Explorer	scripts/looks.gd:105
+Astro Bubble	scripts/looks.gd:106
+Teapot	scripts/looks.gd:107
+Bunny	scripts/looks.gd:108
+Blocky	scripts/looks.gd:109
+Sprout	scripts/looks.gd:110
+Lion	scripts/looks.gd:111
+Bear	scripts/looks.gd:112
+Fox	scripts/looks.gd:113
+Panda	scripts/looks.gd:114
+Frog	scripts/looks.gd:115
+Penguin	scripts/looks.gd:116
+Bee	scripts/looks.gd:117
+Dino	scripts/looks.gd:118
+Tiger	scripts/looks.gd:119
+Axolotl	scripts/looks.gd:120
+Bat	scripts/looks.gd:121
+Red Panda	scripts/looks.gd:122
+Otter	scripts/looks.gd:123
+Turtle	scripts/looks.gd:124
+%d %s	scripts/looks.gd:193
+Sparks	scripts/looks.gd:193
+Stamps	scripts/looks.gd:193
+Letters to Lia	scripts/main.gd:70
+Every mile I walk is a line I write, and every line ends with you.	scripts/main.gd:74
+Stars are only stamps on the envelope of the night.	scripts/main.gd:75
+The road is long and my boots are small, but a letter is light, and I carry it all.	scripts/main.gd:76
+Wind, if you reach her first, tell her I am coming.	scripts/main.gd:77
+Mountains are only hills that dreamed a little bigger.	scripts/main.gd:78
+The sea writes waves. I write footsteps.	scripts/main.gd:79
+I have no wings, only somewhere to be.	scripts/main.gd:80
+A poem is a road you can fold into your pocket.	scripts/main.gd:81
+Rain on my screen, sun on my scarf: every weather walks me closer.	scripts/main.gd:82
+Kavi	scripts/main.gd:84
+Lia	scripts/main.gd:85
+Yiayia Froso waves from her doorstep: \"The mast went dark again! Eat something after, little courier.\"	scripts/main.gd:195
+The shopkeeper calls out: \"Kavi! The signal's down since morning. Can you take a look?\"	scripts/main.gd:196
+A kid runs over: \"The tower's broken! Can you fix it? Can you? Can you?\"	scripts/main.gd:197
+A farmer tips her hat: \"Welcome, courier. That old mast needs your hands.\"	scripts/main.gd:198
+%s: %s	scripts/main.gd:284
+Graphics: %s (smoother)	scripts/main.gd:577
+Chapter %d · %s	scripts/main.gd:765
+Welcome, courier	scripts/main.gd:783
+%s runs on his own. You make the moves.	scripts/main.gd:783
+YOU'RE READY!	scripts/main.gd:796
+The Endless Road	scripts/main.gd:864
+Daily Relay	scripts/main.gd:864
+How far will %s's tailwind carry?	scripts/main.gd:864
+Flawless! The wind picks up	scripts/main.gd:902
+ZONE %d  ·  Signal x%s	scripts/main.gd:920
+Yiayia Froso insists: \"Eat! You're all circuits and no koulouri!\"	scripts/main.gd:974
+A shopkeeper hands Kavi cold water. \"For the road, little courier.\"	scripts/main.gd:975
+Message from Lia: \"I painted the sunrise for you today.\"	scripts/main.gd:976
+Kavi checks the map. Lia is getting closer.	scripts/main.gd:977
+Snap! A new memory for the scrapbook.	scripts/main.gd:978
+Kids cheer from the roadside: \"Go, Kavi, go!\"	scripts/main.gd:979
+A farmer shares a ripe peach from the orchard.	scripts/main.gd:980
+Message from Lia: \"The storks came back today. I saved you a sketch.\"	scripts/main.gd:981
+Message from Lia: \"Grandma calls me Cornelia when I'm late for dinner. You can keep calling me Lia.\"	scripts/main.gd:982
+Message from Lia: \"You promised you'd come. Every letter is a step closer.\"	scripts/main.gd:983
+Kavi writes in his notebook: \"Every mile I walk is a line I write, and every line ends with you.\"	scripts/main.gd:984
+Kavi writes in his notebook: \"Stars are only stamps on the envelope of the night.\"	scripts/main.gd:985
+Kavi writes in his notebook: \"Wind, if you reach her first, tell her I am coming.\"	scripts/main.gd:986
+Kavi writes in his notebook: \"The sea writes waves. I write footsteps.\"	scripts/main.gd:987
+Chapter done!  +%d Stamps   +%d Sparks	scripts/main.gd:1049
+WILD ROUTE	scripts/main.gd:1133
+SCENIC ROUTE	scripts/main.gd:1133
+%s swoops in out of nowhere!  Kavi: \"THANK YOU!!\"  %s: \"Anytime, little courier. Ride safe!\"	scripts/main.gd:1216
+THANK YOU!	scripts/main.gd:1218
+Rescued by 	scripts/main.gd:1219
+Maintenance Lab	scripts/main.gd:1356
+Small relay	scripts/main.gd:1356
+Major tower	scripts/main.gd:1356
++ memory: 	scripts/main.gd:1359
+Lia: \"You came all this way...\"   Kavi: \"I promised I'd come.\"	scripts/main.gd:1382
+1 heart left	scripts/main.gd:1444
+%d hearts left	scripts/main.gd:1444
+Out of hearts	scripts/main.gd:1444
+Try again!	scripts/main.gd:1466
++%d Stamps   +%d Sparks	scripts/main.gd:1509
+SWOOP!	scripts/main.gd:1794
+PERFECT GUST	scripts/main.gd:1805
+SHOO!	scripts/main.gd:1811
+BULLSEYE!	scripts/main.gd:1821
+PERFECT BLOOM	scripts/main.gd:1828
+PERFECT	scripts/main.gd:1842
+SKY HOP!	scripts/main.gd:1844
+nice glide	scripts/main.gd:1846
+oops! (Kind Mode)	scripts/main.gd:1848
+NEW BEST!	scripts/main.gd:1875
+%d m	scripts/main.gd:1881
+MISSION COMPLETE!	scripts/main.gd:1890
+%s   +%d Stamps	scripts/main.gd:1891
+Stamp Book: %s page complete!  +%d Sparks	scripts/main.gd:1893
+TAILWIND x%d	scripts/main.gd:1912
+distance	scripts/main.gd:1934
+HOP  ·  press UP (Space)  —  hold for a higher jump. Jump late for PERFECT.	scripts/main.gd:2255
+SCOOT  ·  hold DOWN to slide under. Start late for PERFECT.	scripts/main.gd:2256
+Jump right at the edge of a gap for a PERFECT.	scripts/main.gd:2257
+HOVER  ·  keep holding UP after a jump to glide on your thrusters.	scripts/main.gd:2258
+GUST  ·  press GUST (X) to blow the gate open. Closer = PERFECT.	scripts/main.gd:2259
+LETTER  ·  press LETTER (C): the paper plane rings the bell and drops the bridge.	scripts/main.gd:2260
+DIVE  ·  jump, then press DOWN in the air to slam the bloom. It bounces you sky-high.	scripts/main.gd:2261
+RUNAWAY CART  ·  it rolls toward you, so HOP a little earlier than usual.	scripts/main.gd:2262
+PIGEONS  ·  SCOOT under them (DOWN), or GUST (X) to shoo them away.	scripts/main.gd:2263
+PARCEL TOWER  ·  HOLD UP for a big hop, and keep holding to hover over the top.	scripts/main.gd:2264
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"()+-x%/·\u201c\u201d\u2014\u00eb	scripts/main.gd:2337
+Every letter was a step to you.	scripts/main.gd:2438
+W / Up / Space	scripts/main.gd:2594
+Hop · hold to hover	scripts/main.gd:2594
+S / Down	scripts/main.gd:2594
+Scoot · dive in air	scripts/main.gd:2594
+Gust	scripts/main.gd:2594
+Letter	scripts/main.gd:2594
+P / Esc	scripts/main.gd:2594
+Pause	scripts/main.gd:2594
+W / Up	scripts/main.gd:2610
+Hop	scripts/main.gd:2610
+Scoot	scripts/main.gd:2610
+TAILWIND	scripts/main.gd:2632
+PRACTICE RUN	scripts/main.gd:2649
+%.1f km to Lia  ·  %s	scripts/main.gd:2665
+MAINTENANCE LAB	scripts/main.gd:2667
+dev only  ·  Esc / Back for the menu	scripts/main.gd:2668
+best %d	scripts/main.gd:2673
+WILD x1.5	scripts/main.gd:2675
+ZONE %d  ·  SIGNAL x%s	scripts/main.gd:2677
+%d to beat your best	scripts/main.gd:2682
++1 Spark	scripts/main.gd:2919
++%d Stamps	scripts/main.gd:2933
+%s / %s	scripts/main.gd:3569
+Whoa, too many pushes!	scripts/main.gd:4001
+Letter delivered!	scripts/main.gd:4053
+Tip: tap near the paper plane to steer it to %s	scripts/main.gd:4140
+Tip: click near the paper plane to steer it to %s	scripts/main.gd:4141
+Letters delivered: %d	scripts/main.gd:4154
+Hello!	scripts/main.gd:4222
+Hi there!	scripts/main.gd:4222
+Wheee	scripts/main.gd:4222
+Ahoy!	scripts/main.gd:4222
+Wheeeee!	scripts/main.gd:4226
+Sending love!	scripts/main.gd:4229
+Toot toot!	scripts/main.gd:4233
+Tweet!	scripts/main.gd:4238
+Shall I compare thee to a summer's day? / Thou art more lovely and more temperate.	scripts/main.gd:4301
+William Shakespeare	scripts/main.gd:4301
+So long as men can breathe or eyes can see, / So long lives this, and this gives life to thee.	scripts/main.gd:4302
+My bounty is as boundless as the sea, / My love as deep.	scripts/main.gd:4303
+William Shakespeare, Romeo and Juliet	scripts/main.gd:4303
+How do I love thee? Let me count the ways.	scripts/main.gd:4304
+Elizabeth Barrett Browning	scripts/main.gd:4304
+O my Luve's like a red, red rose / That's newly sprung in June.	scripts/main.gd:4305
+Robert Burns	scripts/main.gd:4305
+And I will love thee still, my dear, / Till a' the seas gang dry.	scripts/main.gd:4306
+My heart is like a singing bird.	scripts/main.gd:4307
+Christina Rossetti	scripts/main.gd:4307
+She walks in beauty, like the night / Of cloudless climes and starry skies.	scripts/main.gd:4308
+Lord Byron	scripts/main.gd:4308
+Grow old along with me! / The best is yet to be.	scripts/main.gd:4309
+Robert Browning	scripts/main.gd:4309
+Tread softly because you tread on my dreams.	scripts/main.gd:4310
+W. B. Yeats	scripts/main.gd:4310
+And the sunlight clasps the earth, / And the moonbeams kiss the sea.	scripts/main.gd:4311
+Percy Bysshe Shelley	scripts/main.gd:4311
+Life has loveliness to sell.	scripts/main.gd:4312
+Sara Teasdale	scripts/main.gd:4312
+\"Hope\" is the thing with feathers / That perches in the soul.	scripts/main.gd:4313
+Emily Dickinson	scripts/main.gd:4313
+Come live with me and be my love.	scripts/main.gd:4314
+Christopher Marlowe	scripts/main.gd:4314
+Forever is composed of Nows.	scripts/main.gd:4315
+That Love is all there is / Is all we know of Love.	scripts/main.gd:4316
+If you shed tears when you miss the sun, / you also miss the stars.	scripts/main.gd:4317
+Rabindranath Tagore	scripts/main.gd:4317
+Let life be beautiful like summer flowers / and death like autumn leaves.	scripts/main.gd:4318
+The butterfly counts not months but moments, / and has time enough.	scripts/main.gd:4319
+Whatever our souls are made of, / his and mine are the same.	scripts/main.gd:4320
+Emily Bront\u00eb, Wuthering Heights	scripts/main.gd:4320
+A thing of beauty is a joy for ever.	scripts/main.gd:4321
+John Keats	scripts/main.gd:4321
+The course of true love never did run smooth.	scripts/main.gd:4322
+Love looks not with the eyes, but with the mind.	scripts/main.gd:4323
+Doubt thou the stars are fire... / But never doubt I love.	scripts/main.gd:4324
+William Shakespeare, Hamlet	scripts/main.gd:4324
+from Kavi's notebook	scripts/main.gd:4361
+Master	scripts/main.gd:4513
+Click or tap to start	scripts/main.gd:4528
+%d minutes of play	scripts/main.gd:4720
+A good moment to stretch, blink and sip some water.	scripts/main.gd:4720
+%d min %d s	scripts/main.gd:4905
+Frame time %.1f ms   ·   Graphics chip %.1f ms	scripts/main.gd:4908
+Quality: %s%s   ·   Frame cap: %s	scripts/main.gd:4909
+ (custom)	scripts/main.gd:4909
+Drawing size %dx%d   ·   Screen %dx%d	scripts/main.gd:4910
+Device: %s	scripts/main.gd:4911
+Frames measured: %d	scripts/main.gd:4912
+%.0f fps	scripts/main.gd:4920
+1%% low %.0f   0.1%% low %.0f	scripts/main.gd:4922
+frame %.1f ms   gpu %.1f ms   draw %.1f ms	scripts/main.gd:4923
+%s · cap %s	scripts/main.gd:4924
+Benchmark: 10 seconds...	scripts/main.gd:4945
+Low	scripts/main.gd:4966
+Medium	scripts/main.gd:4966
+High	scripts/main.gd:4966
+Benchmark: %.0f fps average, %.0f fps 1%% low. Picked %s (Auto).	scripts/main.gd:4975
+Roses are red, robots are... metal?	scripts/main.gd:5052
+Lia, you are like a stamp. Wait, no.	scripts/main.gd:5053
+Ode to a sock. Hmm. Let's not.	scripts/main.gd:5054
+The moon is round. Also cheese? No.	scripts/main.gd:5055
+Beep boop, I love... um... soup?	scripts/main.gd:5056
+My heart goes ding! Like a bell. A loud one.	scripts/main.gd:5057
+Haha... I'll try again!	scripts/main.gd:5098
+*yawn*... wake me up when we run!	scripts/main.gd:5131
+I wanna see Liaaaa!	scripts/main.gd:5142
+When are we going to Liaaa???	scripts/main.gd:5143
+I look amazing. Can we GO now?	scripts/main.gd:5144
+Lia is waiting... and I'm trying on hats.	scripts/main.gd:5145
+Pleeease press Play!	scripts/main.gd:5146
+Okay okay, but which one would LIA like?	scripts/main.gd:5147
+WAAAAAAH!	scripts/main.gd:5212
+I was SO close to Lia...	scripts/main.gd:5212
+*sniff* ...one more try?	scripts/main.gd:5212
+Dang it!	scripts/main.gd:5215
+I meant to do that.	scripts/main.gd:5215
+Nooooo! Not fair!!	scripts/main.gd:5218
+...okay. One more run.	scripts/main.gd:5218
+Lighthouse Mast	scripts/maint.gd:60
+Forest Mast	scripts/maint.gd:60
+River Mast	scripts/maint.gd:60
+Summit Mast	scripts/maint.gd:60
+Relay R-%02d	scripts/maint.gd:153
+Tower offline ahead	scripts/maint.gd:216
+Relay offline ahead	scripts/maint.gd:216
+Signal transmitted	scripts/maint.gd:311
+Power restored	scripts/maint.gd:361
++1 heart	scripts/maint.gd:368
+Relay	scripts/maint_panel.gd:365
+ONLINE	scripts/maint_panel.gd:367
+STEP DONE	scripts/maint_panel.gd:367
+OFFLINE	scripts/maint_panel.gd:367
+REPAIRING	scripts/maint_panel.gd:367
+Step %d of %d  ·  No rush, Kavi is safe here	scripts/maint_panel.gd:391
+No rush, Kavi is safe here	scripts/maint_panel.gd:391
+Connection established	scripts/maint_panel.gd:402
+Address confirmed	scripts/maint_panel.gd:402
+Done	scripts/maint_panel.gd:404
+Make %d perfect moves in one run	scripts/missions.gd:15
+Make %d perfect moves	scripts/missions.gd:16
+Reach Tailwind x%d	scripts/missions.gd:17
+Ring %d bells with letters	scripts/missions.gd:18
+Gust open %d gates	scripts/missions.gd:19
+Shoo %d flocks of pigeons	scripts/missions.gd:20
+Swoop %d times	scripts/missions.gd:21
+Bounce off %d blooms	scripts/missions.gd:22
+Run %d m in one run	scripts/missions.gd:23
+Score %d in one run	scripts/missions.gd:24
+Restore %d relays or towers	scripts/missions.gd:25
+Finish %d stretches without a bump	scripts/missions.gd:26
+Finish %d story chapters	scripts/missions.gd:27
+Restore power	scripts/mtask.gd:29
+Flip every switch to ON	scripts/mtask.gd:30
+Arrows to choose  ·  Enter / A to use	scripts/mtask.gd:71
+Set the relay address	scripts/mtask_address.gd:20
+Roll the drums to match the tag, then press SEND	scripts/mtask_address.gd:21
+Left / Right to choose  ·  Up / Down to roll  ·  Enter / A on SEND	scripts/mtask_address.gd:132
+SEND SIGNAL TO	scripts/mtask_address.gd:141
+SEND	scripts/mtask_address.gd:188
+%d / %d drums match	scripts/mtask_address.gd:191
+Reconnect the cables	scripts/mtask_cables.gd:27
+Plug each cable into the socket with the same shape	scripts/mtask_cables.gd:28
+Up / Down to choose a cable  ·  Enter / A to pick it up	scripts/mtask_cables.gd:199
+Up / Down to choose a socket  ·  Enter / A to plug in  ·  Left to put it back	scripts/mtask_cables.gd:200
+%d / %d connected	scripts/mtask_cables.gd:349
+Flip every switch up to ON	scripts/mtask_power.gd:13
+Left / Right to choose  ·  Up or Enter / A to flip	scripts/mtask_power.gd:84
+MAIN BUS  %d / %d	scripts/mtask_power.gd:99
+ON	scripts/mtask_power.gd:108
+OFF	scripts/mtask_power.gd:108
+L%d	scripts/mtask_power.gd:126
+Game	scripts/score.gd:20
+Show controls	scripts/shell.gd:138
+GAME CONTROLS	scripts/shell.gd:451
+MENU CONTROLS	scripts/shell.gd:451
+HIDE	scripts/shell.gd:459
+PAUSE	scripts/shell.gd:460
+SCORE	scripts/shell.gd:526
+STAMPS	scripts/shell.gd:526
+SPARKS	scripts/shell.gd:528
+HI-SCORE	scripts/shell.gd:528
+Hold to turn off	scripts/shell.gd:605
+HOP	scripts/shell.gd:661
+SCOOT	scripts/shell.gd:662
+OK	scripts/shell.gd:678
+GUST	scripts/shell.gd:678
+BACK	scripts/shell.gd:678
+LETTER	scripts/shell.gd:678
+Tap the top of the left pad	scripts/tutorial.gd:64
+Jump right at the edge: 	scripts/tutorial.gd:66
+tap the top of the left pad	scripts/tutorial.gd:66
+HOP toward the flower	scripts/tutorial.gd:68
+Get airborne first: 	scripts/tutorial.gd:69
+RUNAWAY CART!	scripts/tutorial.gd:71
+It rolls toward you, so hop a little early: 	scripts/tutorial.gd:72
+BIG HOP	scripts/tutorial.gd:74
+Tap and HOLD the top of the left pad	scripts/tutorial.gd:75
+ to clear the tall parcel tower	scripts/tutorial.gd:75
+HOLD to HOVER	scripts/tutorial.gd:77
+Keep your thumb on the top of the left pad	scripts/tutorial.gd:78
+: the thrusters glide over wide gaps	scripts/tutorial.gd:78
+DIVE!	scripts/tutorial.gd:81
+Tap the bottom of the left pad	scripts/tutorial.gd:82
+ in the air to slam the bloom	scripts/tutorial.gd:82
+SWOOP	scripts/tutorial.gd:84
+ in the air, keep holding to turbo-slide	scripts/tutorial.gd:85
+Hold the bottom of the left pad	scripts/tutorial.gd:88
+ to slide under	scripts/tutorial.gd:88
+Tap the big right button	scripts/tutorial.gd:91
+: blow the gate open	scripts/tutorial.gd:91
+ to Gust the pigeons away (or scoot under them)	scripts/tutorial.gd:94
+Tap the small right button	scripts/tutorial.gd:97
+: the paper plane rings the bell	scripts/tutorial.gd:97
+Button	scripts/ui.gd:50
+Label	scripts/ui.gd:58
+Scenic View	scripts/ui.gd:264
+No obstacles, just Kavi running through Europe.	scripts/ui.gd:265
+Country	scripts/ui.gd:267
+The whole journey	scripts/ui.gd:267
+The Danube	scripts/ui.gd:267
+Look	scripts/ui.gd:268
+Like Settings	scripts/ui.gd:268
+Day	scripts/ui.gd:268
+Evening	scripts/ui.gd:268
+Sounds	scripts/ui.gd:269
+Music + world	scripts/ui.gd:269
+World only	scripts/ui.gd:269
+Quiet	scripts/ui.gd:269
+Start	scripts/ui.gd:272
+Back	scripts/ui.gd:273
+Tour	scripts/ui.gd:282
+Back  (Esc)	scripts/ui.gd:288
+Continue the journey	scripts/ui.gd:631
+Play story	scripts/ui.gd:631
+Chapter %d  ·  %s	scripts/ui.gd:632
+Carry the letters all the way to %s	scripts/ui.gd:632
+Endless Road	scripts/ui.gd:636
+Missions	scripts/ui.gd:640
+Missions  ·  %d / %d stamps	scripts/ui.gd:642
+Garage	scripts/ui.gd:651
+Settings	scripts/ui.gd:651
+Tutorial	scripts/ui.gd:651
+Quit	scripts/ui.gd:654
+Watch a short ad: +1 Spark (%d left today)	scripts/ui.gd:661
+%d Stamps	scripts/ui.gd:673
+%d Sparks	scripts/ui.gd:673
+Best	scripts/ui.gd:688
+Story	scripts/ui.gd:688
+Endless	scripts/ui.gd:688
+Daily	scripts/ui.gd:688
+%s  %d	scripts/ui.gd:690
+DEVELOPER BUILD  ·  Labs in Settings  ·  free Garage  ·  not for players	scripts/ui.gd:700
+Swap %d Stamps for 1 Spark	scripts/ui.gd:840
+1 Spark for %d Stamps	scripts/ui.gd:842
+Developer build: everything is free here. Release builds charge Stamps and Sparks.	scripts/ui.gd:846
+Wearing	scripts/ui.gd:919
+Free	scripts/ui.gd:923
+Owned	scripts/ui.gd:923
+Not enough yet	scripts/ui.gd:1000
+Need %d more Sparks	scripts/ui.gd:1019
+Need %d more Stamps	scripts/ui.gd:1019
+Dev only: try the new relay and tower repairs without a long run.	scripts/ui.gd:1039
+Relays and towers in real runs, the Daily Relay too (on by default).	scripts/ui.gd:1040
+Fill the whole screen. F11 or Alt+Enter switch it at any time.	scripts/ui.gd:1041
+The game's language. Auto follows your device.	scripts/ui.gd:1042
+Like a phone's app timer: a gentle note after this much play, at the next calm moment.	scripts/ui.gd:1043
+Wait for Continue, or carry on by itself after a few seconds.	scripts/ui.gd:1044
+How many switches, cables and number drums each repair has.	scripts/ui.gd:1045
+A repaired relay gives back one lost heart, like a checkpoint.	scripts/ui.gd:1046
+Which country the Lab road runs through.	scripts/ui.gd:1047
+Volumes for the whole game, the music, sound effects and the sounds of the world.	scripts/ui.gd:1048
+How detailed and smooth the game looks. Auto picks what suits this device.	scripts/ui.gd:1049
+Button size and which hand the touch buttons are for.	scripts/ui.gd:1050
+Options that make the game gentler or calmer.	scripts/ui.gd:1051
+Version, where to get updates, and who made the game.	scripts/ui.gd:1052
+Everything at once, including the studio intro.	scripts/ui.gd:1053
+The soundtrack of each country.	scripts/ui.gd:1054
+Hops, perfects, menus and the little world toys.	scripts/ui.gd:1055
+Waves, birds, wind and the river around Kavi.	scripts/ui.gd:1056
+A tiny buzz when you press the handheld's buttons, and a bump when Kavi trips (phones only).	scripts/ui.gd:1057
+Modern: each country's full song, which grows as your Tailwind climbs, plus little live world moments (gulls, bells...). OG: the original short music loops, without the live world moments.	scripts/ui.gd:1058
+How big the touch buttons are on phones and tablets.	scripts/ui.gd:1059
+Swaps the touch buttons left and right.	scripts/ui.gd:1060
+The whole journey goes through all four countries; or stay in one.	scripts/ui.gd:1061
+Like Settings uses your Time of day setting; or pick one just for Scenic View.	scripts/ui.gd:1062
+Music with the world's sounds, only the world (wind, birds, water), or quiet.	scripts/ui.gd:1063
+KAVI is a soft, cute pointer in the game's colours. Normal uses your computer's own pointer.	scripts/ui.gd:1064
+Obstacles never end a run; Kavi just bonks and keeps going.	scripts/ui.gd:1065
+Kavi hovers a little on his own over gaps.	scripts/ui.gd:1066
+The whole game runs a bit slower.	scripts/ui.gd:1067
+Less shaking, swaying and flashing.	scripts/ui.gd:1068
+The screen shakes a little on bumps and landings.	scripts/ui.gd:1069
+Starts on High and steps down only if this device is slow. Remembers what works.	scripts/ui.gd:1070
+Lightest. Fewer details, no glow. For older phones.	scripts/ui.gd:1071
+Good balance. Most details, glow on. Phones draw at 1080p.	scripts/ui.gd:1072
+Everything on, full sharpness.	scripts/ui.gd:1073
+High plus smoothed edges (FXAA) and more effects. Can heat up phones.	scripts/ui.gd:1074
+Choose each graphics option yourself.	scripts/ui.gd:1075
+How many trees, houses, stars and little details fill the world.	scripts/ui.gd:1076
+Soft glow around lights, the sun and Kavi's face.	scripts/ui.gd:1077
+Sunbeams and moonbeams through the sky.	scripts/ui.gd:1078
+Soft out-of-focus lights drifting in front of the camera.	scripts/ui.gd:1079
+How many sparks, puffs and confetti appear.	scripts/ui.gd:1080
+Phones: draw at the screen's full sharpness, or at 1080p for speed.	scripts/ui.gd:1081
+Smooth: the highest rate your screen shows evenly (like 72 or 48 on a 144 Hz monitor). Or a fixed limit; higher uses more battery.	scripts/ui.gd:1082
+Classic: the original colourful sunsets. Auto follows your clock (day 7 am to 7 pm). Or always Day or Evening.	scripts/ui.gd:1083
+Shows frames per second while you play. Detailed adds 1% lows and timings.	scripts/ui.gd:1084
+How smoothly the game ran since it started.	scripts/ui.gd:1085
+Measures 10 seconds of Scenic View at High, then picks an Auto level.	scripts/ui.gd:1086
+Tap ? to learn what an option does.	scripts/ui.gd:1112
+Sound	scripts/ui.gd:1189
+Graphics	scripts/ui.gd:1190
+Controls	scripts/ui.gd:1191
+Accessibility	scripts/ui.gd:1192
+Language	scripts/ui.gd:1193
+About KAVI	scripts/ui.gd:1194
+Story Lab	scripts/ui.gd:1199
+Every line is provisional. Tap or Space goes on, Esc skips.	scripts/ui.gd:1226
+Play the whole opening	scripts/ui.gd:1228
+THE OPENING · Director's Cut (film + score)	scripts/ui.gd:1229
+Prototype: living map + comic panels	scripts/ui.gd:1230
+Art A: cinematic storybook	scripts/ui.gd:1231
+Art B: living miniature world (3D)	scripts/ui.gd:1232
+Art C: premium graphic novel	scripts/ui.gd:1233
+%d · %s	scripts/ui.gd:1236
+Reset: show the opening again	scripts/ui.gd:1237
+The opening will play again	scripts/ui.gd:1240
+Try a small relay	scripts/ui.gd:1252
+Try a major tower	scripts/ui.gd:1253
+Power panel only	scripts/ui.gd:1254
+Cables only	scripts/ui.gd:1255
+Address only	scripts/ui.gd:1256
+Panel size	scripts/ui.gd:1257
+Small	scripts/ui.gd:1257
+Normal	scripts/ui.gd:1257
+Big	scripts/ui.gd:1257
+After a repair	scripts/ui.gd:1258
+Continue	scripts/ui.gd:1258
+Auto	scripts/ui.gd:1258
+Lab country	scripts/ui.gd:1259
+Repairs give a heart	scripts/ui.gd:1260
+Stations in Story & Endless	scripts/ui.gd:1261
+Tap Continue to keep running	scripts/ui.gd:1288
+Space, Enter or A to keep running	scripts/ui.gd:1289
+Continue  >	scripts/ui.gd:1324
+Master volume	scripts/ui.gd:1347
+Music	scripts/ui.gd:1348
+Sound effects	scripts/ui.gd:1349
+World sounds	scripts/ui.gd:1350
+Sound style	scripts/ui.gd:1352
+Modern	scripts/ui.gd:1352
+Button size	scripts/ui.gd:1361
+Vibration	scripts/ui.gd:1363
+On	scripts/ui.gd:1363
+Off	scripts/ui.gd:1363
+Left-handed controls	scripts/ui.gd:1364
+Mouse pointer	scripts/ui.gd:1366
+Kind Mode	scripts/ui.gd:1375
+Hover assist over gaps	scripts/ui.gd:1376
+Relaxed speed (82%)	scripts/ui.gd:1377
+Reduced motion	scripts/ui.gd:1378
+Camera shake	scripts/ui.gd:1379
+Play-time reminder	scripts/ui.gd:1380
+15 min	scripts/ui.gd:1380
+20 min	scripts/ui.gd:1380
+30 min	scripts/ui.gd:1380
+45 min	scripts/ui.gd:1380
+60 min	scripts/ui.gd:1380
+Custom	scripts/ui.gd:1406
+Scenery detail	scripts/ui.gd:1408
+Glow	scripts/ui.gd:1409
+Light rays	scripts/ui.gd:1410
+Floating lights	scripts/ui.gd:1411
+Effects	scripts/ui.gd:1412
+Few	scripts/ui.gd:1412
+Lots	scripts/ui.gd:1412
+Resolution	scripts/ui.gd:1414
+Full	scripts/ui.gd:1414
+Frame-rate cap	scripts/ui.gd:1415
+Smooth	scripts/ui.gd:1415
+None	scripts/ui.gd:1415
+Fullscreen	scripts/ui.gd:1418
+Time of day	scripts/ui.gd:1423
+Performance overlay	scripts/ui.gd:1424
+Simple	scripts/ui.gd:1424
+Detailed	scripts/ui.gd:1424
+Performance stats	scripts/ui.gd:1425
+Run benchmark	scripts/ui.gd:1426
+PresetPanel	scripts/ui.gd:1437
+PresetTitle	scripts/ui.gd:1455
+By day	scripts/ui.gd:1476
+In the evening	scripts/ui.gd:1476
+Pic_	scripts/ui.gd:1479
+Auto (picks for your device)	scripts/ui.gd:1492
+Performance	scripts/ui.gd:1516
+Since the game started (%s):	scripts/ui.gd:1518
+Average  %s fps     1%% low  %s fps     0.1%% low  %s fps	scripts/ui.gd:1519
+Last 10 s:  %s fps average,  %s fps 1%% low	scripts/ui.gd:1520
+More details	scripts/ui.gd:1521
+Shown	scripts/ui.gd:1522
+Paused	scripts/ui.gd:1679
+Resume	scripts/ui.gd:1681
+Restart	scripts/ui.gd:1682
+Main menu	scripts/ui.gd:1683
+Run complete	scripts/ui.gd:1688
+Score  0	scripts/ui.gd:1689
+perfect moves	scripts/ui.gd:1694
+best Tailwind	scripts/ui.gd:1695
+best score	scripts/ui.gd:1696
+Collected:  +%d Stamps    +%d Sparks	scripts/ui.gd:1698
+Spend them in the Garage. Sparks come from Tailwind x4 and every 10 perfect moves.	scripts/ui.gd:1699
+So close! Only %d points from your best.	scripts/ui.gd:1701
+◆  %s   %d / %d	scripts/ui.gd:1705
+Run again	scripts/ui.gd:1707
+Double my Stamps (+%d) with a short ad	scripts/ui.gd:1711
+Kavi needs a rest. Your progress is saved: next time you start at chapter %d.	scripts/ui.gd:1747
+Back to home	scripts/ui.gd:1749
+Nice moves, courier!	scripts/ui.gd:1754
+Perfect timing builds TAILWIND (x2, x3, x4): more points and a brighter trail. A mistake only drops one tier.	scripts/ui.gd:1755
+Start the story	scripts/ui.gd:1757
+Replay the tutorial?	scripts/ui.gd:1765
+A short practice run (about a minute) that shows every move again. Your story progress and Garage stay as they are.	scripts/ui.gd:1766
+Yes, start the tutorial	scripts/ui.gd:1768
+No, back to the menu	scripts/ui.gd:1769
+New in KAVI %s	scripts/ui.gd:1776
+Relays and towers: Kavi stops to fix the signal network. Restore power, plug in cables, set the address. No timer, no rush.	scripts/ui.gd:1778
+Endless: every tower you fix opens a new Zone with a bigger Signal score bonus.	scripts/ui.gd:1779
+Endless gets harder sooner, and adapts: play flawless and the wind picks up.	scripts/ui.gd:1780
+Play-time reminder: Settings › Accessibility can nudge you after 15, 30 or 60 minutes.	scripts/ui.gd:1781
+Got it, let's run	scripts/ui.gd:1785
+Try the new tutorial	scripts/ui.gd:1786
+Leave the game?	scripts/ui.gd:1792
+Your stamps, sparks and story progress are saved.	scripts/ui.gd:1793
+Yes, quit	scripts/ui.gd:1795
+No, keep playing	scripts/ui.gd:1796
+Skip tutorial  >	scripts/ui.gd:1800
+Skip  >	scripts/ui.gd:1829
+A fork in the road	scripts/ui.gd:1896
+Wild route  (Up)	scripts/ui.gd:1903
+shorter and faster to Lia, but much harder	scripts/ui.gd:1906
+harder, faster, score x1.5	scripts/ui.gd:1906
+Scenic route  (Down)	scripts/ui.gd:1908
+longer and gentler, with more kind strangers	scripts/ui.gd:1911
+calmer stretch, steady score	scripts/ui.gd:1911
+EASY ROUTE: tap anywhere!	scripts/ui.gd:1919
+no rush, the calm road is fine too	scripts/ui.gd:1922
+Kavi found Lia.	scripts/ui.gd:1938
+The Endless Road is waiting.	scripts/ui.gd:1939
+Ad placeholder	scripts/ui.gd:1947
+No ad network is connected yet (pending the legal and Families Policy review). The reward is granted for testing.	scripts/ui.gd:1948
+About	scripts/ui.gd:1978
+KAVI: Letters to Lia	scripts/ui.gd:1979
+A little courier robot carrying letters across Europe to his friend Lia.	scripts/ui.gd:1980
+CREATED BY	scripts/ui.gd:1982
+Singh Baljeet	scripts/ui.gd:1983
+Version %s   ·   Made with Godot Engine %s	scripts/ui.gd:1987
+Check for updates	scripts/ui.gd:1994
+Play online	scripts/ui.gd:2002
+Downloads	scripts/ui.gd:2003
+Source code	scripts/ui.gd:2004
+Finish a mission to earn Stamps and a stamp for your book. A new one takes its place.	scripts/ui.gd:2098
+%d / %d	scripts/ui.gd:2107
+one run	scripts/ui.gd:2117
+in one run	scripts/ui.gd:2118
+Stamp Book   %d / %d	scripts/ui.gd:2121
+Each finished mission sticks a stamp on the page of the country you were in. A full page: +%d Sparks.	scripts/ui.gd:2122
+Score  %d	scripts/ui.gd:2140
+KAVI-linux.x86_64	scripts/updates.gd:12
+KAVI-windows.exe	scripts/updates.gd:12
+KAVI-android.apk	scripts/updates.gd:12
+Kavi.x86_64	scripts/updates.gd:13
+Kavi.exe	scripts/updates.gd:13
+Checking GitHub…	scripts/updates.gd:63
+Accept: application/vnd.github+json	scripts/updates.gd:64
+Couldn’t check GitHub. Try again in a moment.	scripts/updates.gd:65
+KAVI %s is available.	scripts/updates.gd:76
+The browser build is still being published. Check again shortly.	scripts/updates.gd:78
+GitHub didn’t return a stable KAVI release. Try again later.	scripts/updates.gd:103
+Couldn’t read the release version.	scripts/updates.gd:109
+♥  We’re still the best!	scripts/updates.gd:112
+ This preview is ahead of GitHub’s v%s.	scripts/updates.gd:114
+Checking the browser build…	scripts/updates.gd:120
+Couldn’t check the browser build. Try again shortly.	scripts/updates.gd:122
+A verified download for this device isn’t available yet.	scripts/updates.gd:129
+Couldn’t prepare a folder for the update.	scripts/updates.gd:150
+Downloading KAVI %s…	scripts/updates.gd:162
+Couldn’t start the download. Try again.	scripts/updates.gd:168
+Downloading KAVI %s… %d%%	scripts/updates.gd:174
+The download didn’t finish. Try again.	scripts/updates.gd:188
+The download didn’t match GitHub’s checksum. Try again.	scripts/updates.gd:191
+Couldn’t save the verified update.	scripts/updates.gd:194
+KAVI %s is downloaded and verified.	scripts/updates.gd:213
+Reload KAVI	scripts/updates.gd:217
+Open the official web build	scripts/updates.gd:217
+Install update	scripts/updates.gd:218
+Restart and update	scripts/updates.gd:218
+(() => { const u = new URL(location.href); u.searchParams.set('kavi', %s); location.replace(u.href); })()	scripts/updates.gd:225
+The downloaded file changed. Check for updates again.	scripts/updates.gd:230
+location.origin === 'https://badcool-interactive.github.io' && location.pathname.toLowerCase().startsWith('/kavi-letters-to-lia/')	scripts/updates.gd:239
+AndroidRuntime	scripts/updates.gd:243
+JavaClassWrapper	scripts/updates.gd:244
+The Android installer couldn’t open. Use Latest published release.	scripts/updates.gd:246
+Allow installs from KAVI in Android settings, then tap Install update again.	scripts/updates.gd:259
+Android couldn’t open the APK. Use Latest published release.	scripts/updates.gd:263
+Confirm the update in Android’s installer.	scripts/updates.gd:269
+Use Latest published release for this copy of KAVI.	scripts/updates.gd:275
+KAVI couldn’t prepare to restart. Use Latest published release.	scripts/updates.gd:279
+KAVI couldn’t restart. Use Latest published release.	scripts/updates.gd:283
+Restarting KAVI…	scripts/updates.gd:285
+The update couldn’t replace this copy of KAVI. Use Latest published release.	scripts/updates.gd:325

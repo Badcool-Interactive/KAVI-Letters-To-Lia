@@ -56,6 +56,10 @@ Reliability and upkeep. No new gameplay.
   - the duck-under sign has one clear arrow, tidy bunting, and its country's style (a blue Greek-key sign, a carved board with sun rosettes, a cream folk board with tulips, a snowy oak board with a rope border).
 - **The Garage** has the same soft shade as results and pause, so the item list reads clearly over the horizon.
 - **Tower stops:** the next country arrives while you repair, so Kavi steps out into the new place.
+- **Pauses when you switch away:** Alt-Tab, another browser tab, a phone call, the notification shade or the Home button pauses a run, so Kavi never runs into obstacles while you're away.
+- **Fullscreen on PC and in the browser:** Settings › Graphics › Fullscreen, or F11 / Alt+Enter at any time. On PC the choice is remembered.
+- **Languages:** Ελληνικά (Greek), Български (Bulgarian) and Română (Romanian), in Settings › Language. Auto follows your device. The letters these languages need are bundled with the game (Noto Sans, SIL OFL), so they show on the web build too. The translations are new: tell us if a line reads oddly.
+- **Messages no longer overlap:** when two messages pop up at once (a tower restored as a mission completes), the second one appears below the first.
 - **Daily Relay has relays and towers** like Endless: a relay every other stretch and the country's tower every 4th, with the same zone score bonus. The repairs come from the day's seed, so everyone gets the same panels.
 - **Title:** the best score of each mode (Story, Endless, Daily).
 - **More variety:**

@@ -52,6 +52,7 @@ func _initialize() -> void:
 	test_version_numbers()
 	test_maint_no_repeat()
 	test_daily_towers()
+	test_languages()
 	test_score_data()
 	test_missions()
 	test_story_data()
@@ -575,6 +576,47 @@ func test_maint_no_repeat() -> void:
 		last = tasks[-1]
 	m.free()
 	check(bad == 0, "stations: no repair repeats right after itself (relays and towers, %d repeats)" % bad)
+
+## 0.8.46 (owner): Greek, Bulgarian and Romanian. The pattern engine, the
+## real tables (placeholders, coverage) and the fonts that draw them.
+func test_languages() -> void:
+	const I18n = preload("res://scripts/i18n.gd")
+	const Data = preload("res://scripts/i18n_data.gd")
+	var t = I18n.new()
+	t.table = {"%d m": "%d μ", "Chapter %d · %s": "Κεφάλαιο %d · %s", "Greece": "Ελλάδα", "Settings": "Ρυθμίσεις",
+		"Relay R-%02d": "Αναμεταδότης R-%02d", "x%.1f faster": "x%.1f πιο γρήγορα", "%s · %s": "%s · %s"}
+	t._build_patterns()
+	check(String(t._get_message(&"Settings", &"")) == "Ρυθμίσεις", "languages: an exact line")
+	check(String(t._get_message(&"1200 m", &"")) == "1200 μ", "languages: a line with a number")
+	check(String(t._get_message(&"Chapter 2 · Greece", &"")) == "Κεφάλαιο 2 · Ελλάδα", "languages: a filled-in name is translated too")
+	check(String(t._get_message(&"Relay R-05", &"")) == "Αναμεταδότης R-05", "languages: zero-padded numbers keep their padding")
+	check(String(t._get_message(&"x1.5 faster", &"")) == "x1.5 πιο γρήγορα", "languages: decimals")
+	check(String(t._get_message(&"35498", &"")) == "", "languages: plain numbers pass through")
+	check(String(t._get_message(&"Lia · Kavi", &"")) == "", "languages: a placeholder-only pattern never matches")
+	var ph := RegEx.new()
+	ph.compile("%%|%[-+0 ]*\\d*(?:\\.\\d+)?[sdfx]")
+	var keys: Array = []
+	var f := FileAccess.open("res://tools/i18n/en.tsv", FileAccess.READ)
+	while f != null and not f.eof_reached():
+		var line := f.get_line()
+		if line != "":
+			keys.append(line.get_slice("\t", 0))
+	check(keys.size() > 500, "languages: en.tsv lists the English lines (%d)" % keys.size())
+	for code in ["el", "bg", "ro"]:
+		check(Data.TABLES.has(code), "languages: %s is built" % code)
+		var tab: Dictionary = Data.TABLES.get(code, {})
+		var bad := 0
+		for k in tab:
+			var a1: Array = ph.search_all(k).map(func(m): return m.get_string())
+			var a2: Array = ph.search_all(tab[k]).map(func(m): return m.get_string())
+			if a1 != a2:
+				bad += 1
+		check(bad == 0, "languages %s: every line keeps its placeholders (%d differ)" % [code, bad])
+		check(tab.size() >= keys.size() * 0.85, "languages %s: at least 85%% of the lines are translated (%d of %d)" % [code, tab.size(), keys.size()])
+	var greek: Font = load("res://assets/fonts/NotoSans-SemiBold.ttf")
+	var body: Font = load("res://assets/fonts/Nunito.ttf")
+	check(greek != null and greek.has_char(0x03B1) and greek.has_char(0x03A9), "languages: the bundled fallback draws Greek")
+	check(body != null and body.has_char(0x0431) and body.has_char(0x0219) and body.has_char(0x021B), "languages: Nunito draws Bulgarian and Romanian ș ț")
 
 ## Just enough of main.gd for the station planner.
 class FakeMain:

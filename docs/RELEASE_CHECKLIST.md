@@ -16,6 +16,7 @@ Tick every line in the release pull request. A stable release needs the owner's 
   - [ ] the title screen has no "DEVELOPER BUILD" line;
   - [ ] Settings has no Maintenance Lab or Story Lab;
   - [ ] the Garage shows prices.
+  - [ ] the Story Lab exists only in the developer build, and the story music only in the developer export.
 - [ ] Ad offers are hidden (`Ads.ENABLED = false`) until a family-safe system exists.
 - [ ] Saves:
   - [ ] a 0.8.45 save and a 0.8.44 save load with stamps, sparks, looks and missions intact;
@@ -32,7 +33,7 @@ Tick every line in the release pull request. A stable release needs the owner's 
 ## 3. Release candidate
 - [ ] Tag `vX.Y.Z-rc.N` and publish a GitHub **pre-release**. The in-game updater ignores pre-releases.
 - [ ] Assets: the Linux, Windows and Android builds, plus `SHA256SUMS`.
-- [ ] The owner plays the RC on desktop, the web build, and the phone. The owner approves it, or sends it back with a list of fixes.
+- [ ] The owner plays the RC on the devices in [DEVICE_TEST.md](DEVICE_TEST.md) (a Windows PC, a handheld, a cheap Android phone, an iPhone browser), and approves it or sends it back with a list of fixes.
 
 ## 4. Stable release (only after the owner's yes)
 - [ ] Merge the release branch into `main` and tag `vX.Y.Z`.

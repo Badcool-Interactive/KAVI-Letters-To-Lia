@@ -396,18 +396,27 @@ class MenuItem extends Button:
 	func _draw() -> void:
 		var y := size.y * 0.5 - 2.0
 		var f := get_theme_font("font")
-		var fs := get_theme_font_size("font_size")
-		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var fs0 := get_theme_font_size("font_size")
+		var fs := fs0
+		var tw := f.get_string_size(atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		# 0.8.46 languages: a long translation shrinks to fit beside its status
+		# (down to 70%) instead of running into it
+		var avail := size.x / maxf(scale.x, 0.01) - 54.0
+		if status != "":
+			avail -= get_theme_font("font").get_string_size(atr(status), HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs0 * 0.62)).x + 22.0
+		if tw > avail and avail > 60.0:
+			fs = maxi(int(fs0 * avail / tw), int(fs0 * 0.7))
+			tw = f.get_string_size(atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		# text: soft two-step drop shadow, a thin ink outline, then the fill
 		var ch := size.y - 12.0
 		var base := Vector2(46.0, 4.0 + (ch - (f.get_ascent(fs) + f.get_descent(fs))) * 0.5 + f.get_ascent(fs))
 		var sh := maxf(2.0, fs * 0.06)
-		draw_string_outline(f, base + Vector2(sh * 0.6, sh * 1.6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(fs * 0.22), Color(0, 0, 0, 0.16))
-		draw_string(f, base + Vector2(sh * 0.6, sh * 1.2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.0, 0.01, 0.03, 0.55))
+		draw_string_outline(f, base + Vector2(sh * 0.6, sh * 1.6), atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(fs * 0.22), Color(0, 0, 0, 0.16))
+		draw_string(f, base + Vector2(sh * 0.6, sh * 1.2), atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.0, 0.01, 0.03, 0.55))
 		# daytime (0.8.31): bright skies need a firmer outline and a deeper accent
 		var dayk := 1.0 if Art.day else 0.0
-		draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, int(fs * (0.14 + 0.06 * dayk))), Color(0.02, 0.04, 0.10, 0.55 + 0.35 * dayk))
-		draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
+		draw_string_outline(f, base, atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, int(fs * (0.14 + 0.06 * dayk))), Color(0.02, 0.04, 0.10, 0.55 + 0.35 * dayk))
+		draw_string(f, base, atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
 		# (0.8.46) the old 4 px dot under a selected option's diamond drew as a
 		# blurry square on scaled windows; selected options keep the diamond
 		# itself (hot 0.7), now with smooth edges
@@ -424,11 +433,11 @@ class MenuItem extends Button:
 			draw_line(Vector2(46, size.y - 6), Vector2(46 + tw * hot, size.y - 6), Color(acc, (0.95 if Art.day else 0.55) * hot), 3.0 if Art.day else 2.0, true)
 		if status != "":
 			var sf := get_theme_font("font")
-			var ss := int(fs * 0.62)
-			var sw := sf.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
+			var ss := int(fs0 * 0.62)
+			var sw := sf.get_string_size(atr(status), HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
 			# the hot item grows from its left edge: keep the status on the
 			# unscaled right edge so a scroll list doesn't clip it ("Wearin")
-			draw_string(sf, Vector2(size.x / maxf(scale.x, 0.01) - sw - 8, y + ss * 0.35), status, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, status_col)
+			draw_string(sf, Vector2(size.x / maxf(scale.x, 0.01) - sw - 8, y + ss * 0.35), atr(status), HORIZONTAL_ALIGNMENT_LEFT, -1, ss, status_col)
 
 	## A diamond (Kavi's antenna) with anti-aliased edges: a filled polygon has
 	## hard pixel edges, so a thin smooth outline in the same colour is drawn
@@ -646,6 +655,7 @@ func show_title() -> void:
 	for it in row_items:
 		var b := _item(row, it[0], it[1], 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_fit_width(row)
 	# Portal builds (CrazyGames etc.) must not show their own ad prompts.
 	if main.ads.can_show() and not OS.has_feature("portal"):
 		_item(v, "Watch a short ad: +1 Spark (%d left today)" % main.ads.remaining_today(), main.watch_ad_for_spark, 24).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -677,7 +687,7 @@ func show_title() -> void:
 	var sd: Dictionary = main.save.data
 	for it in [["Best", -1], ["Story", int(sd.get("best_story", 0))], ["Endless", int(sd.get("best_endless", 0))], ["Daily", int(sd.get("best_daily", 0))]]:
 		var bl := Label.new()
-		bl.text = str(it[0]) if int(it[1]) < 0 else "%s  %d" % [it[0], int(it[1])]
+		bl.text = tr(str(it[0])) if int(it[1]) < 0 else "%s  %d" % [tr(str(it[0])), int(it[1])]
 		bl.add_theme_font_size_override("font_size", 24)
 		var top_mode: bool = int(it[1]) > 0 and int(it[1]) == main.best_any()
 		bl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55) if top_mode else (Color(1, 0.97, 0.9, 0.6) if int(it[1]) < 0 else Color(1, 0.97, 0.9, 0.9)))
@@ -831,6 +841,10 @@ func show_garage(cat := "scarf", animate := true) -> void:
 	e1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var e2 := _item(ex, "1 Spark for %d Stamps" % Looks.STAMPS_FOR_SPARK, _exchange.bind(false), 24)
 	e2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 0.8.46 languages: long swap labels shrink inside their half of the row
+	# instead of widening the whole Garage past the screen edge
+	e1.clip_text = true
+	e2.clip_text = true
 	if Looks.free_items():
 		_small(v, "Developer build: everything is free here. Release builds charge Stamps and Sparks.", 24, Color(0.6, 1.0, 0.85, 0.85))
 	_gap(v, 4)
@@ -846,6 +860,9 @@ func show_garage(cat := "scarf", animate := true) -> void:
 		var tab := _item(tabs, Looks.CAT_NAMES[category], _garage_tab.bind(category), 24)
 		tab.selected = category == cat
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# 0.8.46 languages: a long tab name shrinks inside its tab instead of
+		# widening the whole Garage past the screen edge
+		tab.clip_text = true
 		tab.get_theme_stylebox("normal").content_margin_left = 34
 		tab.get_theme_stylebox("normal").content_margin_right = 2
 		tab.on_focus = _garage_tab.bind(category)
@@ -1005,7 +1022,7 @@ func _garage_pick(cat: String, i: int) -> void:
 		data.wear[cat] = i
 		main.fx_unlock()
 	else:
-		main._toast("Need %d more %s" % [int(it.cost) - int(data[key]), "Sparks" if key == "sparks" else "Stamps"], get_viewport_rect().size * Vector2(0.76, 0.92), Color(1.0, 0.85, 0.4), 34)
+		main._toast(("Need %d more Sparks" if key == "sparks" else "Need %d more Stamps") % (int(it.cost) - int(data[key])), get_viewport_rect().size * Vector2(0.76, 0.92), Color(1.0, 0.85, 0.4), 34)
 		return
 	main.save.save()
 	main.apply_look()
@@ -1023,9 +1040,12 @@ var _help: Label
 
 const Maint = preload("res://scripts/maint.gd")
 const Dev = preload("res://scripts/dev.gd")
+const I18n = preload("res://scripts/i18n.gd")
 const HELP := {
 	"Maintenance Lab": "Dev only: try the new relay and tower repairs without a long run.",
-	"Stations in Story & Endless": "Relays and towers in real runs (on by default). The daily run never gets them.",
+	"Stations in Story & Endless": "Relays and towers in real runs, the Daily Relay too (on by default).",
+	"Fullscreen": "Fill the whole screen. F11 or Alt+Enter switch it at any time.",
+	"Language": "The game's language. Auto follows your device.",
 	"Play-time reminder": "Like a phone's app timer: a gentle note after this much play, at the next calm moment.",
 	"After a repair": "Wait for Continue, or carry on by itself after a few seconds.",
 	"Panel size": "How many switches, cables and number drums each repair has.",
@@ -1176,11 +1196,13 @@ func show_settings(animate := true) -> void:
 	_row(v, "Graphics", func(): _open_page("graphics"))
 	_row(v, "Controls", func(): _open_page("controls"))
 	_row(v, "Accessibility", func(): _open_page("access"))
+	_cycle_row(v, "Language", "lang", I18n.CHOICES, I18n.NAMES)
 	_row(v, "About KAVI", show_about)
 	if Maint.lab_visible():
 		_row(v, "Maintenance Lab", func(): _open_page("maint"))
-		if main.STORY_ON:
-			_row(v, "Story Lab", func(): _open_page("story"))
+		# 0.8.46: the dev build always has the Story Lab, so the owner can watch
+		# the Director's Cut; release builds never show it (STORY_ON stays off)
+		_row(v, "Story Lab", func(): _open_page("story"))
 	_help_area(v)
 	_gap(v, 6)
 	_item(v, "Back", main.go_title, 34)
@@ -1397,6 +1419,13 @@ func _page_graphics(animate := true) -> void:
 		if OS.has_feature("mobile"):
 			_cycle_row(v, "Resolution", "gx_res", [0, 1], ["Full", "1080p"], 26)
 		_cycle_row(v, "Frame-rate cap", "gx_fps", [-1, 30, 60, 90, 120, 0], ["Smooth", "30", "60", "90", "120", "None"], 26)
+	if not OS.has_feature("mobile"):
+		var fs_on: bool = main.is_fullscreen()
+		var fb := _row(v, "Fullscreen", func():
+			main.set_fullscreen(not main.is_fullscreen())
+			_settings_changed(), 26)
+		fb.status = "On" if fs_on else "Off"
+		fb.status_col = Color(0.55, 1.0, 0.85, 0.95) if fs_on else Color(1, 1, 1, 0.5)
 	_cycle_row(v, "Time of day", "time_of_day", ["classic", "auto", "day", "evening"], ["Classic", "Auto", "Day", "Evening"], 26)
 	_cycle_row(v, "Performance overlay", "show_fps", [0, 1, 2], ["Off", "Simple", "Detailed"], 26)
 	_row(v, "Performance stats", func(): _open_page("perf"), 26)
@@ -1557,6 +1586,11 @@ func _settings_changed() -> void:
 	else:
 		_open_page(_page, false)
 
+## F11 / Alt+Enter while that settings page is open: show the new state.
+func refresh_settings_page(page: String) -> void:
+	if _page == page and is_instance_valid(_help) and _help.is_inside_tree():
+		_open_page(page, false)
+
 ## After an in-place rebuild, put focus back on the item that was pressed.
 func _refocus(v: Container) -> void:
 	for c in v.get_children():
@@ -1674,7 +1708,7 @@ func show_results(r: Dictionary) -> void:
 	# 0.8.45: where the missions stand after this run
 	if main.missions != null:
 		for m in main.missions.data().active:
-			_small(v, "◆  %s   %d / %d" % [Missions.text(m), mini(int(m.p), int(m.n)), int(m.n)], 22, Color(1, 1, 1, 0.7))
+			_small(v, "◆  %s   %d / %d" % [tr(Missions.text(m)), mini(int(m.p), int(m.n)), int(m.n)], 22, Color(1, 1, 1, 0.7))
 	_gap(v, 14)
 	var b := _item(v, "Run again", main.menu_retry, 48)
 	# 0.8.44.2: the one ad slot, between runs and only if the player wants it.
@@ -1699,6 +1733,19 @@ func _stat_tiles(v: Container, tiles: Array) -> void:
 			x.custom_minimum_size.x = 0
 			x.autowrap_mode = TextServer.AUTOWRAP_OFF
 			x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fit_width(row)
+
+## 0.8.46 languages: a row of items that would run past the right edge of
+## the screen (a long translation) shrinks to fit, from its left edge.
+func _fit_width(c: Control) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	var gs: float = c.get_global_transform().get_scale().x
+	var w: float = c.get_combined_minimum_size().x * gs
+	var room: float = get_viewport_rect().size.x - c.global_position.x - 30.0
+	if w > room and room > 80.0:
+		c.scale = Vector2.ONE * (room / w)
 
 func show_story_over(ch: int) -> void:
 	var v := _center(720, 0.55, true)
@@ -1992,7 +2039,7 @@ class StampBook extends Control:
 			var b: Dictionary = Art.biome(pg)
 			var y := pg * (sh + 22.0) + 6.0
 			if font:
-				draw_string(font, Vector2(0, y + sh * 0.62), NAMES[pg], HORIZONTAL_ALIGNMENT_LEFT, 180, 26, Color(1, 0.96, 0.9, 0.9))
+				draw_string(font, Vector2(0, y + sh * 0.62), tr(NAMES[pg]), HORIZONTAL_ALIGNMENT_LEFT, 180, 26, Color(1, 0.96, 0.9, 0.9))
 			for j in 6:
 				var r := Rect2(x0 + j * (sw + gap), y, sw, sh)
 				var have: bool = int(book[pg * 6 + j]) == 1 if pg * 6 + j < book.size() else false
