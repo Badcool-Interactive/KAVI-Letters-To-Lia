@@ -51,7 +51,8 @@ Reliability and upkeep. No new gameplay.
   - the Swoop burst never applies with an obstacle close ahead;
   - gaps between obstacles grow with speed (up to 35% more room at top speed).
 - **Doors and signs:**
-  - gates swing open on a hinge like real doors when you Gust them;
+  - gates are a doorway in a short wall (whitewashed stone, a palisade, a reed fence or logs, by country);
+  - Gust them and the door swings a full half turn on its hinge and lies open against the wall, its other face to you;
   - the duck-under sign has one clear arrow and tidy bunting.
 - **Tower stops:** the next country arrives while you repair, so Kavi steps out into the new place.
 - **Title:** the best score of each mode (Story, Endless, Daily).

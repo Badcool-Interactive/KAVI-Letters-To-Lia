@@ -3617,7 +3617,7 @@ func _capture_tick(dt: float) -> void:
 			# lay out a row of obstacles ahead of a frozen Kavi
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 77 + int(st.part)
-			var row: Array = [[HURDLE, HURDLE, HURDLE, BEAM], [CART, TOWER, GATE, BLOOM], [GATE, GATE, GATE, BEAM]][int(st.part)]
+			var row: Array = [[HURDLE, HURDLE, HURDLE, BEAM], [CART, TOWER, GATE, BLOOM], [GATE, GATE, GATE, GATE]][int(st.part)]
 			ui.show_none()
 			card = {}
 			sim.frozen = true
@@ -3626,10 +3626,10 @@ func _capture_tick(dt: float) -> void:
 			for ty in row:
 				var o: Dictionary = Track.make(ty, gx, 600.0, rng)
 				if int(st.part) == 2 and ty == GATE:
-					# door review (0.8.46): closed, half open, open
+					# door review (0.8.46): closed, swinging, edge-on, open flat
+					# (open stays false so each one holds its pose for the shot)
 					var gi: int = track.obs.size()
-					o.open = gi > 0
-					o.open_t = [0.0, 0.12, 0.45][gi]
+					o.open_t = [0.0, 0.17, 0.275, 0.7][gi]
 				track.obs.append(o)
 				gx += Track.obstacle_extent(o) + 200.0
 		"sky_test":

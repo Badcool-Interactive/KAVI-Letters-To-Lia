@@ -1080,20 +1080,59 @@ func _gate(ci: Node2D, o: Dictionary) -> void:
 	var cty := _country()
 	var post_c: Color = {"pavers": Color(0.93, 0.91, 0.86), "moss": Color(0.42, 0.27, 0.17), "boards": Color(0.55, 0.45, 0.30), "snow": Color(0.36, 0.26, 0.20)}.get(cty, _wood().darkened(0.35))
 	post_c = post_c.lerp(pal.rim, 0.10)
+	# 0.8.46 (owner: "a wall and a door"): a short stretch of wall on both
+	# sides of the doorway and a beam across the top, in the country's material
+	var wall_h: float = o.h * 0.62
+	var wall_c: Color = {"pavers": Color(0.95, 0.93, 0.88), "moss": Color(0.46, 0.30, 0.19), "boards": Color(0.66, 0.56, 0.36), "snow": Color(0.40, 0.29, 0.22)}.get(cty, post_c)
+	wall_c = wall_c.lerp(pal.rim, 0.08).lerp(pal.layers[2], 0.12)
+	for wx0 in [x - 74.0, x + o.w + 6.0]:
+		var wr := Rect2(wx0, -wall_h, 68.0, wall_h)
+		_solid(ci, Art.rrect(wr, 5.0), wall_c, 2.2, true)
+		match cty:
+			"pavers":
+				# whitewashed stones with soft mortar lines and a blue coping
+				for row in 3:
+					var ry: float = -wall_h + 10.0 + row * wall_h * 0.3
+					ci.draw_line(Vector2(wr.position.x + 4, ry + wall_h * 0.3), Vector2(wr.end.x - 4, ry + wall_h * 0.3), Color(wall_c.darkened(0.18), 0.7), 1.5)
+					ci.draw_line(Vector2(wr.position.x + 18 + (row % 2) * 16, ry), Vector2(wr.position.x + 18 + (row % 2) * 16, ry + wall_h * 0.3), Color(wall_c.darkened(0.18), 0.7), 1.5)
+				ci.draw_colored_polygon(Art.rrect(Rect2(wr.position.x - 3, -wall_h - 7, wr.size.x + 6, 9), 3.0), Color(0.20, 0.45, 0.80).lerp(pal.rim, 0.1))
+			"moss", "snow":
+				# a palisade of planks (Bulgaria) or stacked logs (mountains)
+				if cty == "moss":
+					for k in 5:
+						ci.draw_line(Vector2(wr.position.x + 13.0 * (k + 1), -wall_h + 4), Vector2(wr.position.x + 13.0 * (k + 1), -4), Color(wall_c.darkened(0.3), 0.8), 1.6)
+				else:
+					for k in 4:
+						var ly: float = -wall_h + 6.0 + k * (wall_h - 10.0) / 4.0
+						ci.draw_line(Vector2(wr.position.x + 3, ly), Vector2(wr.end.x - 3, ly), Color(wall_c.darkened(0.3), 0.8), 1.6)
+						ci.draw_circle(Vector2(wr.end.x - 6, ly + (wall_h - 10.0) / 8.0), 4.0, Color(wall_c.lightened(0.25), 0.9))
+					ci.draw_colored_polygon(Art.rrect(Rect2(wr.position.x - 2, -wall_h - 6, wr.size.x + 4, 9), 4.0), Color(0.94, 0.97, 1.0))
+			_:
+				# a woven reed fence
+				for k in 7:
+					ci.draw_line(Vector2(wr.position.x + 9.0 * (k + 1), -wall_h + 3), Vector2(wr.position.x + 9.0 * (k + 1), -3), Color(wall_c.darkened(0.25), 0.8), 1.4)
+				for ry in [wall_h * 0.35, wall_h * 0.7]:
+					ci.draw_line(Vector2(wr.position.x + 2, -ry), Vector2(wr.end.x - 2, -ry), Color(0.45, 0.28, 0.18), 2.5, Art.AA)
+	# the beam across the top of the doorway
+	_solid(ci, Art.rrect(Rect2(x - 18, -o.h - 16, o.w + 32, 16), 5.0), post_c.darkened(0.05), 2.2, true)
+	if cty == "snow":
+		ci.draw_colored_polygon(Art.rrect(Rect2(x - 20, -o.h - 22, o.w + 36, 8), 4.0), Color(0.94, 0.97, 1.0))
 	_solid(ci, Art.rrect(Rect2(x - 10, -o.h, 14, o.h), 6.0), post_c)
 	_solid(ci, Art.rrect(Rect2(x + o.w - 4, -o.h, 14, o.h), 6.0), post_c)
 	if cty == "snow":
 		for px0 in [x - 12.0, x + o.w - 6.0]:
 			ci.draw_colored_polygon(Art.ellipse(Vector2(px0 + 9.0, -o.h - 1.0), Vector2(11, 5), 12), Color(0.94, 0.97, 1.0))
-	var f = clampf(o.open_t / 0.45, 0.0, 1.0)
-	# 0.8.46 (owner: "doors that swing up make no sense"): a door on hinges at
-	# its left post. A Gust swings it away from you: its face narrows towards
-	# the hinge and turns out of the light until you see its edge.
-	var swing: float = ease(f, 0.4) * 1.42
+	var f = clampf(o.open_t / 0.55, 0.0, 1.0)
+	# 0.8.46 (owner: "when you open a door I want to see how it looks"): a door
+	# on hinges at the far post. A Gust swings it a full half turn: it narrows
+	# to its edge, then opens out flat against the wall beyond the doorway with
+	# its other face to us, so anyone watching from the side sees the door.
+	var swing: float = PI * f * f * (3.0 - 2.0 * f)
 	var kx := cos(swing)
-	var hx0: float = -o.w * 0.5 + 4.0
-	var pivot := Vector2(x + 4.0, -o.h)
-	ci.draw_set_transform_matrix(Transform2D(Vector2(kx, 0.0), Vector2(0.0, 1.0), pivot - Vector2(kx * hx0, 0.0)))
+	var front := kx >= 0.0
+	var hx1: float = o.w * 0.5 - 4.0   # the hinge edge of the panel (local)
+	var pivot := Vector2(x + o.w - 4.0, -o.h)
+	ci.draw_set_transform_matrix(Transform2D(Vector2(kx, 0.0), Vector2(0.0, 1.0), pivot - Vector2(kx * hx1, 0.0)))
 	var wood: Color = {"pavers": Color(0.20, 0.45, 0.80), "moss": Color(0.62, 0.38, 0.22), "boards": Color(0.84, 0.72, 0.44), "snow": Color(0.52, 0.36, 0.24)}.get(cty, _wood())
 	wood = wood.lerp(pal.rim, 0.10)
 	# 0.8.44.2: a real garden gate: pointed pickets, rails and a Z brace,
@@ -1118,38 +1157,39 @@ func _gate(ci: Node2D, o: Dictionary) -> void:
 		for bx in [gx0 + 4.0, gx0 + gw * 0.2, gx0 + gw * 0.38]:
 			ci.draw_circle(Vector2(bx, ry), 2.0, Color(0.6, 0.62, 0.68))
 	ci.draw_arc(Vector2(gx0 + gw - 10, o.h * 0.5), 7.0, 0.0, TAU, 14, iron, 3.0, Art.AA)
-	match cty:
-		"pavers":
-			# bougainvillea spilling down one side
-			for k in 9:
-				var iy: float = o.h - 18.0 - k * o.h * 0.09
-				var ix: float = gx0 + 6.0 + sin(k * 1.9) * 6.0
-				ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 5), 10, 0.6 + k), LEAF.darkened(0.3))
-				ci.draw_circle(Vector2(ix + 4.0, iy - 3.0), 3.6, Color(0.95, 0.30, 0.62))
-		"moss":
-			# a carved folk rosette with painted dots
-			var rc := Vector2(0, o.h * 0.48)
-			ci.draw_circle(rc, 15.0, wood.darkened(0.35))
-			for k in 8:
-				var a8: float = TAU * k / 8.0
-				ci.draw_circle(rc + Vector2(cos(a8), sin(a8)) * 10.0, 2.6, Color(0.92, 0.25, 0.22) if k % 2 == 0 else Color(0.98, 0.93, 0.80))
-			ci.draw_circle(rc, 4.0, Color(0.98, 0.80, 0.30))
-		"boards":
-			# twine ties binding the reeds
-			for ry in [o.h * 0.35, o.h * 0.6]:
-				ci.draw_line(Vector2(gx0, ry), Vector2(gx0 + gw, ry), Color(0.45, 0.28, 0.18), 3.0, Art.AA)
-		"snow":
-			# snow resting on the rails and picket tips
-			for ry in [o.h * 0.18, o.h * 0.78]:
-				ci.draw_colored_polygon(Art.rrect(Rect2(gx0 - 2, ry - 10, gw + 4, 6), 3.0), Color(0.94, 0.97, 1.0))
-			for k in np:
-				ci.draw_circle(Vector2(gx0 + k * pw + pw * 0.5, 8.0), 4.0, Color(0.94, 0.97, 1.0))
-		_:
-			for k in 7:
-				var iy: float = o.h - 16.0 - k * o.h * 0.1
-				var ix: float = gx0 + 6.0 + sin(k * 1.9) * 5.0
-				ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 4.5), 10, 0.6 + k), LEAF.darkened(0.35 + 0.05 * (k % 2)))
-	if not (cty in ["snow", "moss"]):   # no garden pinwheel on a forest or mountain gate
+	if front:   # the ivy, carvings and ties are on the side facing the road
+		match cty:
+			"pavers":
+				# bougainvillea spilling down one side
+				for k in 9:
+					var iy: float = o.h - 18.0 - k * o.h * 0.09
+					var ix: float = gx0 + 6.0 + sin(k * 1.9) * 6.0
+					ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 5), 10, 0.6 + k), LEAF.darkened(0.3))
+					ci.draw_circle(Vector2(ix + 4.0, iy - 3.0), 3.6, Color(0.95, 0.30, 0.62))
+			"moss":
+				# a carved folk rosette with painted dots
+				var rc := Vector2(0, o.h * 0.48)
+				ci.draw_circle(rc, 15.0, wood.darkened(0.35))
+				for k in 8:
+					var a8: float = TAU * k / 8.0
+					ci.draw_circle(rc + Vector2(cos(a8), sin(a8)) * 10.0, 2.6, Color(0.92, 0.25, 0.22) if k % 2 == 0 else Color(0.98, 0.93, 0.80))
+				ci.draw_circle(rc, 4.0, Color(0.98, 0.80, 0.30))
+			"boards":
+				# twine ties binding the reeds
+				for ry in [o.h * 0.35, o.h * 0.6]:
+					ci.draw_line(Vector2(gx0, ry), Vector2(gx0 + gw, ry), Color(0.45, 0.28, 0.18), 3.0, Art.AA)
+			"snow":
+				# snow resting on the rails and picket tips
+				for ry in [o.h * 0.18, o.h * 0.78]:
+					ci.draw_colored_polygon(Art.rrect(Rect2(gx0 - 2, ry - 10, gw + 4, 6), 3.0), Color(0.94, 0.97, 1.0))
+				for k in np:
+					ci.draw_circle(Vector2(gx0 + k * pw + pw * 0.5, 8.0), 4.0, Color(0.94, 0.97, 1.0))
+			_:
+				for k in 7:
+					var iy: float = o.h - 16.0 - k * o.h * 0.1
+					var ix: float = gx0 + 6.0 + sin(k * 1.9) * 5.0
+					ci.draw_colored_polygon(Art.ellipse(Vector2(ix, iy), Vector2(7, 4.5), 10, 0.6 + k), LEAF.darkened(0.35 + 0.05 * (k % 2)))
+	if front and not (cty in ["snow", "moss"]):   # no garden pinwheel on a forest or mountain gate
 		var hub = Vector2(0, o.h * 0.55)
 		var spin = t * (0.8 + f * 14.0)
 		for k in 4:
@@ -1157,15 +1197,18 @@ func _gate(ci: Node2D, o: Dictionary) -> void:
 			var tip = hub + Vector2(cos(a), sin(a)) * 19.0
 			_solid(ci, PackedVector2Array([hub, tip, hub + Vector2(cos(a + 0.9), sin(a + 0.9)) * 14.0]), LEAF.darkened(0.15), 2.0)
 		ci.draw_circle(hub, 4.0, INK)
-	# turning away from the light: the face darkens as it swings
+	# light: darker while it turns edge-on, the back face a little in shade
 	if swing > 0.01:
-		ci.draw_rect(Rect2(gx0 - 4, 2, gw + 8, o.h - 8), Color(0.0, 0.0, 0.03, 0.45 * sin(swing)))
+		ci.draw_rect(Rect2(gx0 - 4, 2, gw + 8, o.h - 8), Color(0.0, 0.0, 0.03, 0.42 * sin(swing) + (0.0 if front else 0.12)))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# the door's edge (its thickness) shows at the swinging side
-	if swing > 0.01:
-		var ex: float = pivot.x + kx * gw
+	# mid-swing the door's thickness shows at its free edge
+	if sin(swing) > 0.15:
+		var ex: float = pivot.x - kx * gw
 		var ew: float = 9.0 * sin(swing)
-		_solid(ci, PackedVector2Array([Vector2(ex, -o.h + 6), Vector2(ex + ew, -o.h + 9), Vector2(ex + ew, -12.0), Vector2(ex, -8.0)]), wood.darkened(0.35), 1.6)
+		_solid(ci, PackedVector2Array([Vector2(ex - ew * 0.5, -o.h + 6), Vector2(ex + ew * 0.5, -o.h + 6), Vector2(ex + ew * 0.5, -10.0), Vector2(ex - ew * 0.5, -10.0)]), wood.darkened(0.35), 1.6)
+	# the hinges on the far post
+	for hy in [-o.h + 14.0, -18.0]:
+		ci.draw_rect(Rect2(pivot.x - 4, hy - 5, 8, 10), Color(0.22, 0.23, 0.27))
 
 func _bell(ci: Node2D, o: Dictionary) -> void:
 	var body := _mat()
