@@ -25,6 +25,7 @@ const Comic = preload("res://scripts/story/comic.gd")
 const ArtA = preload("res://scripts/story/art_a.gd")
 const ArtB = preload("res://scripts/story/art_b.gd")
 const ArtC = preload("res://scripts/story/art_c.gd")
+const Novel = preload("res://scripts/story/novel.gd")
 const Film = preload("res://scripts/story/film.gd")
 const Maint = preload("res://scripts/maint.gd")
 
@@ -39,6 +40,7 @@ var comic                   # story/comic.gd: PROTOTYPE living map + comic panel
 var art_a                   # story/art_a.gd: ART EXPERIMENT A, cinematic storybook (Story Lab only)
 var art_b                   # story/art_b.gd: ART EXPERIMENT B, living miniature world (3D)
 var art_c                   # story/art_c.gd: ART EXPERIMENT C, premium graphic novel
+var novel                   # story/novel.gd: THE OPENING as a graphic novel (0.8.46)
 var film                    # story/film.gd: THE OPENING, DIRECTOR'S CUT (Story Lab until approved)
 var story_on := false       # a story sequence is on screen (title overlay and chatter hidden)
 var _mission_t := 0.0
@@ -407,6 +409,8 @@ func _build_scene() -> void:
 	add_child(art_b)
 	art_c = ArtC.new()
 	add_child(art_c)
+	novel = Novel.new()
+	add_child(novel)
 	film = Film.new()
 	add_child(film)
 	fx = Fx.new()
@@ -3252,6 +3256,11 @@ func _setup_capture() -> void:
 			{"until": "maint_end", "max": 30.0}, {"do": "wait", "s": 3.0}, {"shot": "s-1-after"}, {"do": "maint_report"},
 			{"until_state": "recovery", "max": 90.0}, {"do": "maint_report"}, {"do": "quit"}]
 		return
+	if "--novelcap" in OS.get_cmdline_user_args():
+		# 0.8.46: THE OPENING as a graphic novel, a picture of every finished page
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "novel_play"}, {"until": "novel_done", "max": 400.0}, {"do": "quit"}]
+		return
 	if "--langcap" in OS.get_cmdline_user_args():
 		# 0.8.46 languages: the main screens in the language given by --lang=
 		save.data.tutorial_done = true
@@ -3909,6 +3918,10 @@ func _capture_tick(dt: float) -> void:
 		"daily":
 			start_endless(true)
 			card = {}
+		"novel_play":
+			novel.auto_step = 0.6
+			novel.shots = true
+			novel.play(self, func(): pass)
 		"focus_out":
 			# act as a real player: the capture/autopilot guard is lifted for this one call
 			var cd = capture_dir
