@@ -1231,8 +1231,6 @@ func _page_story(animate := true) -> void:
 	_small(v, "Every line is provisional. Tap or Space goes on, Esc skips.", 22, Color(1, 1, 1, 0.6))
 	var back_here := func(): main.go_title(); show_settings(); _open_page("story")
 	var first := _row(v, "THE OPENING · Graphic novel (new)", func(): main.novel.play(main, back_here), 32)
-	_row(v, "Play the whole opening (storybook)", func(): main.storybook.play("opening", back_here, 0, false, true), 30)
-	_row(v, "THE OPENING · Director's Cut (film + score)", func(): main.film.play(main, back_here), 32)
 	# 0.8.46 (owner locked in the graphic novel): the older art experiments and
 	# the per-panel list left the Lab, so Back fits on every screen
 	_row(v, "Reset: show the opening again", func():

@@ -20,13 +20,7 @@ const UI = preload("res://scripts/ui.gd")
 const Looks = preload("res://scripts/looks.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Missions = preload("res://scripts/missions.gd")
-const Storybook = preload("res://scripts/story/storybook.gd")
-const Comic = preload("res://scripts/story/comic.gd")
-const ArtA = preload("res://scripts/story/art_a.gd")
-const ArtB = preload("res://scripts/story/art_b.gd")
-const ArtC = preload("res://scripts/story/art_c.gd")
 const Novel = preload("res://scripts/story/novel.gd")
-const Film = preload("res://scripts/story/film.gd")
 const Maint = preload("res://scripts/maint.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
@@ -35,13 +29,7 @@ const PX_PER_M := 40.0
 # ------------------------------------------------------------------ nodes
 var save = Save.new()
 var missions                # missions.gd: three active missions + the Stamp Book (0.8.45)
-var storybook               # story/storybook.gd: the story panels (0.8.45)
-var comic                   # story/comic.gd: PROTOTYPE living map + comic panels (Story Lab only)
-var art_a                   # story/art_a.gd: ART EXPERIMENT A, cinematic storybook (Story Lab only)
-var art_b                   # story/art_b.gd: ART EXPERIMENT B, living miniature world (3D)
-var art_c                   # story/art_c.gd: ART EXPERIMENT C, premium graphic novel
 var novel                   # story/novel.gd: THE OPENING as a graphic novel (0.8.46)
-var film                    # story/film.gd: THE OPENING, DIRECTOR'S CUT (Story Lab until approved)
 var story_on := false       # a story sequence is on screen (title overlay and chatter hidden)
 var _mission_t := 0.0
 var ads = Ads.new()
@@ -397,22 +385,8 @@ func _build_scene() -> void:
 	add_child(cast_add)
 	kite = KiteView.new()
 	add_child(kite)
-	storybook = Storybook.new()
-	storybook.main = self
-	add_child(storybook)
-	comic = Comic.new()
-	comic.main = self
-	add_child(comic)
-	art_a = ArtA.new()
-	add_child(art_a)
-	art_b = ArtB.new()
-	add_child(art_b)
-	art_c = ArtC.new()
-	add_child(art_c)
 	novel = Novel.new()
 	add_child(novel)
-	film = Film.new()
-	add_child(film)
 	fx = Fx.new()
 	add_child(fx)
 
@@ -2881,13 +2855,16 @@ func menu_story() -> void:
 const STORY_ON := false
 
 func play_opening_then(next: Callable) -> void:
-	if not STORY_ON or storybook == null or bool(save.data.story.seen.get("opening", false)) or bench.size() > 0 \
+	if not STORY_ON or novel == null or bool(save.data.story.seen.get("opening", false)) or bench.size() > 0 \
 			or (capture_dir != "" and not ("--story" in OS.get_cmdline_user_args())):
 		next.call()
 		return
 	if state != "title":
 		go_title()
-	storybook.play("opening", next)
+	# 0.8.46 (owner locked it in): the opening is the graphic novel
+	save.data.story.seen["opening"] = true
+	save.save()
+	novel.play(self, next)
 
 func menu_story_restart() -> void:
 	synth.play("ui")
@@ -2976,35 +2953,6 @@ func _setup_capture() -> void:
 		cap_steps = [{"do": "maint_lab", "kind": "tower", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw1-offline"},
 			{"do": "wait", "s": 5.5}, {"shot": "tw2-restoring"}, {"do": "wait", "s": 2.5}, {"shot": "tw3-online"},
 			{"do": "maint_lab", "kind": "relay", "task": "power"}, {"until_state": "maint", "max": 40.0}, {"do": "wait", "s": 0.3}, {"shot": "tw4-relay"}, {"do": "quit"}]
-		return
-	if "--film" in OS.get_cmdline_user_args():
-		save.data.tutorial_done = true
-		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "film_play"}, {"until": "film_done", "max": 200.0}, {"do": "quit"}]
-		return
-	if "--art-c" in OS.get_cmdline_user_args():
-		save.data.tutorial_done = true
-		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "art_play", "which": "c"}, {"until": "art_done", "max": 60.0}, {"do": "quit"}]
-		return
-	if "--art-b" in OS.get_cmdline_user_args():
-		save.data.tutorial_done = true
-		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "art_play", "which": "b"}, {"until": "art_done", "max": 60.0}, {"do": "quit"}]
-		return
-	if "--art-a" in OS.get_cmdline_user_args():
-		# 0.8.45 art experiment A: shots at the key moments of the directed shot
-		save.data.tutorial_done = true
-		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "art_play", "which": "a"}, {"until": "art_done", "max": 60.0}, {"do": "quit"}]
-		return
-	if "--comic" in OS.get_cmdline_user_args():
-		# 0.8.45 prototype: the living map + comic panels; a shot after every beat
-		save.data.tutorial_done = true
-		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "comic_play"}, {"until": "comic_done", "max": 240.0},
-			{"do": "wait", "s": 1.0}, {"shot": "c99-after"}, {"do": "quit"}]
-		return
-	if "--story" in OS.get_cmdline_user_args():
-		# 0.8.45: the opening storybook; the storybook takes a shot after every line
-		save.data.tutorial_done = true
-		cap_steps = [{"do": "wait", "s": 1.5}, {"do": "story_play", "seq": "opening"}, {"until": "story_done", "max": 240.0},
-			{"do": "wait", "s": 1.5}, {"shot": "s99-after"}, {"do": "quit"}]
 		return
 	if "--missions" in OS.get_cmdline_user_args():
 		# 0.8.45: the Missions page, a mission finishing during a run, results
@@ -3726,24 +3674,6 @@ func _capture_tick(dt: float) -> void:
 			start_quick_benchmark()
 		"missions_page":
 			ui.show_missions()
-		"film_play":
-			film.shots = [3.0, 6.0, 11.0, 17.5, 22.5, 25.5, 28.5, 31.5, 35.5, 38.0, 42.5, 47.0, 51.0, 55.0, 59.5, 61.5, 64.0,
-				68.5, 73.5, 78.0, 82.0, 86.5, 90.5, 94.5, 97.0, 99.5, 101.5, 103.0, 105.0, 108.0, 111.0, 114.5, 119.0, 123.0, 127.5, 130.5]
-			film.play(self, go_title)
-		"art_play":
-			var ex = {"a": art_a, "b": art_b, "c": art_c}[st.which]
-			ex.shots = [1.5, 5.0, 7.8, 9.6, 12.0, 14.6, 16.6, 18.8, 20.2, 22.9, 25.6, 29.0, 31.0]
-			if st.which == "c":
-				ex.shots = [1.0, 3.0, 5.2, 7.5, 9.6, 11.5, 14.0, 16.2, 17.6, 19.4, 22.0, 25.5, 28.5]
-			ex.play(self, go_title)
-		"comic_play":
-			comic.auto_step = 1.6
-			comic.shot_each = true
-			comic.play(go_title)
-		"story_play":
-			storybook.auto_step = 1.4
-			storybook.shot_each = true
-			storybook.play(str(st.seq), go_title, 0, false, true)
 		"stamp_demo":
 			# capture only (isolated save): a few stamps so the book shows its pages
 			for j in [0, 1, 2, 6, 7, 12, 18, 19, 20, 21, 22, 23]:

@@ -10,8 +10,6 @@ const Tutorial = preload("res://scripts/tutorial.gd")
 const Maint = preload("res://scripts/maint.gd")
 const Missions = preload("res://scripts/missions.gd")
 const StoryData = preload("res://scripts/story/story_data.gd")
-const Comic = preload("res://scripts/story/comic.gd")
-const Film = preload("res://scripts/story/film.gd")
 const Score = preload("res://scripts/score.gd")
 const ScoreData = preload("res://scripts/score_data.gd")
 
@@ -56,8 +54,6 @@ func _initialize() -> void:
 	test_score_data()
 	test_missions()
 	test_story_data()
-	test_comic_beats()
-	test_film_timeline()
 	test_score_logic()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
@@ -801,7 +797,7 @@ func test_missions() -> void:
 		check(Missions.text(m).length() > 5, "missions: text for %s" % m.k)
 
 ## The story data (0.8.45): every line has a unique translation key and an
-## English text, every speaker and event is one the storybook knows.
+## English text, every speaker and event is one the graphic novel knows.
 func test_story_data() -> void:
 	const WHO := ["", "narr", "kavi", "lia", "kholo", "lholo", "sys"]
 	const EVENTS := ["title_card", "reveal_world", "relays_dark", "night_passes", "static_big", "spot_kavi", "spot_lia",
@@ -826,41 +822,3 @@ func test_story_data() -> void:
 				if st.has("event"):
 					check(EVENTS.has(str(st.event)), "story: %s event '%s' is known" % [p.id, st.event])
 	check(seqs.opening[8].steps[-1].get("event", "") == "title_card", "story: the opening ends on the title card")
-
-## The comic prototype (0.8.45): every face change and bubble refers to a
-## panel that is open at that beat; every panel that opens is closed again.
-func test_comic_beats() -> void:
-	var open := {}
-	var all: Array = Comic.beats()
-	check(all.size() > 10 and all[-1].has("end"), "comic: beats end by handing over to the game")
-	for i in all.size():
-		var b: Dictionary = all[i]
-		for id in b.get("close", []):
-			open.erase(id)
-		for o in b.get("open", []):
-			check(o.pts.size() >= 3, "comic: beat %d panel %s has a shape" % [i, o.id])
-			open[o.id] = true
-		for id in b.get("face", {}):
-			check(open.has(id), "comic: beat %d face for open panel %s" % [i, id])
-		for sy in b.get("say", []):
-			check(open.has(sy.p) and str(sy.text) != "", "comic: beat %d bubble in open panel %s" % [i, sy.p])
-	check(open.is_empty(), "comic: every panel is closed before the end (%s)" % [open.keys()])
-
-## The Director's Cut (0.8.45): lines in order and never on screen together,
-## camera keys in order, everything inside the film, the story's last line kept.
-func test_film_timeline() -> void:
-	var prev_end := -1.0
-	var has_last := false
-	for l in Film.LINES:
-		check(float(l[0]) < float(l[1]) and float(l[0]) >= prev_end - 0.001, "film: line '%s' starts after the previous one ends" % l[3])
-		check(float(l[1]) <= Film.END, "film: line '%s' ends inside the film" % l[3])
-		check(str(l[2]) in ["narr", "kavi", "lia", "sys"], "film: speaker of '%s'" % l[3])
-		prev_end = float(l[1])
-		has_last = has_last or str(l[3]).contains("perhaps he could")
-	check(has_last, "film: keeps the original last line")
-	var pt := -1.0
-	for k in Film.CAM:
-		check(float(k[0]) >= pt, "film: camera key at %.1f in order" % float(k[0]))
-		pt = float(k[0])
-	check(ResourceLoader.exists("res://assets/music/story/opening_theme.ogg"), "film: the score exists")
-
