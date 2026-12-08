@@ -1,5 +1,5 @@
 # Changelog
-## 0.8.46 Foundation (in progress, not released)
+## 0.8.46 (2026-12-08) · Foundation: languages, a living world, faster, fairer
 
 Reliability and upkeep. No new gameplay.
 

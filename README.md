@@ -26,11 +26,14 @@ Or download it from **[Releases](../../releases/latest)**:
 - **Fewer breaks:** one rest stop per stretch between stations, so the road keeps its rhythm.
 - New skies, a landmark in every country, and futuristic signal towers.
 
-## 🛠️ Coming in 0.8.46 (in testing)
+## ✨ New in 0.8.46
+- **Now in Ελληνικά, Български and Română** (Settings › Language).
 - **About 40% faster on PCs** and steady, even frame pacing (a smooth 72 fps on a 144 Hz screen).
+- **A living world:** goats, storks, cats, bakers and cyclists along the road; gulls, fireflies, mist and snow.
 - **Giant doors in each country's tradition:** Gust one and it swings open on its hinge.
-- **Tower repairs that look like real hardware**, and the next country arrives while you repair.
-- **Fairer at high speed**, **safer saves**, premium menus, a polished handheld mode and more variety on the road.
+- **Tower repairs that look like real hardware**, and towers in the Daily Relay too.
+- **Your own keys**, text size, high contrast, fullscreen (F11), pause when you switch away, a picture of your score, and save codes to move your progress.
+- **Fairer at high speed**, **safer saves**, redesigned sounds, premium menus and a polished handheld mode.
 
 ![Giant doors: Greece, Bulgaria, the Danube and Romania](docs/media/doors-0846.jpg)
 ![Restoring power at a tower](docs/media/tower-repair-0846.jpg)
