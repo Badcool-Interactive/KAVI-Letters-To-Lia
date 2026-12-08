@@ -56,6 +56,24 @@ Reliability and upkeep. No new gameplay.
   - the duck-under sign has one clear arrow, tidy bunting, and its country's style (a blue Greek-key sign, a carved board with sun rosettes, a cream folk board with tulips, a snowy oak board with a rope border).
 - **The Garage** has the same soft shade as results and pause, so the item list reads clearly over the horizon.
 - **Tower stops:** the next country arrives while you repair, so Kavi steps out into the new place.
+- **Living world:**
+  - more life along the road: goats, cats on walls, a baker's stall, cyclists, storks on chimneys and duck families, each in its own country;
+  - small weather moments: gulls, petals and sea spray in Greece; fireflies in Bulgaria; dandelion seeds and morning mist on the Danube; gentle snow in Romania;
+  - a soft streak of the next country's light as you cross a border.
+
+  Reduced motion turns the weather off.
+- **Sound effects redesigned:** layered, warmer sounds with a little room around them, and a slight pitch change on each play so repeats don't sound identical. The original style is still in Settings › Sound.
+- **Your own keys:** Settings › Controls › Keys. Rebind Hop, Scoot, Gust, Letter and Pause to any key or controller button; the key hints during a run follow your keys.
+- **Accessibility:**
+  - text size Normal / Large / Larger;
+  - a high-contrast mode (solid outlines, dark backing behind text);
+  - lost hearts are hollow outlines, not just a different colour.
+- **Save a picture of your score:** the results screen saves a PNG to Pictures/KAVI (it downloads in the browser).
+- **Move your save:** Settings › Your save. Copy a save code and paste it on another device; a backup is kept first.
+- **Cleaner quit:** music and sounds stop properly when you close the game.
+- **Story (still off for players):**
+  - the opening is the graphic novel, and the older story versions left the game, which makes it smaller;
+  - four tower conversations, one per country, play when you restore its tower in Story mode once the story is switched on.
 - **Pauses when you switch away:** Alt-Tab, another browser tab, a phone call, the notification shade or the Home button pauses a run, so Kavi never runs into obstacles while you're away.
 - **Fullscreen on PC and in the browser:** Settings › Graphics › Fullscreen, or F11 / Alt+Enter at any time. On PC the choice is remembered.
 - **Languages:** Ελληνικά (Greek), Български (Bulgarian) and Română (Romanian), in Settings › Language. Auto follows your device. The letters these languages need are bundled with the game (Noto Sans, SIL OFL), so they show on the web build too. The translations are new: tell us if a line reads oddly.

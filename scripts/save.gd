@@ -112,8 +112,13 @@ var data := {
 		"gx_fps": 60,
 		"show_fps": 0,
 		"kavi_limbs2": "jointed",
+		"keys": {},               # 0.8.47: the player's own keys (bindings.gd); {} = defaults
+		"text_size": 1.0,         # 0.8.47: 1.0 / 1.2 / 1.4 (access.gd)
+		"high_contrast": false,   # 0.8.47
 	},
 }
+## A pristine copy of the defaults (a restored save code starts from these).
+var _defaults: Dictionary = data.duplicate(true)
 
 ## Device tests (benchmarks run on a real phone) set this: the player's save
 ## is never read or written, so a test can't touch real progress (studio rule 2).
@@ -141,12 +146,16 @@ func load_data() -> void:
 				push_warning("Save: no readable save or backup; starting fresh (damaged files kept)")
 			return
 		push_warning("Save: the main save was missing or damaged; restored from %s" % recovered)
+	_adopt(parsed)
+	if recovered != "":
+		save()   # put a good main file back right away
+
+## Takes a parsed save into data: version upgrades, then merged over the defaults.
+func _adopt(parsed: Dictionary) -> void:
 	loaded_version = int(parsed.get("save_version", 1)) if (parsed.get("save_version", 1) is float or parsed.get("save_version", 1) is int) else 1
 	_migrate(parsed)
 	_merge(data, parsed)
 	data.save_version = SAVE_VERSION
-	if recovered != "":
-		save()   # put a good main file back right away
 
 ## Version upgrades of the raw file, oldest first. Saves from a newer game
 ## (a higher version) are loaded as they are.
@@ -164,7 +173,10 @@ func _migrate(parsed: Dictionary) -> void:
 static func _read_valid(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
-	var txt := FileAccess.get_file_as_string(path)
+	return parse_text(FileAccess.get_file_as_string(path))
+
+## The same checks for a file's text and for a pasted save code.
+static func parse_text(txt: String) -> Variant:
 	if txt.strip_edges() == "":
 		return null
 	var j := JSON.new()   # (instance parse: no error spam in the log for a damaged file)
@@ -248,3 +260,56 @@ func save() -> bool:
 		g.store_string(txt)
 		g.close()
 	return true
+
+# ------------------------------------------------------------------ save code (0.8.47)
+## "Copy save code" / "Paste save code" (Settings > Your save): the whole save as
+## one line of text, to move progress to another device by hand. Nothing is
+## sent anywhere. Format: KAVI1:<size>:<check>:<base64 of the compressed JSON>.
+const CODE_PREFIX := "KAVI1:"
+const CODE_MAX := 600000
+const BEFORE_IMPORT := "user://kavi_save.before-import.json"
+
+func export_code() -> String:
+	data.save_version = SAVE_VERSION
+	var raw := JSON.stringify(data).to_utf8_buffer()
+	var b64 := Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE))
+	return "%s%d:%s:%s" % [CODE_PREFIX, raw.size(), b64.sha256_text().substr(0, 8), b64]
+
+## Checks a code the way loading checks a file. Returns {"ok", "error", "data"}.
+static func read_code(code: String) -> Dictionary:
+	var c := code.strip_edges()
+	for ws in [" ", "\n", "\r", "\t"]:
+		c = c.replace(ws, "")
+	if c.length() > CODE_MAX or not c.begins_with(CODE_PREFIX):
+		return {"ok": false, "error": "That is not a KAVI save code."}
+	var parts := c.trim_prefix(CODE_PREFIX).split(":")
+	if parts.size() != 3 or not parts[0].is_valid_int() or int(parts[0]) < 2 or int(parts[0]) > 4000000:
+		return {"ok": false, "error": "That is not a KAVI save code."}
+	if parts[2].sha256_text().substr(0, 8) != parts[1]:
+		return {"ok": false, "error": "The code is damaged or cut short. Copy it again."}
+	var raw := Marshalls.base64_to_raw(parts[2]).decompress(int(parts[0]), FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() != int(parts[0]):
+		return {"ok": false, "error": "The code is damaged or cut short. Copy it again."}
+	var parsed = parse_text(raw.get_string_from_utf8())
+	if parsed == null:
+		return {"ok": false, "error": "That code does not hold a KAVI save."}
+	return {"ok": true, "error": "", "data": parsed}
+
+## "5 Stamps  ·  20 Sparks  ·  best 4000" for the confirm page.
+static func summary(d: Dictionary) -> String:
+	return "%d Stamps  ·  %d Sparks  ·  best %d" % [int(d.get("stamps", 0)), int(d.get("sparks", 0)), maxi(int(d.get("best_endless", 0)), maxi(int(d.get("best_daily", 0)), int(d.get("best_story", 0))))]
+
+## Keeps what is saved now aside, then replaces it with the code's save. The
+## game's own save() also keeps the previous file as the .bak.
+func import_code(code: String) -> String:
+	var r := read_code(code)
+	if not r.ok:
+		return r.error
+	if not isolated:
+		save()
+		_write(BEFORE_IMPORT, JSON.stringify(data, "\t"))
+	data.clear()
+	data.merge(_defaults.duplicate(true))
+	_adopt((r.data as Dictionary).duplicate(true))
+	save()
+	return ""

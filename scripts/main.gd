@@ -22,6 +22,9 @@ const Tutorial = preload("res://scripts/tutorial.gd")
 const Missions = preload("res://scripts/missions.gd")
 const Novel = preload("res://scripts/story/novel.gd")
 const Maint = preload("res://scripts/maint.gd")
+const Bindings = preload("res://scripts/bindings.gd")
+const Access = preload("res://scripts/access.gd")
+const Share = preload("res://scripts/share.gd")
 
 enum { HURDLE, BEAM, GAP, WIDE_GAP, GATE, BELL, BLOOM, RESCUE, CART, FLOCK, TOWER }
 const PX_PER_M := 40.0
@@ -1534,7 +1537,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# 0.8.40: P pauses too. In a browser, Esc first leaves fullscreen, so
 	# web players need a pause key that always reaches the game.
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P and state in ["run", "recovery", "rescue", "maint", "paused"]:
+	# 0.8.47: the Pause key (and button) can be changed in Settings > Controls > Keys
+	if Bindings.pressed(save.data.settings, "pause", event) and state in ["run", "recovery", "rescue", "maint", "paused"]:
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
@@ -1544,11 +1548,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _is_press(event: InputEvent, names: Array) -> bool:
-	if event is InputEventKey and event.pressed and not event.echo:
-		return event.keycode in [KEY_UP, KEY_W, KEY_SPACE]
-	if event is InputEventJoypadButton and event.pressed:
-		return event.button_index == JOY_BUTTON_A
-	return false
+	return Bindings.pressed(save.data.settings, "hop", event)
 
 func _key_dir(event: InputEvent) -> int:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -1560,10 +1560,13 @@ func _key_dir(event: InputEvent) -> int:
 	return 0
 
 func _read_input() -> Dictionary:
-	var held_jump = Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
-	var held_down = Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
-	var gust = Input.is_key_pressed(KEY_X) or Input.is_key_pressed(KEY_J) or Input.is_joy_button_pressed(0, JOY_BUTTON_X)
-	var letter = Input.is_key_pressed(KEY_C) or Input.is_key_pressed(KEY_K) or Input.is_joy_button_pressed(0, JOY_BUTTON_Y)
+	# 0.8.47: the player's own keys (Settings > Controls > Keys); the defaults
+	# are the same keys and buttons as ever (bindings.gd)
+	var st: Dictionary = save.data.settings
+	var held_jump = Bindings.held(st, "hop")
+	var held_down = Bindings.held(st, "scoot")
+	var gust = Bindings.held(st, "gust")
+	var letter = Bindings.held(st, "letter")
 	var tp: Dictionary = touch.consume()
 	held_jump = held_jump or touch.state.jump
 	held_down = held_down or touch.state.down
@@ -1577,6 +1580,38 @@ func _read_input() -> Dictionary:
 	}
 	input_latch = {"jump": held_jump, "down": held_down, "gust": gust, "letter": letter}
 	return inp
+
+## After a save code is restored (Settings > Your save): everything that read
+## the old save is told, so nothing keeps stale values.
+func after_save_restored() -> void:
+	Looks.ensure(save.data)
+	missions._ensure()
+	_apply_settings()
+
+## Results > Save picture (0.8.47): a picture card of the run goes to the
+## Pictures folder, or downloads in a browser. Nothing is sent anywhere.
+## Returns where it went ("" if it could not be saved).
+func save_picture() -> String:
+	if DisplayServer.get_name() == "headless":
+		return ""   # nothing is drawn, so there is nothing to save
+	var lines := Share.card_lines(last_result, mode, _daily_key())
+	var card := Share.build_card(font, lines)
+	add_child(card)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := card.get_texture().get_image()
+	card.queue_free()
+	if img == null or img.is_empty():
+		return ""
+	var png := img.save_png_to_buffer()
+	var fname := Share.file_name(Time.get_datetime_dict_from_system())
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(png, fname, "image/png")
+		return fname
+	var path := Share.save_png(Share.pictures_dir(), fname, png)
+	if path == "":
+		path = Share.save_png(ProjectSettings.globalize_path("user://pictures"), fname, png)
+	return path
 
 ## Esc on desktop and the Back button on Android (0.8.11): leave Scenic View,
 ## pause a run, step back out of a menu, or ask before quitting from the title.
@@ -1663,6 +1698,11 @@ func _shutdown() -> void:
 		_ident_audio.stream = null
 	if is_instance_valid(synth):
 		synth.shutdown()
+	# 0.8.47: whatever else still plays (music, ambience, the intro) is stopped
+	# and let go, so the engine exits with no streams in use
+	for p in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
+		p.stop()
+		p.stream = null
 	_restore_intro_cursor()
 	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
 	Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
@@ -2302,11 +2342,15 @@ func _show_card(title: String, sub: String, delay := 0.4) -> void:
 # ------------------------------------------------------------------ HUD
 func _text(ci: Node2D, s: String, p: Vector2, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_CENTER, outline := 0) -> void:
 	s = tr(s)   # 0.8.46 languages (English passes straight through)
+	size = Access.scaled(size, save.data.settings)   # 0.8.47: Settings > Accessibility > Text size
+	var hc := Access.contrast(save.data.settings)
+	if hc:
+		outline = maxi(outline, 6) + 4   # 0.8.47 high contrast: a thick, solid outline
 	var w = 2000.0
 	var x = p.x - w * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (p.x if align == HORIZONTAL_ALIGNMENT_LEFT else p.x - w)
 	if outline > 0:
-		var ok := 0.85 if Art.day else 0.55
-		ci.draw_string_outline(font, Vector2(x, p.y), s, align, w, size, outline + (3 if Art.day else 0), Color(0.02, 0.04, 0.10, col.a * ok))
+		var ok := 1.0 if hc else (0.85 if Art.day else 0.55)
+		ci.draw_string_outline(font, Vector2(x, p.y), s, align, w, size, outline + (3 if Art.day else 0), Color(0.0, 0.0, 0.02, col.a * ok) if hc else Color(0.02, 0.04, 0.10, col.a * ok))
 	ci.draw_string(font, Vector2(x, p.y), s, align, w, size, col)
 
 ## Glyph warm-up (0.8.17): every letter is rasterised once per font size the
@@ -2377,6 +2421,10 @@ func _draw_hud(ci: Node2D) -> void:
 		# pop by scaling the drawing, not the font size: a new font size means
 		# new glyphs to rasterise mid-run (a hitch); 0.8.17
 		ci.draw_set_transform(ts.pos, 0.0, Vector2(sc, sc))
+		if Access.contrast(save.data.settings):   # 0.8.47 high contrast: a solid dark plate behind the words
+			var tfs := Access.scaled(int(ts.size), save.data.settings)
+			var tw2 := font.get_string_size(tr(ts.text), HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
+			ci.draw_colored_polygon(Art.rrect(Rect2(-tw2 * 0.5 - 26, -tfs * 0.95, tw2 + 52, tfs * 1.3), tfs * 0.4), Color(0.0, 0.01, 0.04, 0.96 * a))
 		_text(ci, ts.text, Vector2.ZERO, int(ts.size), col, HORIZONTAL_ALIGNMENT_CENTER, 8)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# captions and tutorial hints: bigger on the tall handheld screen (0.8.46)
@@ -2387,15 +2435,20 @@ func _draw_hud(ci: Node2D) -> void:
 	if caption_t > 0.0 and caption != "":
 		var a2 = minf(caption_t / 0.4, 1.0) * minf(1.0, 1.0)
 		var y = csz.y - csz.y * 0.09 * lb - 40.0
-		var tw_w = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		ci.draw_colored_polygon(Art.rrect(Rect2(csz.x * 0.5 - tw_w * 0.5 - 30, y - 50, tw_w + 60, 66), 33), Color(0.02, 0.03, 0.06, 0.6 * a2))
+		var cfs := Access.scaled(34, save.data.settings)
+		var tw_w = font.get_string_size(tr(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x
+		var ca := 0.97 if Access.contrast(save.data.settings) else 0.6   # 0.8.47 high contrast: nearly opaque
+		ci.draw_colored_polygon(Art.rrect(Rect2(csz.x * 0.5 - tw_w * 0.5 - 30, y - 50 - (cfs - 34) * 0.8, tw_w + 60, 66 + (cfs - 34)), 33), Color(0.02, 0.03, 0.06, ca * a2))
 		_text(ci, caption, Vector2(csz.x * 0.5, y - 6), 34, Color(1, 0.97, 0.92, a2))
 	if hint_t > 0.0 and hint != "":
 		var a3 = minf(hint_t / 0.4, 1.0)
-		var hw = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		var hfs := Access.scaled(34, save.data.settings)
+		var hw = font.get_string_size(tr(hint), HORIZONTAL_ALIGNMENT_LEFT, -1, hfs).x
 		var hy = csz.y * 0.26
-		ci.draw_colored_polygon(Art.rrect(Rect2(csz.x * 0.5 - hw * 0.5 - 34, hy - 44, hw + 68, 64), 30), Color(0.02, 0.05, 0.09, 0.66 * a3))
-		ci.draw_polyline(Art.rrect(Rect2(csz.x * 0.5 - hw * 0.5 - 34, hy - 44, hw + 68, 64), 30), Color(0.4, 1, 1, 0.5 * a3), 2.0, Art.AA)
+		var ha := 0.97 if Access.contrast(save.data.settings) else 0.66
+		var hbox := Rect2(csz.x * 0.5 - hw * 0.5 - 34, hy - 44 - (hfs - 34) * 0.8, hw + 68, 64 + (hfs - 34))
+		ci.draw_colored_polygon(Art.rrect(hbox, 30), Color(0.02, 0.05, 0.09, ha * a3))
+		ci.draw_polyline(Art.rrect(hbox, 30), Color(0.4, 1, 1, (1.0 if ha > 0.9 else 0.5) * a3), 2.0, Art.AA)
 		_text(ci, hint, Vector2(csz.x * 0.5, hy), 34, Color(0.85, 1, 1, a3))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# chapter card
@@ -2570,8 +2623,12 @@ func _draw_logo(ci: Node2D, c: Vector2, time: float, scale_k: float) -> void:
 func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
 	if get_meta("deck_active", false):
 		return   # 0.8.46: the handheld's own buttons are the controls there
-	var items := [["W / Up / Space", "Hop · hold to hover"], ["S / Down", "Scoot · dive in air"], ["X", "Gust"], ["C", "Letter"], ["P / Esc", "Pause"]]
-	var fs := 24
+	# 0.8.47: the keys shown are the player's own (Settings > Controls > Keys)
+	var st: Dictionary = save.data.settings
+	var items := [[Bindings.hint(st, "hop", false), "Hop · hold to hover"], [Bindings.hint(st, "scoot", false), "Scoot · dive in air"],
+		[Bindings.hint(st, "gust", false), "Gust"], [Bindings.hint(st, "letter", false), "Letter"], [Bindings.hint(st, "pause", false), "Pause"]]
+	var fs := Access.scaled(24, st)
+	var fk := fs / 24.0
 	var widths := []
 	var total := 0.0
 	# 0.8.46: a narrow (tall) screen gets the short labels, then a smaller
@@ -2586,18 +2643,29 @@ func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
 		if total <= sz.x - 60.0:
 			break
 		if attempt == 0:
-			items = [["W / Up", "Hop"], ["S / Down", "Scoot"], ["X", "Gust"], ["C", "Letter"], ["P", "Pause"]]
+			items = [[Bindings.hint(st, "hop", true), "Hop"], [Bindings.hint(st, "scoot", true), "Scoot"],
+				[Bindings.hint(st, "gust", true), "Gust"], [Bindings.hint(st, "letter", true), "Letter"], [Bindings.hint(st, "pause", true), "Pause"]]
 		else:
 			fs = maxi(14, int(fs * (sz.x - 60.0) / total))
 	var x := sz.x * 0.5 - total * 0.5
 	var y: float = sz.y - 46.0 - sz.y * 0.09 * lb
-	ci.draw_colored_polygon(Art.rrect(Rect2(x - 20, y - 30, total + 40, 52), 26), Color(0.02, 0.03, 0.07, 0.55 * ka))
+	fk = fs / 24.0
+	ci.draw_colored_polygon(Art.rrect(Rect2(x - 20, y - 30 * fk, total + 40, 52 * fk), 26), Color(0.02, 0.03, 0.07, (0.97 if Access.contrast(st) else 0.55) * ka))
 	for i in items.size():
 		var kw: float = font.get_string_size(items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20.0
-		ci.draw_colored_polygon(Art.rrect(Rect2(x, y - 22, kw, 36), 9), Color(1, 1, 1, 0.16 * ka))
+		ci.draw_colored_polygon(Art.rrect(Rect2(x, y - 22 * fk, kw, 36 * fk), 9), Color(1, 1, 1, 0.16 * ka))
 		ci.draw_string(font, Vector2(x + 10, y + 5), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95 * ka))
 		ci.draw_string(font, Vector2(x + kw + 10, y + 5), tr(items[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.7 * ka))
 		x += widths[i]
+
+## A hollow heart for a lost life (0.8.47 colour-blind check: full and empty
+## hearts differ in shape, not only in colour).
+func _heart_outline(ci: Node2D, c: Vector2, r: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 25:
+		var t := TAU * i / 24.0
+		pts.append(c + Vector2(16.0 * pow(sin(t), 3.0), -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))) * (r / 16.5))
+	ci.draw_polyline(pts, Color(1, 1, 1, 0.6), 2.5, Art.AA)
 
 func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 	var top = sz.y * 0.09 * lb + 26.0
@@ -2611,7 +2679,10 @@ func _draw_run_hud(ci: Node2D, sz: Vector2) -> void:
 	_text(ci, "TAILWIND", c + Vector2(0, 82), 20, Color(tc, 0.8))
 	if mode != "tutorial" and not save.data.settings.kind_mode:
 		for i in MAX_HEARTS:
-			KiteView._heart(ci, Vector2(184 + i * 40, top + 112), 15.0, Color(1.0, 0.45, 0.6, 0.95) if i < hearts else Color(1, 1, 1, 0.18))
+			if i < hearts:
+				KiteView._heart(ci, Vector2(184 + i * 40, top + 112), 15.0, Color(1.0, 0.45, 0.6, 0.95))
+			else:
+				_heart_outline(ci, Vector2(184 + i * 40, top + 112), 15.0)   # 0.8.47: a lost heart is hollow, not just paler
 	if input_mode == "keys" and state in ["run", "fail"] and not has_meta("clean_trailer"):
 		# 0.8.45 (review): the key bar teaches the first runs, then only shows
 		# for the first seconds of a run and fades away
@@ -3203,6 +3274,11 @@ func _setup_capture() -> void:
 			{"until": "maint_task", "max": 90.0}, {"do": "wait", "s": 0.3}, {"shot": "s-0-panel"}, {"do": "maint_report"},
 			{"until": "maint_end", "max": 30.0}, {"do": "wait", "s": 3.0}, {"shot": "s-1-after"}, {"do": "maint_report"},
 			{"until_state": "recovery", "max": 90.0}, {"do": "maint_report"}, {"do": "quit"}]
+		return
+	if "--towercap" in OS.get_cmdline_user_args():
+		# 0.8.46 story milestone 2: the four tower conversations, a picture of each page
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "novel_play", "seq": "towers"}, {"until": "novel_done", "max": 300.0}, {"do": "quit"}]
 		return
 	if "--novelcap" in OS.get_cmdline_user_args():
 		# 0.8.46: THE OPENING as a graphic novel, a picture of every finished page
@@ -3851,7 +3927,7 @@ func _capture_tick(dt: float) -> void:
 		"novel_play":
 			novel.auto_step = 0.6
 			novel.shots = true
-			novel.play(self, func(): pass)
+			novel.play(self, func(): pass, str(st.get("seq", "opening")))
 		"focus_out":
 			# act as a real player: the capture/autopilot guard is lifted for this one call
 			var cd = capture_dir
@@ -5249,7 +5325,8 @@ func _smoke_tick() -> void:
 	_smoke_frames += 1
 	if _smoke_frames == 120:
 		print("smoke: title screen live (%.1f s)" % (Time.get_ticks_msec() / 1000.0))
-		get_tree().quit(0)
+		_smoke_frames = -2
+		_quit_cleanly()   # 0.8.47: the same clean exit as Quit, so no audio is left playing
 
 ## Smooth frame pacing (0.8.46; owner on a 144 Hz monitor: "objects moving
 ## looked hard on the eyes"). The game is CPU-bound (it draws everything in

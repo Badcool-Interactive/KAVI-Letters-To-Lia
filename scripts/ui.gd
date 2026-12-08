@@ -12,6 +12,9 @@ var _theme: Theme
 var _primary: Dictionary = {}
 var _focus_text := ""
 const Looks = preload("res://scripts/looks.gd")
+const Bindings = preload("res://scripts/bindings.gd")
+const Access = preload("res://scripts/access.gd")
+const SaveData = preload("res://scripts/save.gd")
 const CREAM := Color(1, 0.97, 0.92)
 const INK := Color(0.13, 0.07, 0.12)
 
@@ -40,7 +43,7 @@ func _ready() -> void:
 	main.updates.changed.connect(_update_about_status)
 	_theme = Theme.new()
 	_theme.default_font = font
-	_theme.default_font_size = 38
+	_theme.default_font_size = 38   # (text size: _apply_access)
 	# secondary buttons: frosted glass with a soft shadow; hover lifts and glows
 	var n := _sb(Color(1, 1, 1, 0.09), Color(1, 1, 1, 0.24), 2, 30, 6, Color(0, 0, 0, 0.22))
 	var h := _sb(Color(1, 1, 1, 0.18), Color(1.0, 0.86, 0.55, 0.95), 3, 30, 10, Color(0, 0, 0, 0.28))
@@ -59,6 +62,7 @@ func _ready() -> void:
 	_theme.set_constant("outline_size", "Label", 8)
 	_theme.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.45))
 	theme = _theme
+	_apply_access()
 	# primary call-to-action: warm sunset orange with a cream rim and deep shadow
 	_primary = {
 		"normal": _sb(Color(1.0, 0.60, 0.32), Color(1.0, 0.85, 0.55), 3, 34, 10, Color(0.35, 0.08, 0.05, 0.45)),
@@ -129,7 +133,7 @@ func _appear(c: Control) -> void:
 func _btn(v: Container, text: String, cb: Callable, size := 38) -> Button:
 	var b = Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", _ts(size))
 	b.pressed.connect(cb)
 	b.focus_mode = Control.FOCUS_ALL
 	v.add_child(b)
@@ -175,6 +179,20 @@ func _add_menu_keys() -> void:
 ## If a menu is open but nothing has focus (the mouse was used last), the first
 ## menu key focuses the first item instead of doing nothing.
 func _input(event: InputEvent) -> void:
+	if _listen != "" and _page == "keys":   # rebinding: the next key or button is the new one
+		var st: Dictionary = main.save.data.settings
+		if event is InputEventKey and event.pressed and not event.echo:
+			get_viewport().set_input_as_handled()
+			if int(event.keycode) == KEY_ESCAPE:
+				_listen_done()
+			elif Bindings.set_key(st, _listen, int(event.keycode)):
+				_listen_done()
+			return
+		if event is InputEventJoypadButton and event.pressed:
+			get_viewport().set_input_as_handled()
+			if Bindings.set_pad(st, _listen, int(event.button_index)):
+				_listen_done()
+			return
 	if main.loading or not is_instance_valid(_box) or not _box.is_visible_in_tree():
 		return
 	if not (event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept")):
@@ -359,6 +377,8 @@ class MenuItem extends Button:
 	var selected := false
 	var hot := 0.0
 	var on_focus: Callable
+	## High contrast (set by ui.gd): a thick, solid outline around the words
+	static var high_contrast := false
 
 	func _ready() -> void:
 		flat = true
@@ -415,7 +435,10 @@ class MenuItem extends Button:
 		draw_string(f, base + Vector2(sh * 0.6, sh * 1.2), atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.0, 0.01, 0.03, 0.55))
 		# daytime (0.8.31): bright skies need a firmer outline and a deeper accent
 		var dayk := 1.0 if Art.day else 0.0
-		draw_string_outline(f, base, atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, int(fs * (0.14 + 0.06 * dayk))), Color(0.02, 0.04, 0.10, 0.55 + 0.35 * dayk))
+		if high_contrast:
+			draw_string_outline(f, base, atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(6, int(fs * 0.3)), Color(0, 0, 0, 1))
+		else:
+			draw_string_outline(f, base, atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, int(fs * (0.14 + 0.06 * dayk))), Color(0.02, 0.04, 0.10, 0.55 + 0.35 * dayk))
 		draw_string(f, base, atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fill)
 		# (0.8.46) the old 4 px dot under a selected option's diamond drew as a
 		# blurry square on scaled windows; selected options keep the diamond
@@ -437,7 +460,9 @@ class MenuItem extends Button:
 			var sw := sf.get_string_size(atr(status), HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
 			# the hot item grows from its left edge: keep the status on the
 			# unscaled right edge so a scroll list doesn't clip it ("Wearin")
-			draw_string(sf, Vector2(size.x / maxf(scale.x, 0.01) - sw - 8, y + ss * 0.35), atr(status), HORIZONTAL_ALIGNMENT_LEFT, -1, ss, status_col)
+			if high_contrast:
+				draw_string_outline(sf, Vector2(size.x / maxf(scale.x, 0.01) - sw - 8, y + ss * 0.35), atr(status), HORIZONTAL_ALIGNMENT_LEFT, -1, ss, maxi(5, int(ss * 0.3)), Color(0, 0, 0, 1))
+			draw_string(sf, Vector2(size.x / maxf(scale.x, 0.01) - sw - 8, y + ss * 0.35), atr(status), HORIZONTAL_ALIGNMENT_LEFT, -1, ss, Color(status_col, 1.0) if high_contrast else status_col)
 
 	## A diamond (Kavi's antenna) with anti-aliased edges: a filled polygon has
 	## hard pixel edges, so a thin smooth outline in the same colour is drawn
@@ -472,6 +497,15 @@ func _column(top := 0.24, animate := true) -> VBoxContainer:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if _hc():   # high contrast: a dark panel behind the menu
+		var hp := ColorRect.new()
+		hp.color = Color(0.0, 0.01, 0.04, 0.8)
+		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(hp)
+		hp.anchor_left = 0.57
+		hp.anchor_right = 1.0
+		hp.anchor_top = 0.0
+		hp.anchor_bottom = 1.0
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	v.anchor_left = 0.60
@@ -509,6 +543,7 @@ func _column(top := 0.24, animate := true) -> VBoxContainer:
 		_box = c
 	if animate:
 		_appear(c)
+	_fit_height(v)
 	return v
 
 ## The title menu remembers the layout it was built for (handheld or not,
@@ -585,9 +620,27 @@ func _tall_menu(v: VBoxContainer) -> void:
 	v.offset_top = 0
 	v.offset_bottom = 0
 
+## 0.8.47: the player's text size (Settings > Accessibility): 1.0 / 1.2 / 1.4
+func _ts(size: int) -> int:
+	return Access.scaled(size, main.save.data.settings) if main != null else size
+
+func _hc() -> bool:
+	return main != null and Access.contrast(main.save.data.settings)
+
+## Applies text size and high contrast to everything the theme draws.
+func _apply_access() -> void:
+	if _theme == null:
+		return
+	var hc := _hc()
+	_theme.default_font_size = _ts(38)
+	_theme.set_constant("outline_size", "Label", 14 if hc else 8)
+	_theme.set_color("font_outline_color", "Label", Color(0, 0, 0, 1.0) if hc else Color(0, 0, 0, 0.45))
+	MenuItem.high_contrast = hc
+
 ## 0.8.40: small text stays readable in small windows (CrazyGames tests at
 ## 907x510 and 800x450): never below ~13 real pixels, capped at 34.
 func _readable(size: int) -> int:
+	size = _ts(size)
 	if size >= 34:
 		return size
 	var vp := get_viewport()
@@ -601,8 +654,8 @@ func _small(v: Container, text: String, size := 24, col := Color(1, 1, 1, 0.55))
 	l.text = text
 	l.add_theme_font_size_override("font_size", _readable(size))
 	l.add_theme_color_override("font_color", col)
-	l.add_theme_constant_override("outline_size", 8)
-	l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.05, 0.75))
+	l.add_theme_constant_override("outline_size", 14 if _hc() else 8)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0) if _hc() else Color(0.01, 0.02, 0.05, 0.75))
 	_shadow(l)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 200
@@ -673,7 +726,7 @@ func show_title() -> void:
 	for it in [["%d Stamps" % int(main.save.data.stamps), Color(1.0, 0.86, 0.55)], ["%d Sparks" % int(main.save.data.sparks), Color(0.65, 0.95, 1.0)]]:
 		var l := Label.new()
 		l.text = it[0]
-		l.add_theme_font_size_override("font_size", 30)
+		l.add_theme_font_size_override("font_size", _ts(30))
 		l.add_theme_color_override("font_color", it[1])
 		l.add_theme_constant_override("outline_size", 10)
 		l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.05, 0.85))
@@ -688,7 +741,7 @@ func show_title() -> void:
 	for it in [["Best", -1], ["Story", int(sd.get("best_story", 0))], ["Endless", int(sd.get("best_endless", 0))], ["Daily", int(sd.get("best_daily", 0))]]:
 		var bl := Label.new()
 		bl.text = tr(str(it[0])) if int(it[1]) < 0 else "%s  %d" % [tr(str(it[0])), int(it[1])]
-		bl.add_theme_font_size_override("font_size", 24)
+		bl.add_theme_font_size_override("font_size", _ts(24))
 		var top_mode: bool = int(it[1]) > 0 and int(it[1]) == main.best_any()
 		bl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55) if top_mode else (Color(1, 0.97, 0.9, 0.6) if int(it[1]) < 0 else Color(1, 0.97, 0.9, 0.9)))
 		bl.add_theme_constant_override("outline_size", 8)
@@ -826,7 +879,7 @@ func show_garage(cat := "scarf", animate := true) -> void:
 	_g_wallet.clear()
 	for w in [Color(1.0, 0.86, 0.55), Color(0.65, 0.95, 1.0)]:
 		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 34)
+		l.add_theme_font_size_override("font_size", _ts(34))
 		l.add_theme_color_override("font_color", w)
 		l.add_theme_constant_override("outline_size", 10)
 		l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.05, 0.85))
@@ -1054,7 +1107,14 @@ const HELP := {
 	"Sound": "Volumes for the whole game, the music, sound effects and the sounds of the world.",
 	"Graphics": "How detailed and smooth the game looks. Auto picks what suits this device.",
 	"Controls": "Button size and which hand the touch buttons are for.",
-	"Accessibility": "Options that make the game gentler or calmer.",
+	"Accessibility": "Options that make the game gentler, calmer or easier to read.",
+	"Keys": "Choose your own keys or controller buttons for Hop, Scoot, Gust, Letter and Pause.",
+	"Reset to default": "Puts every key and controller button back the way the game came.",
+	"Text size": "Makes the words in the menus and during a run bigger.",
+	"High contrast": "Thicker outlines and solid dark backgrounds behind the words.",
+	"Your save": "Copy your progress as a save code, or restore it from one.",
+	"Copy save code": "Puts your whole save on the clipboard as one line of text. Nothing is sent anywhere.",
+	"Paste save code": "Restores a save from a code on the clipboard. You are asked first, and your current save is kept aside.",
 	"About KAVI": "Version, where to get updates, and who made the game.",
 	"Master volume": "Everything at once, including the studio intro.",
 	"Music": "The soundtrack of each country.",
@@ -1167,7 +1227,7 @@ func _slider(v: Container, text: String, key: String) -> SliderItem:
 	v.add_child(h)
 	var b := SliderItem.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", 32)
+	b.add_theme_font_size_override("font_size", _ts(32))
 	b.value = float(st.get(key, 0.8))
 	b.status = "%d%%" % int(round(b.value * 100.0))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1197,6 +1257,7 @@ func show_settings(animate := true) -> void:
 	_row(v, "Controls", func(): _open_page("controls"))
 	_row(v, "Accessibility", func(): _open_page("access"))
 	_cycle_row(v, "Language", "lang", I18n.CHOICES, I18n.NAMES)
+	_row(v, "Your save", func(): _open_page("save"))
 	_row(v, "About KAVI", show_about)
 	if Maint.lab_visible():
 		_row(v, "Maintenance Lab", func(): _open_page("maint"))
@@ -1218,6 +1279,8 @@ func _open_page(pg: String, animate := true) -> void:
 		"graphics": _page_graphics(animate)
 		"controls": _page_controls(animate)
 		"access": _page_access(animate)
+		"keys": _page_keys(animate)
+		"save": _page_save(animate)
 		"perf": _page_perf(animate)
 		"scenic": _page_scenic(animate)
 		"maint": _page_maint(animate)
@@ -1230,7 +1293,11 @@ func _page_story(animate := true) -> void:
 	_heading(v, "Story Lab", 56)
 	_small(v, "Every line is provisional. Tap or Space goes on, Esc skips.", 22, Color(1, 1, 1, 0.6))
 	var back_here := func(): main.go_title(); show_settings(); _open_page("story")
-	var first := _row(v, "THE OPENING · Graphic novel (new)", func(): main.novel.play(main, back_here), 32)
+	var first := _row(v, "THE OPENING · Graphic novel", func(): main.novel.play(main, back_here), 32)
+	# story milestone 2: the four tower conversations
+	for i in 4:
+		_row(v, ["Tower I · The first light", "Tower II · A painted sunrise", "Tower III · The storks came back", "Tower IV · Goodnight, properly"][i],
+			func(): main.novel.play(main, back_here, "towers", i), 28)
 	# 0.8.46 (owner locked in the graphic novel): the older art experiments and
 	# the per-panel list left the Lab, so Back fits on every screen
 	_row(v, "Reset: show the opening again", func():
@@ -1286,7 +1353,7 @@ func show_maint_continue() -> void:
 	var say := Label.new()
 	say.text = ("Tap Continue to keep running" if main.input_mode == "touch"
 		else "Space, Enter or A to keep running")
-	say.add_theme_font_size_override("font_size", 30)
+	say.add_theme_font_size_override("font_size", _ts(30))
 	say.add_theme_color_override("font_color", Color(1, 0.96, 0.88, 0.9))
 	say.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	say.anchor_left = ax
@@ -1321,7 +1388,7 @@ func show_maint_continue() -> void:
 	gt.tween_property(glow, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE)
 	var b := Button.new()
 	b.text = "Continue  >"
-	b.add_theme_font_size_override("font_size", 40)
+	b.add_theme_font_size_override("font_size", _ts(40))
 	b.anchor_left = ax
 	b.anchor_right = ax
 	b.anchor_top = 1.0
@@ -1357,6 +1424,7 @@ func _page_sound(animate := true) -> void:
 func _page_controls(animate := true) -> void:
 	var v := _column(0.16, animate)
 	_heading(v, "Controls")
+	_row(v, "Keys", func(): _open_page("keys"))
 	_cycle_row(v, "Button size", "controls_scale", [0.8, 1.0, 1.2, 1.4])
 	if OS.has_feature("mobile") or OS.has_feature("web"):
 		_cycle_row(v, "Vibration", "vibration", [true, false], ["On", "Off"])
@@ -1368,6 +1436,105 @@ func _page_controls(animate := true) -> void:
 	_item(v, "Back", show_settings, 34)
 	_refocus_or_first(v)
 
+## Keys (0.8.47): press a row, then the new key or controller button.
+var _listen := ""   # the action being rebound, "" = none
+
+func _key_row(v: Container, label: String, action: String) -> MenuItem:
+	var st: Dictionary = main.save.data.settings
+	var b := _row(v, label, func():
+		_listen = action
+		_focus_text = label
+		_open_page("keys", false))
+	b.status = "Press a key or button" if _listen == action else Bindings.describe(st, action)
+	b.status_col = Color(1.0, 0.86, 0.55, 1.0) if _listen == action else Color(1, 1, 1, 0.7)
+	return b
+
+func _page_keys(animate := true) -> void:
+	var v := _column(0.12, animate)
+	_heading(v, "Keys")
+	var st: Dictionary = main.save.data.settings
+	_key_row(v, "Hop", "hop")
+	_key_row(v, "Scoot", "scoot")
+	_key_row(v, "Gust", "gust")
+	_key_row(v, "Letter", "letter")
+	_key_row(v, "Pause", "pause")
+	_row(v, "Reset to default", func():
+		_listen = ""
+		Bindings.reset(st)
+		_settings_changed())
+	_gap(v, 6)
+	_help = _small(v, "Pick an action, then press a key or a controller button. Esc cancels. Esc, Enter and Backspace can't be used.", 22, Color(1.0, 0.92, 0.80, 0.85))
+	_gap(v, 6)
+	_item(v, "Back", func():
+		_listen = ""
+		_open_page("controls"), 34)
+	_refocus_or_first(v)
+
+func _listen_done() -> void:
+	_listen = ""
+	main.save.save()
+	_open_page("keys", false)
+
+## Your save (0.8.47): a save code moves progress to another device by hand.
+var _save_msg := ""
+var _save_edit: LineEdit
+
+func _page_save(animate := true) -> void:
+	var v := _column(0.14, animate)
+	_heading(v, "Your save")
+	_small(v, "Your progress is kept on this device. To move it to another one, copy the save code here and paste it there.", 24, Color(1, 1, 1, 0.75))
+	_gap(v, 6)
+	_row(v, "Copy save code", func():
+		DisplayServer.clipboard_set(main.save.export_code())
+		_save_msg = "Save code copied. Keep it private, it is your whole save."
+		_focus_text = "Copy save code"
+		_open_page("save", false))
+	_row(v, "Paste save code", _paste_save)
+	_save_edit = null
+	if OS.has_feature("web"):   # a browser may not let the game read the clipboard: type or paste here
+		_save_edit = LineEdit.new()
+		_save_edit.placeholder_text = "or paste the code here"
+		_save_edit.custom_minimum_size = Vector2(0, 52)
+		v.add_child(_save_edit)
+	if _save_msg != "":
+		_small(v, _save_msg, 24, Color(0.65, 1.0, 0.85))
+	_help_area(v)
+	_gap(v, 6)
+	_item(v, "Back", func():
+		_save_msg = ""
+		show_settings(), 34)
+	_refocus_or_first(v)
+
+func _paste_save() -> void:
+	var code := DisplayServer.clipboard_get()
+	if is_instance_valid(_save_edit) and _save_edit.text.strip_edges() != "":
+		code = _save_edit.text
+	var r: Dictionary = SaveData.read_code(code)
+	if not r.ok:
+		_save_msg = r.error
+		_focus_text = "Paste save code"
+		_open_page("save", false)
+		return
+	_confirm_restore(code, r.data)
+
+func _confirm_restore(code: String, d: Dictionary) -> void:
+	var v := _column(0.26)
+	_heading(v, "Restore this save?", 52)
+	_small(v, "The code holds:", 26, Color(1, 1, 1, 0.75))
+	_small(v, SaveData.summary(d), 30, Color(1.0, 0.86, 0.5))
+	_small(v, "It replaces the progress on this device. Your current save is kept aside as a backup first.", 24, Color(1, 1, 1, 0.75))
+	_gap(v, 16)
+	_item(v, "Yes, restore", func():
+		var err: String = main.save.import_code(code)
+		if err == "":
+			main.after_save_restored()
+			_save_msg = "Save restored."
+		else:
+			_save_msg = err
+		_open_page("save"), 40)
+	var no := _item(v, "No, keep mine", func(): _open_page("save"), 40)
+	no.grab_focus.call_deferred()
+
 func _page_access(animate := true) -> void:
 	var v := _column(0.16, animate)
 	_heading(v, "Accessibility")
@@ -1376,6 +1543,8 @@ func _page_access(animate := true) -> void:
 	_toggle_row(v, "Relaxed speed (82%)", "slow_speed")
 	_toggle_row(v, "Reduced motion", "reduced_motion")
 	_toggle_row(v, "Camera shake", "shake")
+	_cycle_row(v, "Text size", "text_size", Access.TEXT_VALUES, ["Normal", "Large", "Larger"])
+	_toggle_row(v, "High contrast", "high_contrast")
 	_cycle_row(v, "Play-time reminder", "play_reminder", [0, 15, 20, 30, 45, 60], ["Off", "15 min", "20 min", "30 min", "45 min", "60 min"])
 	_help_area(v)
 	_gap(v, 6)
@@ -1574,6 +1743,7 @@ func _settings_changed() -> void:
 	_focus_text = f.text if f is Button else ""
 	main.save.save()
 	main._apply_settings()
+	_apply_access()
 	if _page == "main":
 		show_settings(false)
 	else:
@@ -1613,7 +1783,7 @@ func _cycle(v: Container, text: String, key: String, vals: Array) -> void:
 func _heading(v: Container, text: String, size := 64, col := Color(1, 0.96, 0.9)) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", _ts(size))
 	l.add_theme_color_override("font_color", col)
 	_shadow(l)
 	v.add_child(l)
@@ -1636,7 +1806,7 @@ func _center(width := 640.0, dim := 0.55, side := false) -> VBoxContainer:
 	var bg := ColorRect.new()
 	# centred menus (missions, messages): the whole screen evenly darker, no
 	# shape behind the text (owner 0.8.46: "just darken the whole screen")
-	bg.color = Color(0.01, 0.02, 0.05, dim * 0.4 if side else maxf(dim, 0.5) * 1.15)
+	bg.color = Color(0.01, 0.02, 0.05, (dim * 0.4 if side else maxf(dim, 0.5) * 1.15) + (0.3 if _hc() else 0.0))
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1671,6 +1841,7 @@ func _center(width := 640.0, dim := 0.55, side := false) -> VBoxContainer:
 	pc.add_child(v)
 	_box = c
 	_appear(c)
+	_fit_height(v)
 	return v
 
 func show_pause() -> void:
@@ -1708,8 +1879,35 @@ func show_results(r: Dictionary) -> void:
 	# "Run again" keeps the focus, so a quick restart never meets an ad.
 	if main.ads.can_show() and not OS.has_feature("portal") and int(r.stamps) > 0 and not r.get("doubled", false):
 		_item(v, "Double my Stamps (+%d) with a short ad" % int(r.stamps), main.watch_ad_double, 28)
+	var pic_ref := []
+	pic_ref.append(_item(v, "Save picture", func(): _save_picture(v, pic_ref[0]), 34))
+	_pic_note = _small(v, "", 20, Color(0.65, 1.0, 0.85))
+	_pic_note.visible = false
 	_item(v, "Main menu", main.go_title, 40)
 	b.grab_focus.call_deferred()
+
+## Results > Save picture (0.8.47): the picture goes to the Pictures folder
+## (or downloads in a browser). It never leaves this device.
+var _pic_note: Label
+var _pic_busy := false
+
+func _save_picture(v: Container, b: MenuItem) -> void:
+	if _pic_busy:
+		return
+	_pic_busy = true
+	b.status = "Saving..."
+	b.queue_redraw()
+	var where: String = await main.save_picture()
+	_pic_busy = false
+	if not is_instance_valid(b):
+		return
+	b.status = "Saved" if where != "" else "Could not save"
+	b.status_col = Color(0.55, 1.0, 0.85, 0.95) if where != "" else Color(1.0, 0.75, 0.55, 0.95)
+	b.queue_redraw()
+	if is_instance_valid(_pic_note):
+		_pic_note.visible = where != ""
+		if where != "":
+			_pic_note.text = ("Downloaded: %s" if OS.has_feature("web") else "Saved to: %s") % where
 
 func _stat_tiles(v: Container, tiles: Array) -> void:
 	var row := HBoxContainer.new()
@@ -1730,6 +1928,22 @@ func _stat_tiles(v: Container, tiles: Array) -> void:
 
 ## 0.8.46 languages: a row of items that would run past the right edge of
 ## the screen (a long translation) shrinks to fit, from its left edge.
+## 0.8.47: with a bigger text size a long page could run off the bottom of the
+## screen; it shrinks (from its top edge) just enough to fit.
+func _fit_height(c: Control) -> void:
+	if main == null or Access.text_k(main.save.data.settings) <= 1.0:
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	var gs: float = c.get_global_transform().get_scale().y
+	var need: float = c.get_combined_minimum_size().y * gs
+	var room: float = get_viewport_rect().size.y * 0.97 - c.global_position.y
+	if need > room and room > 200.0:
+		c.pivot_offset = Vector2.ZERO
+		c.scale = Vector2.ONE * maxf(room / need, 0.6)
+
 func _fit_width(c: Control) -> void:
 	await get_tree().process_frame
 	if not is_instance_valid(c) or not c.is_inside_tree():
@@ -1806,7 +2020,7 @@ func _corner_button(text: String, cb: Callable, size: int) -> void:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", _ts(size))
 	b.anchor_left = 1.0
 	b.anchor_right = 1.0
 	b.offset_left = -420
@@ -1826,7 +2040,7 @@ func show_skip() -> void:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var b = Button.new()
 	b.text = "Skip  >"
-	b.add_theme_font_size_override("font_size", 30)
+	b.add_theme_font_size_override("font_size", _ts(30))
 	b.anchor_left = 1.0
 	b.anchor_right = 1.0
 	b.anchor_top = 0.0
@@ -1917,7 +2131,7 @@ func junction_go_easy(animate := true) -> void:
 		return
 	junction_scenic.text = "EASY ROUTE: tap anywhere!"
 	junction_scenic.selected = true
-	junction_scenic.add_theme_font_size_override("font_size", 56)
+	junction_scenic.add_theme_font_size_override("font_size", _ts(56))
 	junction_scenic_sub.text = "no rush, the calm road is fine too"
 	junction_scenic.grab_focus()
 	if is_instance_valid(junction_wild):

@@ -12,6 +12,9 @@ const Missions = preload("res://scripts/missions.gd")
 const StoryData = preload("res://scripts/story/story_data.gd")
 const Score = preload("res://scripts/score.gd")
 const ScoreData = preload("res://scripts/score_data.gd")
+const Bindings = preload("res://scripts/bindings.gd")
+const Access = preload("res://scripts/access.gd")
+const Share = preload("res://scripts/share.gd")
 
 var failures := 0
 var checks := 0
@@ -55,6 +58,10 @@ func _initialize() -> void:
 	test_missions()
 	test_story_data()
 	test_score_logic()
+	test_key_bindings()
+	test_save_code()
+	test_text_size()
+	test_share_picture()
 	print("checks: %d  failures: %d" % [checks, failures])
 	quit(1 if failures > 0 or checks < 100 else 0)
 
@@ -822,3 +829,100 @@ func test_story_data() -> void:
 				if st.has("event"):
 					check(EVENTS.has(str(st.event)), "story: %s event '%s' is known" % [p.id, st.event])
 	check(seqs.opening[8].steps[-1].get("event", "") == "title_card", "story: the opening ends on the title card")
+
+## 0.8.47 remappable controls: defaults are the old keys, choices survive a
+## save and load, a taken key moves over, bad values fall back to the defaults.
+func test_key_bindings() -> void:
+	var sv = Save.new()
+	sv.isolated = true
+	var st: Dictionary = sv.data.settings
+	check(Bindings.keys_for(st, "hop") == [KEY_W, KEY_UP, KEY_SPACE], "keys: Hop defaults are W, Up, Space")
+	check(Bindings.keys_for(st, "scoot") == [KEY_S, KEY_DOWN] and Bindings.keys_for(st, "gust") == [KEY_X, KEY_J], "keys: Scoot and Gust defaults")
+	check(Bindings.keys_for(st, "letter") == [KEY_C, KEY_K] and Bindings.keys_for(st, "pause") == [KEY_P], "keys: Letter and Pause defaults")
+	check(Bindings.pad_for(st, "hop") == JOY_BUTTON_A and Bindings.pad_for(st, "scoot") == JOY_BUTTON_B and Bindings.pad_for(st, "gust") == JOY_BUTTON_X and Bindings.pad_for(st, "letter") == JOY_BUTTON_Y, "keys: controller defaults A B X Y")
+	check(Bindings.hint(st, "hop", false) == "W / Up / Space" and Bindings.hint(st, "pause", false) == "P / Esc" and Bindings.hint(st, "hop", true) == "W / Up", "keys: the key bar reads as before by default")
+	check(Bindings.set_key(st, "gust", KEY_G) and Bindings.keys_for(st, "gust") == [KEY_G], "keys: rebinding Gust to G")
+	check(Bindings.hint(st, "gust", false) == "G", "keys: the key bar shows the player's key")
+	check(not Bindings.set_key(st, "gust", KEY_ESCAPE) and Bindings.keys_for(st, "gust") == [KEY_G], "keys: Esc can't be taken")
+	# a key another action uses is taken from it
+	check(Bindings.set_key(st, "letter", KEY_G) and Bindings.keys_for(st, "letter") == [KEY_G], "keys: Letter takes G")
+	check(Bindings.keys_for(st, "gust") == [KEY_C, KEY_K], "keys: Gust, left without a key, gets Letter's old keys (a swap)")
+	check(Bindings.set_pad(st, "hop", JOY_BUTTON_RIGHT_SHOULDER) and Bindings.pad_for(st, "hop") == JOY_BUTTON_RIGHT_SHOULDER, "keys: a controller button")
+	# save and load (JSON turns numbers into floats)
+	var txt := JSON.stringify(sv.data)
+	var back = Save.parse_text(txt)
+	check(back != null, "keys: the save with keys parses")
+	var sv2 = Save.new()
+	sv2.isolated = true
+	sv2._adopt(back)
+	var st2: Dictionary = sv2.data.settings
+	check(Bindings.keys_for(st2, "letter") == [KEY_G] and Bindings.pad_for(st2, "hop") == JOY_BUTTON_RIGHT_SHOULDER, "keys: choices survive save and load")
+	check(Bindings.keys_for(st2, "scoot") == [KEY_S, KEY_DOWN], "keys: untouched actions keep their defaults")
+	# damaged values fall back
+	var bad := {"keys": {"hop": {"keys": ["x", -5, 99999999999], "pad": "A"}, "gust": 7}}
+	check(Bindings.keys_for(bad, "hop") == [KEY_W, KEY_UP, KEY_SPACE] and Bindings.pad_for(bad, "hop") == JOY_BUTTON_A, "keys: bad values give the defaults")
+	check(Bindings.keys_for(bad, "gust") == [KEY_X, KEY_J], "keys: a wrong kind of entry gives the defaults")
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_G
+	ev.pressed = true
+	check(Bindings.pressed(st2, "letter", ev) and not Bindings.pressed(st2, "gust", ev), "keys: a press matches only its action")
+	Bindings.reset(st2)
+	check(Bindings.keys_for(st2, "letter") == [KEY_C, KEY_K] and Bindings.pad_for(st2, "hop") == JOY_BUTTON_A, "keys: reset to default")
+
+## 0.8.47 save transfer: the code round-trips, bad codes are refused, and the
+## same checks as loading apply. (Isolated saves only.)
+func test_save_code() -> void:
+	var sv = Save.new()
+	sv.isolated = true
+	sv.data.stamps = 42
+	sv.data.sparks = 7
+	sv.data.best_endless = 9100
+	sv.data.settings.text_size = 1.4
+	Bindings.set_key(sv.data.settings, "hop", KEY_H)
+	var code: String = sv.export_code()
+	check(code.begins_with("KAVI1:") and code.length() < 4000 and not code.contains("\n"), "save code: one compact line (%d chars)" % code.length())
+	var sv2 = Save.new()
+	sv2.isolated = true
+	check(sv2.data.stamps == 0, "save code: a fresh save is empty")
+	check(sv2.import_code(code) == "", "save code: a good code imports")
+	check(sv2.data.stamps == 42 and sv2.data.sparks == 7 and sv2.data.best_endless == 9100, "save code: progress round trip")
+	check(Bindings.keys_for(sv2.data.settings, "hop") == [KEY_H] and Access.text_k(sv2.data.settings) == 1.4, "save code: settings round trip")
+	check(int(sv2.data.save_version) == Save.SAVE_VERSION, "save code: current save version")
+	# whitespace from a clipboard is fine
+	check(Save.read_code("  " + code.insert(20, "\n") + " \n").ok, "save code: line breaks and spaces are ignored")
+	# bad codes change nothing
+	sv2.data.stamps = 5
+	for bad in ["", "hello", "KAVI1:", "KAVI1:12:abc:def", code.substr(0, code.length() - 6), code.replace("KAVI1:", "KAVI2:"), "{\"stamps\": 99}"]:
+		check(sv2.import_code(bad) != "", "save code: refused (%s)" % bad.left(14))
+	check(sv2.data.stamps == 5, "save code: a refused code leaves the save alone")
+	# a code that holds a save-shaped file with no KAVI keys is refused like a file would be
+	var raw := JSON.stringify({"hello": 1}).to_utf8_buffer()
+	var b64 := Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE))
+	var alien := "KAVI1:%d:%s:%s" % [raw.size(), b64.sha256_text().substr(0, 8), b64]
+	check(not Save.read_code(alien).ok, "save code: not a KAVI save")
+	# wrong kinds inside a good code keep the defaults (the same merge as loading)
+	var raw2 := JSON.stringify({"stamps": "lots", "runs": 3, "settings": {"music": "loud"}}).to_utf8_buffer()
+	var b2 := Marshalls.raw_to_base64(raw2.compress(FileAccess.COMPRESSION_DEFLATE))
+	var odd := "KAVI1:%d:%s:%s" % [raw2.size(), b2.sha256_text().substr(0, 8), b2]
+	check(sv2.import_code(odd) == "" and sv2.data.stamps == 0 and sv2.data.runs == 3 and is_equal_approx(sv2.data.settings.music, 0.8), "save code: wrong kinds keep the defaults")
+
+func test_text_size() -> void:
+	check(Access.TEXT_VALUES == [1.0, 1.2, 1.4], "text size: Normal, Large, Larger are 1.0, 1.2, 1.4")
+	check(Access.text_k({}) == 1.0 and Access.text_k({"text_size": 1.2}) == 1.2 and Access.text_k({"text_size": 1.4}) == 1.4, "text size: values")
+	check(Access.text_k({"text_size": "big"}) == 1.0 and Access.text_k({"text_size": 3.0}) == 1.0, "text size: a bad value is Normal")
+	check(Access.scaled(30, {}) == 30 and Access.scaled(30, {"text_size": 1.2}) == 36 and Access.scaled(30, {"text_size": 1.4}) == 42, "text size: menu text scales by the factor")
+	check(Access.scaled(80, {"text_size": 1.4}) == 96, "text size: big titles grow by half as much")
+	check(not Access.contrast({}) and Access.contrast({"high_contrast": true}), "high contrast: off by default")
+	var sv = Save.new()
+	check(Access.text_k(sv.data.settings) == 1.0 and not Access.contrast(sv.data.settings), "text size: the save defaults")
+
+func test_share_picture() -> void:
+	check(Share.file_name({"year": 2026, "month": 12, "day": 8, "hour": 9, "minute": 5, "second": 3}) == "kavi-score-20261208-090503.png", "share: file name")
+	var l: Dictionary = Share.card_lines({"score": 1234, "dist": 567, "best": 2000, "new_best": false}, "daily", "2026-12-08")
+	check(l.score == "1234" and l.mode == "Daily Relay" and l.date == "2026-12-08", "share: Daily card has score, mode and date")
+	check(Share.card_lines({"score": 1}, "endless", "2026-12-08").date == "", "share: only Daily shows a date")
+	var dir := OS.get_user_data_dir().path_join("share-test")
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	var path := Share.save_png(dir, "t.png", img.save_png_to_buffer())
+	check(path != "" and FileAccess.file_exists(path), "share: the PNG is written to the folder it is given")
+	check(Share.save_png("", "t.png", img.save_png_to_buffer()) == "", "share: no folder, no file")

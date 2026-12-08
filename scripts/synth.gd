@@ -73,12 +73,34 @@ func _ready() -> void:
 		_amb.append(a)
 
 # ------------------------------------------------------------------ playback
+## Designed samples (CC0, assets/sfx/<name>.ogg) used by the "modern" style
+## only; a missing file falls back to the synthesised sound.
+var sfx_files := {}
+var sfx_modern := {}   # redesigned layered versions (Modern style only)
+const TUNED := ["bell", "mote", "tier", "restore_small", "restore", "pulse"]  # keep their key: no random pitch
+
+func _load_sfx_files() -> void:
+	for n in sfx.keys():
+		var path := "res://assets/sfx/%s.ogg" % n
+		if ResourceLoader.exists(path):
+			var st = load(path)
+			if st is AudioStream:
+				sfx_files[n] = st
+
 func play(name: String, pitch := 1.0, vol_db := 0.0) -> void:
 	if not sfx.has(name) or sfx_vol <= 0.01:
 		return
+	var stream: AudioStream = sfx[name]
+	if style != "og":
+		if sfx_files.has(name):
+			stream = sfx_files[name]
+		elif sfx_modern.has(name):
+			stream = sfx_modern[name]
+		if (sfx_files.has(name) or sfx_modern.has(name)) and not TUNED.has(name):
+			pitch *= randf_range(0.96, 1.04)
 	for p in _pool:
 		if not p.playing:
-			p.stream = sfx[name]
+			p.stream = stream
 			p.pitch_scale = pitch
 			p.volume_db = vol_db + linear_to_db(sfx_vol)
 			p.play()
@@ -443,6 +465,220 @@ func _build_sfx() -> void:
 	_put(pl, pulse, 0, 1.0)
 	_put(pl, tail, int(0.45 * RATE), 1.0)
 	sfx.pulse = _wav(pl)
+	_load_sfx_files()
+	_build_modern()
+
+
+# ------------------------------------------------- Modern designed effects
+## A warm voice: two slightly detuned sines plus a soft octave, glided from
+## f0 to f1, with a short attack and an exponential decay.
+static func _voice(f0: float, f1: float, dur: float, amp: float, atk := 0.006, cents := 7.0) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	var d := pow(2.0, cents / 1200.0)
+	var p1 := 0.0
+	var p2 := 0.0
+	for i in n:
+		var u := float(i) / n
+		var f := lerpf(f0, f1, u)
+		p1 += TAU * f / RATE
+		p2 += TAU * f * d / RATE
+		var t := float(i) / RATE
+		var env := exp(-u * 4.0) * minf(t / atk, 1.0) * (1.0 - u * u * u)
+		b[i] = (sin(p1) * 0.55 + sin(p2) * 0.45 + 0.18 * sin(p1 * 2.0)) * env * amp
+	return b
+
+## A tiny soft click: a few ms of low-passed noise.
+static func _tick_noise(dur: float, amp: float) -> PackedFloat32Array:
+	var n := maxi(int(dur * RATE), 8)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	var lp := 0.0
+	for i in n:
+		lp += (randf_range(-1, 1) - lp) * 0.45
+		b[i] = lp * amp * pow(1.0 - float(i) / n, 2.0)
+	return b
+
+## One-pole low-pass whose cutoff glides c0 -> c1 (Hz).
+static func _lp_sweep(buf: PackedFloat32Array, c0: float, c1: float) -> PackedFloat32Array:
+	var out := buf.duplicate()
+	var y := 0.0
+	var n := buf.size()
+	for i in n:
+		var c := lerpf(c0, c1, float(i) / n)
+		var a := 1.0 - exp(-TAU * c / RATE)
+		y += (buf[i] - y) * a
+		out[i] = y
+	return out
+
+## Smooth hump envelope (attack fraction a of the length).
+static func _hump(buf: PackedFloat32Array, a: float) -> PackedFloat32Array:
+	var n := buf.size()
+	for i in n:
+		var u := float(i) / n
+		buf[i] *= (u / a if u < a else (1.0 - u) / (1.0 - a))
+	return buf
+
+## A small room: three combs plus an allpass, mixed in; the buffer grows by
+## the tail so the reverb can ring out.
+static func _room(buf: PackedFloat32Array, mix: float, tail := 0.18) -> PackedFloat32Array:
+	var n := buf.size() + int(tail * RATE)
+	var src := PackedFloat32Array()
+	src.resize(n)
+	for i in buf.size():
+		src[i] = buf[i]
+	var wet := PackedFloat32Array()
+	wet.resize(n)
+	for d in [0.0297, 0.0371, 0.0411]:
+		var dl := int(d * RATE)
+		var comb := PackedFloat32Array()
+		comb.resize(n)
+		for i in n:
+			var fb := comb[i - dl] * 0.55 if i >= dl else 0.0
+			comb[i] = src[i] + fb
+			wet[i] += comb[i] * 0.33
+	var ap := int(0.005 * RATE)
+	var apo := PackedFloat32Array()
+	apo.resize(n)
+	for i in n:
+		var x := wet[i]
+		var xd := wet[i - ap] if i >= ap else 0.0
+		var yd := apo[i - ap] if i >= ap else 0.0
+		apo[i] = -0.5 * x + xd + 0.5 * yd
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var env := 1.0
+		var rel := float(i - buf.size()) / (tail * RATE)
+		if rel > 0.0:
+			env = maxf(1.0 - rel, 0.0)
+		out[i] = (src[i] + apo[i] * mix) * minf(env + (1.0 if i < buf.size() else 0.0), 1.0)
+	return out
+
+## Scale `b` so its peak matches the old effect's peak (same loudness).
+static func _match(b: PackedFloat32Array, ref: PackedFloat32Array) -> PackedFloat32Array:
+	var m := 0.0001
+	var r := 0.0001
+	for v in b:
+		m = maxf(m, absf(v))
+	for v in ref:
+		r = maxf(r, absf(v))
+	var g := minf(r / m, 4.0)
+	for i in b.size():
+		b[i] = clampf(b[i] * g, -0.98, 0.98)
+	return b
+
+## Bell with a detuned twin and a quiet airy fifth: warmer than the old one.
+static func _bell2(f: float, dur: float, amp: float) -> PackedFloat32Array:
+	var a := _bell_tone(f, dur, amp)
+	var b := _bell_tone(f * 1.004, dur, amp * 0.55)
+	var c := _bell_tone(f * 3.0, dur * 0.4, amp * 0.12)
+	_put(a, b, 0, 1.0)
+	_put(a, c, 0, 1.0)
+	_put(a, _tick_noise(0.004, amp * 0.5), 0, 1.0)
+	return a
+
+func _mod(name: String, buf: PackedFloat32Array) -> void:
+	sfx_modern[name] = _wav(buf)
+
+func _build_modern() -> void:
+	var R := RATE
+	# UI: a soft bell tap with a click and a little room
+	var ui := _bell2(880.0, 0.14, 0.25)
+	_mod("ui", _match(_room(ui, 0.35, 0.12), _chirp(0.12, 880, 880, 0.25, 0.0)))
+	# hover: airy filtered shimmer that opens up
+	var hv := _lp_sweep(_noise(0.22, 0.2, 0.3), 700.0, 3200.0)
+	_put(hv, _voice(1320.0, 1500.0, 0.2, 0.04), 0, 1.0)
+	_mod("hover", _match(_room(_hump(hv, 0.4), 0.3, 0.1), _noise(0.4, 0.12, 0.05)))
+	# whoosh: band of air rising, with a low breathy body
+	var wh := _lp_sweep(_noise(0.7, 0.2, 0.5), 300.0, 2600.0)
+	_put(wh, _voice(120.0, 220.0, 0.6, 0.07), 0, 1.0)
+	_mod("whoosh", _match(_room(_hump(wh, 0.45), 0.3, 0.15), _noise(0.7, 0.2, 0.5)))
+	# jump: bouncy glide + pop + sparkle
+	var jp := _voice(380.0, 820.0, 0.14, 0.35, 0.004, 9.0)
+	_put(jp, _tick_noise(0.006, 0.2), 0, 1.0)
+	_put(jp, _voice(1640.0, 1700.0, 0.08, 0.06), int(0.05 * R), 1.0)
+	_mod("jump", _match(_room(jp, 0.3, 0.1), _chirp(0.14, 380, 820, 0.35, 0.0)))
+	# land: soft thump, a woody tap, a dust puff
+	var ld := _voice(170.0, 65.0, 0.1, 0.45, 0.003, 4.0)
+	_put(ld, _lp_sweep(_noise(0.08, 0.2, 0.3), 1800.0, 400.0), 0, 1.0)
+	_put(ld, _tick_noise(0.004, 0.2), 0, 1.0)
+	_mod("land", _match(_room(ld, 0.25, 0.08), _chirp(0.09, 160, 70, 0.4, 0.2)))
+	# dive: falling glide with a closing filtered whoosh
+	var dv := _voice(900.0, 260.0, 0.16, 0.3, 0.005, 10.0)
+	_put(dv, _lp_sweep(_noise(0.16, 0.15, 0.4), 3000.0, 400.0), 0, 1.0)
+	_mod("dive", _match(_room(dv, 0.3, 0.1), _chirp(0.16, 900, 260, 0.3, 0.15)))
+	# slide: a smooth scuff that darkens
+	var sl := _lp_sweep(_noise(0.28, 0.25, 0.3), 2200.0, 500.0)
+	_put(sl, _voice(140.0, 100.0, 0.26, 0.05), 0, 1.0)
+	_mod("slide", _match(_room(_hump(sl, 0.2), 0.2, 0.08), _noise(0.28, 0.22, 0.25)))
+	# gust: breath of wind with a faint whistle
+	var gu := _lp_sweep(_noise(0.35, 0.35, 0.6), 400.0, 2000.0)
+	_put(gu, _voice(700.0, 900.0, 0.3, 0.03, 0.05), 0, 1.0)
+	_mod("gust", _match(_room(_hump(gu, 0.5), 0.3, 0.12), _noise(0.35, 0.35, 0.6)))
+	# letter: two-note sparkle with a bell tail
+	var lt := _voice(1200.0, 1900.0, 0.12, 0.22, 0.003, 8.0)
+	_put(lt, _bell2(2400.0, 0.2, 0.08), int(0.04 * R), 1.0)
+	_mod("letter", _match(_room(lt, 0.35, 0.1), _chirp(0.12, 1200, 1900, 0.22, 0.05)))
+	# switch: tactile click, low thunk, tiny bell
+	var sw := _mech_click(0.11, 1700.0, 140.0, 0.34)
+	_put(sw, _bell2(2200.0, 0.1, 0.06), int(0.01 * R), 1.0)
+	_mod("switch", _match(_room(sw, 0.25, 0.08), _mech_click(0.11, 1700.0, 140.0, 0.34)))
+	# cart: rumble made softer, with two wooden clunks
+	var oc := _cart_rumble(1.1)
+	var ct := _lp_sweep(oc, 1400.0, 900.0)
+	_put(ct, _voice(150.0, 120.0, 0.12, 0.15, 0.004), int(0.12 * R), 1.0)
+	_put(ct, _voice(150.0, 120.0, 0.12, 0.12, 0.004), int(0.5 * R), 1.0)
+	_mod("cart", _match(ct, oc))
+	# flap: feathery whoosh plus a soft tonal fwip
+	var of := _flap(0.7)
+	var fl := _lp_sweep(of, 3000.0, 1500.0)
+	_put(fl, _voice(520.0, 300.0, 0.1, 0.06), 0, 1.0)
+	_mod("flap", _match(_room(fl, 0.2, 0.1), of))
+	# toot: warm chorus of a fifth-ish horn with a breath attack
+	var t1 := _voice(196.0, 188.0, 0.55, 0.30, 0.03, 12.0)
+	var t2 := _voice(247.0, 238.0, 0.55, 0.20, 0.03, 12.0)
+	_put(t1, t2, 0, 1.0)
+	_put(t1, _lp_sweep(_noise(0.08, 0.08, 0.3), 1500.0, 600.0), 0, 1.0)
+	var tt := _lp_sweep(t1, 2500.0, 1200.0)
+	var otoot := _chirp(0.55, 196.0, 188.0, 0.30, 0.0)
+	_mod("toot", _match(_room(tt, 0.35, 0.2), otoot))
+	# tweet: a cheerful double chirp
+	var tw := _voice(2600.0, 3600.0, 0.07, 0.16, 0.003, 15.0)
+	_put(tw, _voice(2900.0, 3900.0, 0.07, 0.12, 0.003, 15.0), int(0.08 * R), 1.0)
+	_mod("tweet", _match(_room(tw, 0.3, 0.1), _chirp(0.09, 2600, 3600, 0.16, 0.0)))
+	# engine: the old rumble, softened, with a detuned low body
+	var oe := _engine(1.6)
+	var en := _lp_sweep(oe, 1800.0, 1800.0)
+	_put(en, _voice(70.0, 70.0, 1.5, 0.10, 0.05, 14.0), 0, 1.0)
+	_mod("engine", _match(en, oe))
+	# fail: gentle falling "aww" with a soft thud
+	var fa := _voice(520.0, 180.0, 0.45, 0.35, 0.01, 14.0)
+	_put(fa, _voice(390.0, 135.0, 0.45, 0.14, 0.01, 14.0), 0, 1.0)
+	_put(fa, _voice(120.0, 70.0, 0.1, 0.2, 0.004), int(0.3 * R), 1.0)
+	_mod("fail", _match(_room(_lp_sweep(fa, 3500.0, 1200.0), 0.3, 0.18), _chirp(0.45, 520, 180, 0.35, 0.0)))
+	# in-key chimes: layered detuned bells with room
+	_mod("bell", _match(_room(_bell2(440.0, 1.1, 0.45), 0.3, 0.25), _bell_tone(440.0, 1.1, 0.45)))
+	_mod("mote", _match(_room(_bell2(1760.0, 0.25, 0.18), 0.3, 0.12), _bell_tone(1760.0, 0.25, 0.18)))
+	var tier := PackedFloat32Array()
+	tier.resize(int(R * 0.9))
+	for n in 4:
+		_put(tier, _bell2(_midi(74 + [0, 4, 7, 12][n]), 0.6, 0.25), int(n * 0.08 * R), 1.0)
+	_mod("tier", _match(_room(tier, 0.3, 0.2), _bell_tone(_midi(74), 0.6, 0.5)))
+	var big := PackedFloat32Array()
+	big.resize(int(R * 2.2))
+	for n in 5:
+		_put(big, _bell2(_midi(67 + [0, 4, 7, 11, 14][n]), 1.2, 0.18), int(n * 0.14 * R), 1.0)
+	_put(big, _lp_sweep(_hum(2.0, 0.08), 600.0, 600.0), 0, 1.0)
+	_mod("restore", _match(_room(big, 0.3, 0.3), _bell_tone(_midi(67), 1.2, 0.5)))
+	var pulse := _lp_sweep(_chirp(0.6, 380.0, 1500.0, 0.14, 0.0), 1200.0, 4000.0)
+	_put(pulse, _voice(380.0, 1500.0, 0.6, 0.05, 0.02, 10.0), 0, 1.0)
+	var pl := PackedFloat32Array()
+	pl.resize(pulse.size() + int(0.9 * R))
+	_put(pl, pulse, 0, 1.0)
+	_put(pl, _bell2(_midi(88), 0.9, 0.12), int(0.45 * R), 1.0)
+	_mod("pulse", _match(_room(pl, 0.3, 0.2), _bell_tone(_midi(88), 0.9, 0.3)))
 
 ## A mechanical click: a tiny noise snap, a ringing body at f, and an
 ## optional low thunk (thunk_f > 0) for chunky switches.

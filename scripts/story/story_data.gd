@@ -27,7 +27,7 @@ static func ev(name: String, wait := 0.0, extra := {}) -> Dictionary:
 	return d
 
 static func sequences() -> Dictionary:
-	return {"opening": opening()}
+	return {"opening": opening(), "towers": towers()}
 
 ## Panel titles for the Story Lab (dev preview).
 static func titles(seq: String) -> Array:
@@ -115,5 +115,46 @@ static func opening() -> Array:
 			step("narr", "STORY_OP09_2", "If the signals couldn't reach Lia..."),
 			step("narr", "STORY_OP09_3", "Perhaps he could."),
 			ev("title_card"),
+		]},
+	]
+
+# ------------------------------------------------------------------ the towers
+## Tower conversations I-IV (0.8.46, story milestone 2; PROVISIONAL lines):
+## when Kavi restores a country's tower in Story mode, the signal reaches Lia
+## for a moment. One short page per country, in the graphic novel.
+static func towers() -> Array:
+	return [
+		{"id": "tw1", "title": "The first light", "steps": [
+			step("narr", "STORY_TW1_1", "The Lighthouse Mast hummed back to life.", {"event": "sparkles"}),
+			step("sys", "STORY_TW1_2", "Signal found · 1 bar"),
+			step("kholo", "STORY_TW1_3", "Lia? Can you hear me?"),
+			step("lholo", "STORY_TW1_4", "Kavi?! Is that really you?", {"lia": {"mood": "happy"}}),
+			step("kholo", "STORY_TW1_5", "I'm coming to you. One tower at a time!"),
+			step("sys", "STORY_TW1_6", "Signal lost", {"event": "static"}),
+			step("narr", "STORY_TW1_7", "Only a few words got through. But they were enough.", {"lia": {"mood": "heart"}}),
+		]},
+		{"id": "tw2", "title": "A painted sunrise", "steps": [
+			step("narr", "STORY_TW2_1", "Deep in the forest, the second mast woke up."),
+			step("lholo", "STORY_TW2_2", "I painted the sunrise for you. Look!", {"lia": {"mood": "happy"}, "event": "heart_to_kavi"}),
+			step("kavi", "STORY_TW2_3", "It's beautiful... just like you.", {"kavi": {"face": "heart"}}),
+			step("lholo", "STORY_TW2_4", "Hehe. Now hurry up, little courier!", {"lia": {"mood": "heart"}}),
+			step("narr", "STORY_TW2_5", "Every tower carried their voices a little further.", {"kavi": {"face": "happy"}}),
+		]},
+		{"id": "tw3", "title": "The storks came back", "steps": [
+			step("narr", "STORY_TW3_1", "By the river, the third mast lit up the water."),
+			step("lholo", "STORY_TW3_2", "The storks came back today. I saved you a sketch."),
+			step("kholo", "STORY_TW3_3", "Then I'm almost there too!", {"kavi": {"face": "happy"}}),
+			step("lholo", "STORY_TW3_4", "The road is long. Please be careful.", {"lia": {"mood": "normal"}}),
+			step("kavi", "STORY_TW3_5", "I have a bag of tools and a heart full of love.", {"kavi": {"face": "focus"}}),
+			step("narr", "STORY_TW3_6", "Lia smiled at the little dot moving across her map.", {"lia": {"mood": "heart"}}),
+		]},
+		{"id": "tw4", "title": "Goodnight, properly", "steps": [
+			step("narr", "STORY_TW4_1", "High on the summit, the last mast blazed into the sky.", {"event": "sparkles"}),
+			step("lholo", "STORY_TW4_2", "I can see you on the map! You're so close!", {"lia": {"mood": "happy"}}),
+			step("kavi", "STORY_TW4_3", "Just one more hill.", {"kavi": {"face": "happy"}}),
+			step("lholo", "STORY_TW4_4", "I'll be waiting by the window.", {"lia": {"mood": "heart"}}),
+			step("narr", "STORY_TW4_5", "And for the first time since the silence, they said goodnight properly."),
+			step("kholo", "STORY_TW4_6", "Goodnight, my princess. Sweet dreams! ♡", {"kavi": {"face": "heart"}}),
+			step("lholo", "STORY_TW4_7", "Goodnight, Kavi. Come home soon ♡", {"event": "hearts_meet"}),
 		]},
 	]

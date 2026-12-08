@@ -240,6 +240,23 @@ func _begin(st: Dictionary, stop_x: float) -> void:
 	main.enter_maint()
 	encounter_started.emit(_info())
 
+## Story milestone 2 (0.8.46): once the story is on, restoring a country's
+## tower in Story mode plays its short conversation (story_data.towers()),
+## once per save. Continue appears when it ends.
+func _tower_talk() -> bool:
+	if main.mode != "story" or not main.STORY_ON or main.novel == null or bot or main.autopilot:
+		return false
+	var i := COUNTRY_TOWERS.find(str(active.get("name", "")))
+	if i < 0:
+		return false
+	var key := "tower_%d" % i
+	if bool(main.save.data.story.seen.get(key, false)):
+		return false
+	main.save.data.story.seen[key] = true
+	main.save.save()
+	main.novel.play(main, func(): main.ui.show_maint_continue(), "towers", i)
+	return true
+
 func _info(extra := {}) -> Dictionary:
 	var d := {"station": active.get("id", 0), "kind": active.get("kind", ""), "name": active.get("name", ""),
 		"region": main.biome, "task_index": task_i, "task_count": active.get("tasks", []).size()}
@@ -312,9 +329,12 @@ func update(dt: float) -> void:
 				main._toast("Signal transmitted", main._kite_screen() + Vector2(0, -190), Color(0.55, 1.0, 0.85), 46)
 			if phase_t > len_r:
 				_set_phase("rest")
-				main.ui.show_maint_continue()
+				if not (active.kind == "tower" and _tower_talk()):
+					main.ui.show_maint_continue()
 				main.note_capture_event("maint_rest")
 		"rest":
+			if main.novel != null and main.novel.active:
+				phase_t = 0.0   # the tower conversation is still on screen
 			var auto: bool = str(cfg("maint_rest")) == "auto"
 			if (auto and phase_t > float(cfg("maint_rest_s"))) or ((bot or main.autopilot) and phase_t > 1.2):
 				leave()

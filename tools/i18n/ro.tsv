@@ -435,7 +435,6 @@ Which country the Lab road runs through.	Prin ce țară trece drumul din Laborat
 Volumes for the whole game, the music, sound effects and the sounds of the world.	Volumul pentru tot jocul, muzică, efecte sonore și sunetele lumii.
 How detailed and smooth the game looks. Auto picks what suits this device.	Cât de detaliat și fluid arată jocul. Auto alege ce se potrivește dispozitivului.
 Button size and which hand the touch buttons are for.	Mărimea butoanelor și pentru ce mână sunt butoanele tactile.
-Options that make the game gentler or calmer.	Opțiuni care fac jocul mai blând sau mai calm.
 Version, where to get updates, and who made the game.	Versiunea, de unde iei actualizări și cine a făcut jocul.
 Everything at once, including the studio intro.	Totul deodată, inclusiv introducerea studioului.
 The soundtrack of each country.	Coloana sonoră a fiecărei țări.
@@ -479,13 +478,6 @@ Accessibility	Accesibilitate
 About KAVI	Despre KAVI
 Story Lab	Laboratorul poveștii
 Every line is provisional. Tap or Space goes on, Esc skips.	Fiecare replică e provizorie. Atinge sau Space merge mai departe, Esc sare peste.
-Play the whole opening	Joacă toată introducerea
-THE OPENING · Director's Cut (film + score)	INTRODUCEREA · Versiunea regizorului (film + muzică)
-Prototype: living map + comic panels	Prototip: hartă vie + panouri de benzi desenate
-Art A: cinematic storybook	Artă A: poveste cinematografică
-Art B: living miniature world (3D)	Artă B: lume miniatură vie (3D)
-Art C: premium graphic novel	Artă C: roman grafic premium
-%d · %s	%d · %s
 Reset: show the opening again	Resetează: arată din nou introducerea
 The opening will play again	Introducerea va rula din nou
 Try a small relay	Încearcă un releu mic
@@ -703,3 +695,55 @@ BACK	ÎNAPOI
 LETTER	SCRISOARE
 SWOOP	PLONJON
 distance	distanță
+Left stick	Joystick stâng
+Right stick	Joystick drept
+LB	LB
+RB	RB
+D-pad up	D-pad sus
+D-pad down	D-pad jos
+D-pad left	D-pad stânga
+D-pad right	D-pad dreapta
+Pad %d	Controler %d
+Esc	Esc
+AudioStreamPlayer	AudioStreamPlayer
+Best  %d	Record  %d
+Score	Scor
+Options that make the game gentler, calmer or easier to read.	Opțiuni care fac jocul mai blând, mai liniștit sau mai ușor de citit.
+Choose your own keys or controller buttons for Hop, Scoot, Gust, Letter and Pause.	Alege propriile taste sau butoane de controler pentru Salt, Alunecă, Rafală, Scrisoare și Pauză.
+Puts every key and controller button back the way the game came.	Pune la loc toate tastele și butoanele de controler, așa cum erau la început.
+Makes the words in the menus and during a run bigger.	Mărește cuvintele din meniuri și din timpul unei curse.
+Thicker outlines and solid dark backgrounds behind the words.	Contururi mai groase și fundaluri închise pline în spatele cuvintelor.
+Copy your progress as a save code, or restore it from one.	Copiază progresul ca cod de salvare sau restaurează-l dintr-un cod.
+Puts your whole save on the clipboard as one line of text. Nothing is sent anywhere.	Pune toată salvarea ta în clipboard ca o singură linie de text. Nu se trimite nicăieri.
+Restores a save from a code on the clipboard. You are asked first, and your current save is kept aside.	Restaurează o salvare dintr-un cod din clipboard. Te întrebăm mai întâi, iar salvarea curentă este păstrată deoparte.
+Your save	Salvarea ta
+THE OPENING · Graphic novel	ÎNCEPUTUL · Roman grafic
+Tower I · The first light	Turnul I · Prima lumină
+Tower II · A painted sunrise	Turnul II · Un răsărit pictat
+Tower III · The storks came back	Turnul III · Berzele s-au întors
+Tower IV · Goodnight, properly	Turnul IV · Noapte bună, cum trebuie
+Keys	Taste
+Press a key or button	Apasă o tastă sau un buton
+Reset to default	Revino la implicit
+Pick an action, then press a key or a controller button. Esc cancels. Esc, Enter and Backspace can't be used.	Alege o acțiune, apoi apasă o tastă sau un buton de controler. Esc anulează. Esc, Enter și Backspace nu pot fi folosite.
+Your progress is kept on this device. To move it to another one, copy the save code here and paste it there.	Progresul tău este păstrat pe acest dispozitiv. Ca să-l muți pe altul, copiază aici codul de salvare și lipește-l acolo.
+Copy save code	Copiază codul
+Save code copied. Keep it private, it is your whole save.	Codul de salvare a fost copiat. Ține-l secret, este toată salvarea ta.
+Paste save code	Lipește codul
+or paste the code here	sau lipește codul aici
+Restore this save?	Restaurezi această salvare?
+The code holds:	Codul conține:
+It replaces the progress on this device. Your current save is kept aside as a backup first.	Înlocuiește progresul de pe acest dispozitiv. Salvarea curentă este păstrată întâi deoparte, ca rezervă.
+Yes, restore	Da, restaurează
+Save restored.	Salvarea a fost restaurată.
+No, keep mine	Nu, o păstrez pe a mea
+Text size	Mărimea textului
+Large	Mare
+Larger	Mai mare
+High contrast	Contrast ridicat
+Save picture	Salvează imaginea
+Saving...	Se salvează...
+Saved	Salvat
+Could not save	Nu s-a putut salva
+Downloaded: %s	Descărcat: %s
+Saved to: %s	Salvat în: %s

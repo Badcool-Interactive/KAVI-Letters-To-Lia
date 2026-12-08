@@ -1199,7 +1199,18 @@ func _draw_shafts(ci: Node2D) -> void:
 		ci.draw_polygon(PackedVector2Array([sp + nrm * w0, sp - nrm * w0, e - nrm * w1, e + nrm * w1]),
 			PackedColorArray([Color(sc, al), Color(sc, al), Color(sc, 0.0), Color(sc, 0.0)]))
 
+var _rm_frame := -999
+var _rm := false
+## Reduced motion, read from the game's settings (cached; checked twice a second).
+func _reduced() -> bool:
+	if _frame - _rm_frame > 30:
+		_rm_frame = _frame
+		var m = get_tree().current_scene if is_inside_tree() else null
+		_rm = m != null and "save" in m and m.save != null and bool(m.save.data.get("settings", {}).get("reduced_motion", false))
+	return _rm
+
 func _draw_motes(ci: Node2D) -> void:
+	var rm: bool = _reduced()
 	var n = [8, 18, 30][Art.Q]
 	var mc: Color = pal.mote
 	for i in n:
@@ -1209,6 +1220,88 @@ func _draw_motes(ci: Node2D) -> void:
 		var r = 1.2 + Art.hash01(i, 5) * 3.0 * par
 		var a = 0.35 + 0.65 * (0.5 + 0.5 * sin(t * 2.0 + i * 1.3))
 		Art.glow(ci, Vector2(sx, sy), r * 4.0, Color(mc, 0.45 * a), 3)
+	_draw_weather(ci, rm)
+	if not tr_from.is_empty():
+		_draw_border_veil(ci)
+
+## Country weather. Each is tiny and sits in the upper two thirds of the sky or on the far
+## edges, never over the road. Which one shows depends on the country at that screen x.
+func _draw_weather(ci: Node2D, rm: bool) -> void:
+	if rm:
+		return
+	var q: int = Art.Q
+	var cnt: int = [4, 8, 14][q]
+	var gy: float = _ground_y()
+	for i in cnt:
+		var sx0: float = Art.hash01(i, 21) * size.x * 1.4 - size.x * 0.2
+		var par: float = 0.2 + Art.hash01(i, 22) * 0.5
+		var sx: float = fposmod(sx0 - cam_x * par * 0.5, size.x * 1.4) - size.x * 0.2
+		var nm: String = _side(_mix(0.36, sx)).get("name", "")
+		var f: float = 1.0 if tr_from.is_empty() else absf(_mix(0.36, sx) - 0.5) * 2.0
+		var h: float = Art.hash01(i, 23)
+		match nm:
+			"The Amber Shore":
+				if i % 3 == 0:
+					# a gull gliding with slow wingbeats
+					var gx: float = fposmod(sx0 + t * (14.0 + h * 10.0) - cam_x * 0.05, size.x * 1.4) - size.x * 0.2
+					var gyy: float = gy * (0.22 + h * 0.3) + sin(t * 0.6 + i) * 14.0
+					var fl: float = sin(t * 3.0 + i * 2.0) * 5.0
+					ci.draw_polyline(PackedVector2Array([Vector2(gx - 9, gyy - fl), Vector2(gx, gyy), Vector2(gx + 9, gyy - fl)]), Color(pal.rim, 0.45 * f), 1.6, Art.AA)
+				else:
+					# a falling petal
+					var py: float = fposmod(h * gy - t * -(14.0 + h * 14.0), gy * 0.9)
+					var px: float = sx + sin(t * 0.9 + i) * 24.0
+					var rot: float = t * 1.5 + i
+					ci.draw_colored_polygon(Art.ellipse(Vector2(px, py), Vector2(4.0, 2.0), 6, rot), Color(1.0, 0.72, 0.78, 0.5 * f))
+			"Lanternwood":
+				# fireflies: warm, slow, blinking
+				var fx: float = sx + sin(t * 0.5 + i * 1.7) * 40.0
+				var fy: float = gy * (0.42 + h * 0.5) + cos(t * 0.4 + i * 2.3) * 26.0
+				var bl: float = maxf(0.0, sin(t * 1.3 + i * 4.1))
+				if bl > 0.05:
+					Art.glow(ci, Vector2(fx, fy), 8.0 + 6.0 * bl, Color(1.0, 0.95, 0.5, 0.75 * bl * f), 3)
+			"Mirrorwater":
+				# dandelion seeds drifting up and across; mist is drawn below
+				var dx: float = fposmod(sx0 + t * (10.0 + h * 8.0), size.x * 1.4) - size.x * 0.2
+				var dy: float = gy * (0.3 + h * 0.5) + sin(t * 0.8 + i) * 18.0 - fposmod(t * 4.0 + h * 50.0, 50.0)
+				var dp := Vector2(dx, dy)
+				ci.draw_circle(dp, 1.2, Color(1, 1, 1, 0.5 * f))
+				ci.draw_line(dp, dp + Vector2(-4.0, 5.0), Color(1, 1, 1, 0.3 * f), 1.0)
+				ci.draw_line(dp, dp + Vector2(0.0, 6.0), Color(1, 1, 1, 0.3 * f), 1.0)
+				ci.draw_line(dp, dp + Vector2(4.0, 5.0), Color(1, 1, 1, 0.3 * f), 1.0)
+			"Starfall Heights":
+				# gentle snow: round soft flakes sinking and swaying
+				var sy: float = fposmod(h * gy + t * (20.0 + h * 22.0), gy)
+				var snx: float = sx + sin(t * 0.7 + i * 1.9) * 26.0
+				ci.draw_circle(Vector2(snx, sy), 2.0 + h * 1.8, Color(0.95, 0.97, 1.0, 0.8 * f))
+	# Danube mist: a few soft slow bands low over the water
+	if q >= 1 and (pal.get("name", "") == "Mirrorwater" or not tr_from.is_empty()):
+		for k in 3:
+			var mx: float = fposmod(k * size.x * 0.5 + t * 6.0 - cam_x * 0.08, size.x * 1.6) - size.x * 0.3
+			var f2: float = 1.0 if tr_from.is_empty() else absf(_mix(0.36, mx) - 0.5) * 2.0
+			if _side(_mix(0.36, mx)).get("name", "") != "Mirrorwater":
+				continue
+			var my: float = gy * (0.60 + 0.04 * k) + sin(t * 0.3 + k) * 5.0
+			Art.glow(ci, Vector2(mx, my), 260.0, Color(pal.fog, 0.10 * f2), 3)
+	# Greek sea spray: tiny white sparks off the surf
+	if q >= 1 and pal.get("name", "") == "The Amber Shore":
+		for k in 5:
+			var ph: float = fposmod(t * 0.7 + k * 0.2, 1.0)
+			var sx2: float = fposmod(k * 397.0 - cam_x * 0.15, size.x)
+			ci.draw_circle(Vector2(sx2 + ph * 14.0, gy * 0.74 - sin(ph * PI) * 16.0), 1.4, Color(1, 1, 1, 0.4 * (1.0 - ph)))
+
+## While a new country sweeps in, a soft travelling streak of its light marks the
+## border, like crossing into new air.
+func _draw_border_veil(ci: Node2D) -> void:
+	var sx: float = _seam(0.36)
+	if sx < -200.0 or sx > size.x + 200.0:
+		return
+	var c: Color = Color(tr_to.get("mote", Color.WHITE), 0.0)
+	var c2: Color = Color(c, 0.13)
+	var w: float = 170.0
+	var h: float = size.y * 0.8
+	ci.draw_polygon(PackedVector2Array([Vector2(sx - w, 0), Vector2(sx, 0), Vector2(sx, h), Vector2(sx - w, h)]), PackedColorArray([c, c2, c2, c]))
+	ci.draw_polygon(PackedVector2Array([Vector2(sx, 0), Vector2(sx + w, 0), Vector2(sx + w, h), Vector2(sx, h)]), PackedColorArray([c2, c, c, c2]))
 
 # ------------------------------------------------------------------ foreground
 ## Dark framing silhouettes drawn in front of gameplay (below the ground line
@@ -1647,6 +1740,109 @@ func _draw_life(ci: Node2D, off: float, col: Color) -> void:
 				var wag = sin(t * 12.0 + ph) * 0.6
 				ci.draw_line(dg + Vector2(-11 * s * flip, -14 * s), dg + Vector2(-11 * s * flip, -14 * s) + Vector2(-flip * 8 * s, -6 * s).rotated(wag), col, 2.5 * s)
 				ci.draw_line(p + Vector2(10 * s * flip, -34 * s), dg + Vector2(10 * s * flip, -16 * s), Color(col, 0.7 * col.a), 1.0)
+			"cat_wall":
+				# a low stone wall with a cat sitting on it, tail swishing
+				ci.draw_rect(Rect2(p.x - 36 * s, p.y - 22 * s, 72 * s, 22 * s), col)
+				for q in 4:
+					ci.draw_rect(Rect2(p.x - 36 * s + q * 19 * s, p.y - 27 * s, 12 * s, 6 * s), col)
+				_cat(ci, p + Vector2(8 * s * flip, -27 * s), s, col, flip, ph)
+				_person(ci, p + Vector2(-58 * s * flip, 0), s * 0.9, col, PI * 0.55, -PI * 0.5 + sin(t * 5.0 + ph) * 0.5, false, true)
+			"goats":
+				# a small flock on the hill: two goats and a lamb, heads dipping to graze
+				for gi in 3:
+					var gs: float = s * (0.62 if gi == 2 else 0.85)
+					var gp: Vector2 = p + Vector2((gi - 1) * 46.0 * s * flip, 0.0)
+					_goat(ci, gp, gs, col, -flip if gi != 1 else flip, ph + gi * 1.7, gi == 0)
+			"stork":
+				# a chimney with a nest and a stork standing on one leg, now and then clapping its bill
+				var cx2: float = p.x
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(cx2 - 34 * s, p.y), Vector2(cx2 - 34 * s, p.y - 50 * s), Vector2(cx2, p.y - 78 * s), Vector2(cx2 + 34 * s, p.y - 50 * s), Vector2(cx2 + 34 * s, p.y)]), col)
+				ci.draw_rect(Rect2(cx2 + 12 * s, p.y - 98 * s, 12 * s, 40 * s), col)
+				var nb := Vector2(cx2 + 18 * s, p.y - 98 * s)
+				ci.draw_colored_polygon(Art.ellipse(nb + Vector2(0, -3 * s), Vector2(17 * s, 5 * s), 12), col)
+				var bob: float = sin(t * 1.4 + ph) * 1.2 * s
+				var kn: Vector2 = nb + Vector2(0, -6 * s)
+				ci.draw_line(kn, kn + Vector2(0, -22 * s), col, 1.8 * s)
+				ci.draw_colored_polygon(Art.ellipse(kn + Vector2(0, -32 * s + bob), Vector2(6 * s, 10 * s), 10, 0.5 * flip), col)
+				var hd2: Vector2 = kn + Vector2(5 * s * flip, -46 * s + bob)
+				ci.draw_line(kn + Vector2(3 * s * flip, -38 * s + bob), hd2, col, 2.6 * s)
+				var clap: float = maxf(0.0, sin(t * 3.0 + ph * 2.0) - 0.7) * 3.0
+				ci.draw_line(hd2, hd2 + Vector2(14 * s * flip, 1.5 * s + clap * s), col, 1.8 * s)
+				ci.draw_line(hd2, hd2 + Vector2(14 * s * flip, 0.5 * s), col, 1.8 * s)
+			"ducks":
+				# a duck family paddling along the bank, ripples behind them
+				for di in 4:
+					var dd: Vector2 = p + Vector2((-di * 22.0 + sin(t * 0.5 + ph) * 8.0) * s * flip, -2.0 * s + sin(t * 2.0 + di) * 1.0 * s)
+					var ds: float = s * (0.62 if di > 0 else 0.9)
+					ci.draw_colored_polygon(Art.ellipse(dd, Vector2(11 * ds, 6 * ds), 10), col)
+					ci.draw_circle(dd + Vector2(9 * ds * flip, -7 * ds), 4.4 * ds, col)
+					ci.draw_line(dd + Vector2(12 * ds * flip, -7 * ds), dd + Vector2(17 * ds * flip, -6 * ds), col, 2.0 * ds)
+					ci.draw_line(dd + Vector2(-9 * ds * flip, -3 * ds), dd + Vector2(-14 * ds * flip, -8 * ds), col, 2.4 * ds)
+					ci.draw_line(dd + Vector2(-12 * ds * flip, 3 * ds), dd + Vector2(-26 * ds * flip, 3 * ds), Color(col.lightened(0.4), 0.3 * col.a), 1.0)
+			"baker":
+				# a baker at a bread stall with a striped awning; she waves a loaf
+				ci.draw_rect(Rect2(p.x - 26 * s, p.y - 34 * s, 52 * s, 5 * s), col)
+				ci.draw_line(p + Vector2(-22 * s, -30 * s), p + Vector2(-22 * s, 0), col, 3.0 * s)
+				ci.draw_line(p + Vector2(22 * s, -30 * s), p + Vector2(22 * s, 0), col, 3.0 * s)
+				for q in 4:
+					ci.draw_colored_polygon(Art.ellipse(p + Vector2((-15 + q * 10) * s, -39 * s), Vector2(5 * s, 4 * s), 8), col)
+				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-32 * s, -88 * s), p + Vector2(32 * s, -88 * s), p + Vector2(38 * s, -74 * s), p + Vector2(-38 * s, -74 * s)]), Color(pal.accent.lerp(base_col, 0.5), col.a))
+				ci.draw_line(p + Vector2(-22 * s, -74 * s), p + Vector2(-22 * s, -34 * s), col, 2.0 * s)
+				ci.draw_line(p + Vector2(22 * s, -74 * s), p + Vector2(22 * s, -34 * s), col, 2.0 * s)
+				var bh := _person(ci, p + Vector2(46 * s * flip, 0), s, col, PI * 0.5, -PI * 0.5 + sin(t * 2.5 + ph) * 0.25)
+				ci.draw_colored_polygon(Art.ellipse(bh + Vector2(0, -5 * s), Vector2(7 * s, 3 * s), 8, 0.3), col)
+				if lamps:
+					_lights[2].append([p + Vector2(0, -46 * s), 3.5 * s, _warm(1.3)])
+			"cyclist":
+				# a cyclist rolling slowly along the ridge path, loops back and forth
+				var span: float = 150.0 * s
+				var ph2: float = fposmod(t * 0.07 + ph, 1.0)
+				var dirn: float = 1.0 if ph2 < 0.5 else -1.0
+				var u: float = (ph2 * 2.0) if ph2 < 0.5 else (2.0 - ph2 * 2.0)
+				var bp: Vector2 = p + Vector2((u - 0.5) * span, 0.0)
+				var wr: float = 13.0 * s
+				for wx in [-17.0, 17.0]:
+					var wc2: Vector2 = bp + Vector2(wx * s, -wr)
+					ci.draw_arc(wc2, wr, 0.0, TAU, 14, col, 2.0 * s, Art.AA)
+					var sa: float = t * 6.0 * dirn
+					ci.draw_line(wc2 - Vector2(cos(sa), sin(sa)) * wr, wc2 + Vector2(cos(sa), sin(sa)) * wr, Color(col, 0.6 * col.a), 1.0)
+				var sd2: Vector2 = bp + Vector2(-17 * s, -wr)
+				var fr: Vector2 = bp + Vector2(17 * s, -wr)
+				var seat: Vector2 = bp + Vector2(-6 * s * dirn, -32 * s)
+				ci.draw_polyline(PackedVector2Array([sd2, seat, bp + Vector2(6 * s * dirn, -wr), fr]), col, 2.0 * s, Art.AA)
+				var hb: Vector2 = bp + Vector2(10 * s * dirn, -34 * s)
+				ci.draw_line(fr, hb, col, 2.0 * s)
+				var pt: Vector2 = seat + Vector2(0, -3 * s)
+				var nk: Vector2 = pt + Vector2(5 * s * dirn, -20 * s)
+				_limb_s(ci, pt, nk, 7.0 * s, 6.0 * s, col)
+				ci.draw_circle(nk + Vector2(3 * s * dirn, -6 * s), 5.0 * s, col)
+				_limb_s(ci, nk, hb, 3.0 * s, 2.4 * s, col)
+				var pa: Vector2 = bp + Vector2(cos(t * 5.0 * dirn) * 6.0 * s, -wr + sin(t * 5.0 * dirn) * 6.0 * s)
+				_limb_s(ci, pt, pa + Vector2(2 * s, -2 * s), 4.0 * s, 3.0 * s, col)
+
+## A sitting cat (tail swishes, ears up).
+func _cat(ci: Node2D, p: Vector2, s: float, col: Color, f: float, ph: float) -> void:
+	ci.draw_colored_polygon(Art.ellipse(p + Vector2(0, -8 * s), Vector2(8 * s, 10 * s), 10), col)
+	var hd: Vector2 = p + Vector2(2 * s * f, -22 * s)
+	ci.draw_circle(hd, 6 * s, col)
+	for ex in [-1.0, 1.0]:
+		ci.draw_colored_polygon(PackedVector2Array([hd + Vector2(ex * 6 * s, -2 * s), hd + Vector2(ex * 5 * s, -11 * s), hd + Vector2(ex * 1.5 * s, -5 * s)]), col)
+	var sw: float = sin(t * 2.2 + ph) * 5.0 * s
+	ci.draw_polyline(PackedVector2Array([p + Vector2(-6 * s * f, -3 * s), p + Vector2(-16 * s * f, -4 * s), p + Vector2(-20 * s * f, -14 * s + sw * 0.5), p + Vector2(-17 * s * f + sw, -22 * s)]), col, 2.6 * s, Art.AA)
+
+## A goat or lamb, facing f, dipping its head to graze.
+func _goat(ci: Node2D, p: Vector2, s: float, col: Color, f: float, ph: float, horns: bool) -> void:
+	ci.draw_colored_polygon(Art.ellipse(p + Vector2(0, -20 * s), Vector2(17 * s, 9 * s), 12), col)
+	for lx in [-11.0, -6.0, 8.0, 13.0]:
+		ci.draw_line(p + Vector2(lx * s, -15 * s), p + Vector2(lx * s, 0), col, 2.6 * s)
+	var graze: float = maxf(0.0, sin(t * 0.9 + ph)) * 12.0 * s
+	var nk: Vector2 = p + Vector2(14 * s * f, -24 * s)
+	var hd: Vector2 = nk + Vector2(7 * s * f, -5 * s + graze)
+	ci.draw_line(nk, hd, col, 5.0 * s)
+	ci.draw_colored_polygon(Art.ellipse(hd + Vector2(3 * s * f, 1 * s), Vector2(6 * s, 3.6 * s), 8, 0.5 * f), col)
+	if horns:
+		ci.draw_line(hd + Vector2(-1 * s * f, -3 * s), hd + Vector2(-5 * s * f, -10 * s), col, 1.8 * s)
+	ci.draw_line(p + Vector2(-16 * s * f, -22 * s), p + Vector2(-20 * s * f, -26 * s + sin(t * 6.0 + ph) * 1.5 * s), col, 2.0 * s)
 
 ## Ships on the Greek sea and the Danube: they drift slowly on their own and
 ## with the camera; lights reflect in the water.

@@ -434,7 +434,6 @@ Which country the Lab road runs through.	Από ποια χώρα περνά ο 
 Volumes for the whole game, the music, sound effects and the sounds of the world.	Η ένταση για όλο το παιχνίδι, τη μουσική, τα εφέ και τους ήχους του κόσμου.
 How detailed and smooth the game looks. Auto picks what suits this device.	Πόσο λεπτομερές και ομαλό φαίνεται το παιχνίδι. Το Αυτόματο διαλέγει ό,τι ταιριάζει στη συσκευή.
 Button size and which hand the touch buttons are for.	Το μέγεθος των κουμπιών αφής και για ποιο χέρι είναι.
-Options that make the game gentler or calmer.	Επιλογές που κάνουν το παιχνίδι πιο ήπιο ή πιο ήρεμο.
 Version, where to get updates, and who made the game.	Έκδοση, πού βρίσκεις ενημερώσεις και ποιος έφτιαξε το παιχνίδι.
 Everything at once, including the studio intro.	Τα πάντα μαζί, και η εισαγωγή του στούντιο.
 The soundtrack of each country.	Το soundtrack κάθε χώρας.
@@ -478,13 +477,6 @@ Accessibility	Προσβασιμότητα
 About KAVI	Σχετικά με το KAVI
 Story Lab	Εργαστήριο Ιστορίας
 Every line is provisional. Tap or Space goes on, Esc skips.	Κάθε γραμμή είναι προσωρινή. Άγγιγμα ή Space συνεχίζει, Esc παραλείπει.
-Play the whole opening	Παίξε ολόκληρη την εισαγωγή
-THE OPENING · Director's Cut (film + score)	Η ΕΙΣΑΓΩΓΗ · Σκηνοθετική Εκδοχή (ταινία + μουσική)
-Prototype: living map + comic panels	Πρωτότυπο: ζωντανός χάρτης + κόμικ
-Art A: cinematic storybook	Τέχνη Α: κινηματογραφικό παραμύθι
-Art B: living miniature world (3D)	Τέχνη Β: ζωντανός μικρόκοσμος (3D)
-Art C: premium graphic novel	Τέχνη Γ: πολυτελές γκράφικ νόβελ
-%d · %s	%d · %s
 Reset: show the opening again	Επαναφορά: δείξε ξανά την εισαγωγή
 The opening will play again	Η εισαγωγή θα παιχτεί ξανά
 Try a small relay	Δοκίμασε ένα μικρό ρελέ
@@ -702,3 +694,55 @@ BACK	ΠΙΣΩ
 LETTER	ΓΡΑΜΜΑ
 SWOOP	ΒΟΥΤΙΑ
 distance	απόσταση
+Left stick	Αριστερός μοχλός
+Right stick	Δεξιός μοχλός
+LB	LB
+RB	RB
+D-pad up	D-pad πάνω
+D-pad down	D-pad κάτω
+D-pad left	D-pad αριστερά
+D-pad right	D-pad δεξιά
+Pad %d	Χειριστήριο %d
+Esc	Esc
+AudioStreamPlayer	AudioStreamPlayer
+Best  %d	Ρεκόρ  %d
+Score	Βαθμοί
+Options that make the game gentler, calmer or easier to read.	Επιλογές που κάνουν το παιχνίδι πιο ήπιο, πιο ήρεμο ή πιο εύκολο στην ανάγνωση.
+Choose your own keys or controller buttons for Hop, Scoot, Gust, Letter and Pause.	Διάλεξε δικά σου πλήκτρα ή κουμπιά χειριστηρίου για Άλμα, Γλίστρημα, Ριπή, Γράμμα και Παύση.
+Puts every key and controller button back the way the game came.	Επαναφέρει όλα τα πλήκτρα και τα κουμπιά χειριστηρίου όπως ήταν αρχικά.
+Makes the words in the menus and during a run bigger.	Κάνει τα γράμματα μεγαλύτερα στα μενού και κατά τη διάρκεια μιας διαδρομής.
+Thicker outlines and solid dark backgrounds behind the words.	Πιο χοντρά περιγράμματα και συμπαγή σκούρα φόντα πίσω από τα γράμματα.
+Copy your progress as a save code, or restore it from one.	Αντίγραψε την πρόοδό σου ως κωδικό αποθήκευσης ή επανάφερέ την από έναν κωδικό.
+Puts your whole save on the clipboard as one line of text. Nothing is sent anywhere.	Βάζει ολόκληρη την αποθήκευσή σου στο πρόχειρο ως μία γραμμή κειμένου. Δεν στέλνεται πουθενά.
+Restores a save from a code on the clipboard. You are asked first, and your current save is kept aside.	Επαναφέρει μια αποθήκευση από έναν κωδικό στο πρόχειρο. Σε ρωτάμε πρώτα και η τωρινή αποθήκευσή σου φυλάσσεται χωριστά.
+Your save	Η αποθήκευσή σου
+THE OPENING · Graphic novel	Η ΑΡΧΗ · Κόμικ
+Tower I · The first light	Πύργος I · Το πρώτο φως
+Tower II · A painted sunrise	Πύργος II · Μια ζωγραφισμένη ανατολή
+Tower III · The storks came back	Πύργος III · Οι πελαργοί γύρισαν
+Tower IV · Goodnight, properly	Πύργος IV · Καληνύχτα, όπως πρέπει
+Keys	Πλήκτρα
+Press a key or button	Πάτα ένα πλήκτρο ή κουμπί
+Reset to default	Επαναφορά στα αρχικά
+Pick an action, then press a key or a controller button. Esc cancels. Esc, Enter and Backspace can't be used.	Διάλεξε μια ενέργεια και μετά πάτα ένα πλήκτρο ή κουμπί χειριστηρίου. Το Esc ακυρώνει. Τα Esc, Enter και Backspace δεν χρησιμοποιούνται.
+Your progress is kept on this device. To move it to another one, copy the save code here and paste it there.	Η πρόοδός σου φυλάσσεται σε αυτή τη συσκευή. Για να τη μεταφέρεις σε άλλη, αντίγραψε εδώ τον κωδικό αποθήκευσης και επικόλλησέ τον εκεί.
+Copy save code	Αντιγραφή κωδικού
+Save code copied. Keep it private, it is your whole save.	Ο κωδικός αποθήκευσης αντιγράφηκε. Κράτα τον ιδιωτικό, είναι ολόκληρη η αποθήκευσή σου.
+Paste save code	Επικόλληση κωδικού
+or paste the code here	ή επικόλλησε τον κωδικό εδώ
+Restore this save?	Επαναφορά αυτής της αποθήκευσης;
+The code holds:	Ο κωδικός περιέχει:
+It replaces the progress on this device. Your current save is kept aside as a backup first.	Αντικαθιστά την πρόοδο σε αυτή τη συσκευή. Η τωρινή αποθήκευσή σου φυλάσσεται πρώτα ως αντίγραφο.
+Yes, restore	Ναι, επαναφορά
+Save restored.	Η αποθήκευση επανήλθε.
+No, keep mine	Όχι, κράτα τη δική μου
+Text size	Μέγεθος κειμένου
+Large	Μεγάλο
+Larger	Μεγαλύτερο
+High contrast	Υψηλή αντίθεση
+Save picture	Αποθήκευση εικόνας
+Saving...	Αποθηκεύεται...
+Saved	Αποθηκεύτηκε
+Could not save	Δεν αποθηκεύτηκε
+Downloaded: %s	Λήψη: %s
+Saved to: %s	Αποθηκεύτηκε σε: %s

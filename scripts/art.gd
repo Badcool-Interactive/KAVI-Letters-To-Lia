@@ -160,7 +160,7 @@ const BIOMES := [
 		"obstacle": Color(0.93, 0.88, 0.80),
 		"kinds": [["temple", "lighthouse", "grove", "windmill", "temple", "grove"], ["temple", "column", "grove", "windmill", "house", "cypress", "grove"], ["olive", "column", "cypress", "bush", "rock", "olive"]],
 		"stars": 0.15, "aurora": 0.0, "water": 1.0,
-		"town": "village", "life": ["cafe", "kite_kid", "bench", "waver", "fisher"], "ships": ["sail", "ferry", "sail", "fishing", "yacht"], "air": ["plane", "balloon"],
+		"town": "village", "life": ["cafe", "kite_kid", "bench", "waver", "fisher", "goats", "cat_wall", "baker"], "ships": ["sail", "ferry", "sail", "fishing", "yacht"], "air": ["plane", "balloon"],
 	},
 	{
 		"name": "Lanternwood", "surface": "moss", "country": "Bulgaria",
@@ -173,7 +173,7 @@ const BIOMES := [
 		"obstacle": Color(0.88, 0.93, 0.88),
 		"kinds": [["pine", "grove", "pine", "peak", "birch", "grove"], ["pine", "lantern", "pine", "house", "birch"], ["fern", "pine", "lantern", "bush", "rock"]],
 		"stars": 0.7, "aurora": 0.0, "water": 0.0,
-		"town": "village", "life": ["cart", "kite_kid", "waver", "dog"], "ships": [], "air": ["plane", "birds"],
+		"town": "village", "life": ["cart", "kite_kid", "waver", "dog", "cyclist", "stork", "cat_wall"], "ships": [], "air": ["plane", "birds"],
 	},
 	{
 		"name": "Mirrorwater", "surface": "boards", "country": "Danube · Bulgaria and Romania",
@@ -186,7 +186,7 @@ const BIOMES := [
 		"obstacle": Color(0.95, 0.88, 0.88),
 		"kinds": [["bridge", "grove", "turbine", "birch", "house", "grove"], ["turbine", "reed", "lily", "house", "bush"], ["reed", "lily", "reed", "bush", "rock"]],
 		"stars": 0.3, "aurora": 0.0, "water": 1.0,
-		"town": "city", "life": ["fisher", "bench", "kite_kid", "dog", "waver"], "ships": ["barge", "steamer", "sail", "fishing"], "air": ["balloon", "birds"],
+		"town": "city", "life": ["fisher", "bench", "kite_kid", "dog", "waver", "ducks", "stork", "cyclist"], "ships": ["barge", "steamer", "sail", "fishing"], "air": ["balloon", "birds"],
 	},
 	{
 		"name": "Starfall Heights", "surface": "snow", "country": "Romania",
@@ -199,7 +199,7 @@ const BIOMES := [
 		"obstacle": Color(0.88, 0.88, 0.96),
 		"kinds": [["peak", "grove", "castle", "peak", "pine", "grove"], ["castle", "pine", "pine", "house", "birch"], ["pine", "fern", "pine", "rock", "bush"]],
 		"stars": 0.8, "aurora": 0.7, "water": 0.0,
-		"town": "village", "life": ["cart", "waver", "dog", "kite_kid"], "ships": [], "air": ["plane", "birds"],
+		"town": "village", "life": ["cart", "waver", "dog", "kite_kid", "baker", "cat_wall", "goats"], "ships": [], "air": ["plane", "birds"],
 	},
 ]
 

@@ -435,7 +435,6 @@ Which country the Lab road runs through.	През коя държава мина
 Volumes for the whole game, the music, sound effects and the sounds of the world.	Силата на звука за цялата игра, музиката, ефектите и звуците на света.
 How detailed and smooth the game looks. Auto picks what suits this device.	Колко подробна и плавна изглежда играта. Авто избира най-подходящото за устройството.
 Button size and which hand the touch buttons are for.	Размер на бутоните и за коя ръка са сензорните бутони.
-Options that make the game gentler or calmer.	Опции, които правят играта по-нежна или спокойна.
 Version, where to get updates, and who made the game.	Версия, откъде да вземеш обновления и кой е направил играта.
 Everything at once, including the studio intro.	Всичко наведнъж, включително въведението на студиото.
 The soundtrack of each country.	Саундтракът на всяка държава.
@@ -479,13 +478,6 @@ Accessibility	Достъпност
 About KAVI	За KAVI
 Story Lab	Лаборатория на историята
 Every line is provisional. Tap or Space goes on, Esc skips.	Всеки ред е временен. Докосване или Space продължава, Esc пропуска.
-Play the whole opening	Пусни цялото въведение
-THE OPENING · Director's Cut (film + score)	ВЪВЕДЕНИЕТО · Режисьорска версия (филм + музика)
-Prototype: living map + comic panels	Прототип: жива карта + комикс кадри
-Art A: cinematic storybook	Изкуство A: кинематографична приказка
-Art B: living miniature world (3D)	Изкуство B: жив миниатюрен свят (3D)
-Art C: premium graphic novel	Изкуство C: премиум графичен роман
-%d · %s	%d · %s
 Reset: show the opening again	Нулиране: покажи въведението отново
 The opening will play again	Въведението ще се пусне отново
 Try a small relay	Опитай малко реле
@@ -703,3 +695,55 @@ BACK	НАЗАД
 LETTER	ПИСМО
 SWOOP	СПУСКАНЕ
 distance	разстояние
+Left stick	Ляв стик
+Right stick	Десен стик
+LB	LB
+RB	RB
+D-pad up	D-pad нагоре
+D-pad down	D-pad надолу
+D-pad left	D-pad наляво
+D-pad right	D-pad надясно
+Pad %d	Контролер %d
+Esc	Esc
+AudioStreamPlayer	AudioStreamPlayer
+Best  %d	Рекорд  %d
+Score	Точки
+Options that make the game gentler, calmer or easier to read.	Настройки, които правят играта по-нежна, по-спокойна или по-лесна за четене.
+Choose your own keys or controller buttons for Hop, Scoot, Gust, Letter and Pause.	Избери свои клавиши или бутони на контролера за Скок, Плъзг, Полъх, Писмо и Пауза.
+Puts every key and controller button back the way the game came.	Връща всички клавиши и бутони на контролера, както са били първоначално.
+Makes the words in the menus and during a run bigger.	Прави думите в менютата и по време на пътуване по-едри.
+Thicker outlines and solid dark backgrounds behind the words.	По-дебели контури и плътни тъмни фонове зад думите.
+Copy your progress as a save code, or restore it from one.	Копирай напредъка си като код за запис или го върни от код.
+Puts your whole save on the clipboard as one line of text. Nothing is sent anywhere.	Поставя целия ти запис в клипборда като един ред текст. Нищо не се изпраща никъде.
+Restores a save from a code on the clipboard. You are asked first, and your current save is kept aside.	Връща запис от код в клипборда. Първо те питаме, а текущият ти запис се запазва настрана.
+Your save	Твоят запис
+THE OPENING · Graphic novel	НАЧАЛОТО · Графичен роман
+Tower I · The first light	Кула I · Първата светлина
+Tower II · A painted sunrise	Кула II · Нарисувана зора
+Tower III · The storks came back	Кула III · Щъркелите се върнаха
+Tower IV · Goodnight, properly	Кула IV · Лека нощ, както трябва
+Keys	Клавиши
+Press a key or button	Натисни клавиш или бутон
+Reset to default	Върни по подразбиране
+Pick an action, then press a key or a controller button. Esc cancels. Esc, Enter and Backspace can't be used.	Избери действие, после натисни клавиш или бутон на контролера. Esc отказва. Esc, Enter и Backspace не могат да се използват.
+Your progress is kept on this device. To move it to another one, copy the save code here and paste it there.	Напредъкът ти се пази на това устройство. За да го пренесеш на друго, копирай кода за запис тук и го постави там.
+Copy save code	Копирай кода
+Save code copied. Keep it private, it is your whole save.	Кодът за запис е копиран. Пази го в тайна, това е целият ти запис.
+Paste save code	Постави кода
+or paste the code here	или постави кода тук
+Restore this save?	Да върнем ли този запис?
+The code holds:	Кодът съдържа:
+It replaces the progress on this device. Your current save is kept aside as a backup first.	Заменя напредъка на това устройство. Текущият ти запис първо се запазва настрана като резервно копие.
+Yes, restore	Да, върни
+Save restored.	Записът е върнат.
+No, keep mine	Не, запази моя
+Text size	Размер на текста
+Large	Голям
+Larger	По-голям
+High contrast	Висок контраст
+Save picture	Запази картинка
+Saving...	Запазва се...
+Saved	Запазено
+Could not save	Неуспешен запис
+Downloaded: %s	Изтеглено: %s
+Saved to: %s	Запазено в: %s

@@ -81,6 +81,27 @@ const PAGES := {
 		{"r": [0.34, 0.45, 0.67, 1], "set": "kavi_room", "p": {"dark": true, "moon": 0.85}, "kavi": {"x": 0.42, "y": 0.95, "h": 0.5, "face": "sleepy", "pose": "sit"}},
 		{"r": [0.67, 0.45, 1, 1], "set": "kavi_room", "p": {"dark": true, "dawn": 0.45, "moon": 1.0}, "kavi": {"x": 0.5, "y": 0.97, "h": 0.62, "face": "grumpy"}},
 	], "steps": [0, 0, 1, 2, 3]},
+	# tower conversations: the restored mast, Lia at home, Kavi close at the mast
+	"tw1": {"frames": [
+		{"r": [0, 0, 1, 0.5], "set": "mast", "p": {}, "kavi": {"x": 0.3, "y": 0.97, "h": 0.36, "face": "happy"}},
+		{"r": [0, 0.5, 0.55, 1], "set": "screen", "p": {}},
+		{"r": [0.55, 0.5, 1, 1], "set": "lia_room", "p": {}, "lia": {"x": 0.55, "y": 0.95, "h": 0.62, "mood": "normal"}},
+	], "steps": [0, 1, 1, 2, 1, 1, 2]},
+	"tw2": {"frames": [
+		{"r": [0, 0, 1, 0.46], "set": "mast", "p": {"forest": true}, "kavi": {"x": 0.32, "y": 0.97, "h": 0.36, "face": "calm"}},
+		{"r": [0, 0.46, 0.5, 1], "set": "lia_room", "p": {}, "lia": {"x": 0.45, "y": 0.95, "h": 0.62, "mood": "normal"}},
+		{"r": [0.5, 0.46, 1, 1], "set": "mast", "p": {"close": true, "forest": true}, "kavi": {"x": 0.35, "y": 1.28, "h": 1.0, "face": "happy"}},
+	], "steps": [0, 1, 2, 1, 2]},
+	"tw3": {"frames": [
+		{"r": [0, 0, 1, 0.46], "set": "mast", "p": {"river": true}, "kavi": {"x": 0.3, "y": 0.97, "h": 0.36, "face": "calm"}},
+		{"r": [0, 0.46, 0.5, 1], "set": "lia_room", "p": {}, "lia": {"x": 0.45, "y": 0.95, "h": 0.62, "mood": "happy"}},
+		{"r": [0.5, 0.46, 1, 1], "set": "mast", "p": {"close": true, "river": true}, "kavi": {"x": 0.35, "y": 1.28, "h": 1.0, "face": "calm"}},
+	], "steps": [0, 1, 2, 1, 2, 1]},
+	"tw4": {"frames": [
+		{"r": [0, 0, 1, 0.46], "set": "mast", "p": {"snow": true}, "kavi": {"x": 0.3, "y": 0.97, "h": 0.36, "face": "happy"}},
+		{"r": [0, 0.46, 0.5, 1], "set": "lia_room", "p": {}, "lia": {"x": 0.45, "y": 0.95, "h": 0.62, "mood": "normal"}},
+		{"r": [0.5, 0.46, 1, 1], "set": "mast", "p": {"close": true, "snow": true}, "kavi": {"x": 0.35, "y": 1.28, "h": 1.0, "face": "calm"}},
+	], "steps": [0, 1, 2, 1, 2, 2, 1]},
 	"op09": {"frames": [
 		{"r": [0, 0, 0.55, 1], "set": "road", "p": {"door": true}, "kavi": {"x": 0.6, "y": 0.92, "h": 0.42, "face": "happy"}},
 		{"r": [0.55, 0, 1, 1], "set": "road", "p": {"far": true}, "kavi": {"x": 0.5, "y": 0.86, "h": 0.2, "face": "focus", "pose": "walk"}},
@@ -122,7 +143,8 @@ func _s() -> float:
 	var vs := _vs()
 	return minf(vs.x / 1920.0, vs.y / 1080.0)
 
-func play(m, done: Callable) -> void:
+## seq: "opening" or "towers"; only >= 0 plays just that scene (a tower).
+func play(m, done: Callable, seq := "opening", only := -1) -> void:
 	main = m
 	on_done = done
 	for c in get_children():
@@ -130,7 +152,9 @@ func play(m, done: Callable) -> void:
 	frames.clear()
 	bubbles.clear()
 	fxs.clear()
-	scenes = Data.opening()
+	scenes = Data.sequences().get(seq, Data.opening())
+	if only >= 0 and only < scenes.size():
+		scenes = [scenes[only]]
 	paper = ColorRect.new()
 	var pm := ShaderMaterial.new()
 	pm.shader = load("res://shaders/story/paper.gdshader")
@@ -631,6 +655,7 @@ func _draw_set(ci: Node2D, fi: int) -> void:
 		"meadow": _set_meadow(ci, r, p)
 		"hills": _set_hills(ci, r, p)
 		"road": _set_road(ci, r, p)
+		"mast": _set_mast(ci, r, p)
 
 func _grad(ci: Node2D, r: Rect2, top: Color, bottom: Color) -> void:
 	ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
@@ -1035,6 +1060,63 @@ func _set_hills(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 			for a in 2:
 				var rr := u * (0.06 + fmod(t * 0.6 + a * 0.5 + i * 0.2, 1.0) * 0.12)
 				ci.draw_arc(top, rr, -PI * 0.85, -PI * 0.15, 16, Color(0.5, 1.0, 0.9, 0.35 * (1.0 - fmod(t * 0.6 + a * 0.5 + i * 0.2, 1.0))), 2.0, true)
+
+## A restored signal mast at night: a white spire with teal rings, glowing,
+## sending signal arcs into the sky. forest / river / snow dress the ground
+## for Bulgaria, the Danube and Romania; close: the mast's base, near.
+func _set_mast(ci: Node2D, r: Rect2, p: Dictionary) -> void:
+	var W := r.size.x
+	var H := r.size.y
+	var u := minf(W, H)
+	var close: bool = p.get("close", false)
+	_grad(ci, r, Color(0.06, 0.08, 0.2), Color(0.18, 0.16, 0.38))
+	_stars(ci, Rect2(0, 0, W, H * 0.6), 50, 131, 1.0)
+	if not close:
+		_moon(ci, Vector2(W * 0.12, H * 0.22), u * 0.07, 0.9)
+	var gy := H * (0.84 if not close else 0.9)
+	var hill := PackedVector2Array()
+	for i in 41:
+		var x := W * i / 40.0
+		hill.append(Vector2(x, gy - H * 0.06 + sin(x / W * 5.0 + 1.0) * H * 0.04))
+	hill.append(Vector2(W, H))
+	hill.append(Vector2(0, H))
+	var gcol := Color(0.10, 0.14, 0.24)
+	if p.get("forest", false):
+		gcol = Color(0.08, 0.16, 0.16)
+	ci.draw_colored_polygon(hill, gcol)
+	if p.get("forest", false):
+		for i in 9:
+			var tx := W * (0.05 + i * 0.11)
+			var ty := gy - H * 0.05 + sin(tx / W * 5.0 + 1.0) * H * 0.04
+			var th := u * (0.16 + Art.hash01(i, 7) * 0.08)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(tx - th * 0.3, ty), Vector2(tx, ty - th), Vector2(tx + th * 0.3, ty)]), Color(0.05, 0.12, 0.12))
+	if p.get("river", false):
+		ci.draw_colored_polygon(Art.ellipse(Vector2(W * 0.5, gy + H * 0.08), Vector2(W * 0.6, H * 0.05), 32), Color(0.35, 0.55, 0.85, 0.35))
+	if p.get("snow", false):
+		for i in 40:
+			var sx := fmod(Art.hash01(i, 141) * W + t * 12.0, W)
+			var sy := fmod(Art.hash01(i, 142) * H + t * (20.0 + Art.hash01(i, 143) * 20.0), H)
+			ci.draw_circle(Vector2(sx, sy), maxf(1.0, u * 0.005), Color(1, 1, 1, 0.7))
+		ci.draw_colored_polygon(Art.ellipse(Vector2(W * 0.62, gy), Vector2(W * 0.4, H * 0.03), 24), Color(0.9, 0.94, 1.0, 0.5))
+	# the mast
+	var mx := W * (0.62 if not close else 0.78)
+	var top := H * (0.12 if not close else -0.2)
+	var bw := u * (0.07 if not close else 0.2)
+	Art.glow(ci, Vector2(mx, (top + gy) * 0.5), u * 0.7, Color(0.4, 1.0, 0.9, 0.12))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(mx - bw, gy), Vector2(mx - bw * 0.18, top), Vector2(mx + bw * 0.18, top), Vector2(mx + bw, gy)]), Color(0.92, 0.96, 1.0))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(mx, gy), Vector2(mx + bw * 0.12, top), Vector2(mx + bw * 0.18, top), Vector2(mx + bw, gy)]), Color(0.75, 0.82, 0.92))
+	for k in 4:
+		var ry := lerpf(gy, top, 0.25 + k * 0.2)
+		var rw := lerpf(bw, bw * 0.18, 0.25 + k * 0.2) * 2.2
+		var pulse := 0.6 + 0.4 * sin(t * 3.0 - k * 0.8)
+		ci.draw_arc(Vector2(mx, ry), rw, 0.0, TAU, 32, Color(0.45, 1.0, 0.9, 0.75 * pulse), maxf(2.0, u * 0.008), true)
+	if not close:
+		var tp := Vector2(mx, top)
+		Art.glow(ci, tp, u * 0.12, Color(0.5, 1.0, 0.92, 0.5))
+		ci.draw_circle(tp, u * 0.014, Color(0.85, 1.0, 0.98))
+		for a in 3:
+			var k2 := fmod(t * 0.5 + a / 3.0, 1.0)
+			ci.draw_arc(tp, u * (0.06 + k2 * 0.35), -PI * 0.9, -PI * 0.1, 24, Color(0.5, 1.0, 0.9, 0.45 * (1.0 - k2)), 2.5, true)
 
 ## The road at dawn: Kavi's door (door) or the road winding away to the
 ## horizon past the relay masts (far).
