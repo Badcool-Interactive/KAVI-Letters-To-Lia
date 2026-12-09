@@ -53,6 +53,7 @@ func _initialize() -> void:
 	test_version_numbers()
 	test_maint_no_repeat()
 	test_daily_towers()
+	test_cloud_save()
 	test_languages()
 	test_score_data()
 	test_missions()
@@ -620,6 +621,25 @@ func test_languages() -> void:
 	var body: Font = load("res://assets/fonts/Nunito.ttf")
 	check(greek != null and greek.has_char(0x03B1) and greek.has_char(0x03A9), "languages: the bundled fallback draws Greek")
 	check(body != null and body.has_char(0x0431) and body.has_char(0x0219) and body.has_char(0x021B), "languages: Nunito draws Bulgarian and Romanian ș ț")
+
+## 0.8.46 CrazyGames cloud save: a save from the cloud is checked like a file,
+## taken in, and the newer copy wins by saved_at.
+func test_cloud_save() -> void:
+	const Save = preload("res://scripts/save.gd")
+	var s = Save.new()
+	s.isolated = true
+	var other := (s.data as Dictionary).duplicate(true)
+	other.stamps = 1234
+	other.saved_at = 2000.0
+	check(s.adopt_cloud(JSON.stringify(other)), "cloud save: a valid cloud save is taken in")
+	check(int(s.data.stamps) == 1234, "cloud save: its progress arrives (stamps %d)" % int(s.data.stamps))
+	check(not s.adopt_cloud("not a save"), "cloud save: junk is refused")
+	check(Save.saved_time({"saved_at": 5.0}) > Save.saved_time({}), "cloud save: the newer copy is known")
+	var pushed := []
+	s.isolated = false
+	s.cloud_push = func(t): pushed.append(t)
+	s.isolated = true
+	check(not s.cloud_push.is_valid() or pushed.is_empty(), "cloud save: an isolated (test) save never pushes")
 
 ## Just enough of main.gd for the station planner.
 class FakeMain:

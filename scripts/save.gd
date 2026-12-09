@@ -150,6 +150,21 @@ func load_data() -> void:
 	if recovered != "":
 		save()   # put a good main file back right away
 
+## A newer save from the CrazyGames cloud (another device): checked like a
+## file, then taken in and written locally. Returns false if it isn't a save.
+func adopt_cloud(txt: String) -> bool:
+	var parsed = parse_text(txt)
+	if not (parsed is Dictionary):
+		return false
+	_adopt(parsed)
+	save()
+	return true
+
+## When a save was last written (seconds), to pick the newer copy.
+static func saved_time(d: Dictionary) -> float:
+	var v = d.get("saved_at", 0.0)
+	return float(v) if (v is float or v is int) else 0.0
+
 ## Takes a parsed save into data: version upgrades, then merged over the defaults.
 func _adopt(parsed: Dictionary) -> void:
 	loaded_version = int(parsed.get("save_version", 1)) if (parsed.get("save_version", 1) is float or parsed.get("save_version", 1) is int) else 1
@@ -225,11 +240,19 @@ func _merge(into: Dictionary, src: Dictionary) -> void:
 ## Writes the save safely: TMP first (read back and checked), then the old
 ## file becomes BAK and TMP becomes the save. Returns false if it failed; the
 ## previous save is then still intact.
+## CrazyGames portal build (0.8.46): every save also goes to their Data
+## Module, so progress follows the player (main.gd sets this once the cloud
+## copy has been compared). Empty everywhere else.
+var cloud_push: Callable
+
 func save() -> bool:
 	if isolated:
 		return true
 	data.save_version = SAVE_VERSION
+	data.saved_at = Time.get_unix_time_from_system()
 	var txt := JSON.stringify(data, "\t")
+	if cloud_push.is_valid():
+		cloud_push.call(txt)
 	var f := FileAccess.open(TMP, FileAccess.WRITE)
 	if f == null:
 		push_warning("Save: can't write %s (%d)" % [TMP, FileAccess.get_open_error()])

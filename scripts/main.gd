@@ -1672,6 +1672,22 @@ func quit_game() -> void:
 
 ## Close the game without leftovers: stop everything, give the audio thread a
 ## few frames to release its buffers, then quit (0.8.22: zero exit warnings).
+## CrazyGames portal build (0.8.46): when their SDK is ready, keep the newer
+## of the cloud save and the browser's save, then send every save to both.
+func _portal_cloud_tick() -> void:
+	var c = portal_sdk.poll_cloud()
+	if c == null:
+		return
+	var parsed = save.parse_text(c) if str(c) != "" else null
+	if parsed is Dictionary and save.saved_time(parsed) > save.saved_time(save.data):
+		if save.adopt_cloud(c):
+			_apply_settings()
+			if state == "title" and not loading:
+				ui.show_title()
+	else:
+		portal_sdk.push_save(JSON.stringify(save.data, "\t"))
+	save.cloud_push = portal_sdk.push_save
+
 func _quit_cleanly() -> void:
 	_shutdown()
 	for i in 4:
@@ -1967,6 +1983,8 @@ func _process_main(delta: float) -> void:
 			and ui.title_key != ui.layout_key():
 		ui.show_title()
 	portal_sdk.set_playing(not loading and state in ["run", "recovery", "rescue", "junction", "maint"])
+	if not save.cloud_push.is_valid():
+		_portal_cloud_tick()
 	# 0.8.40: the melody layer joins as Tailwind climbs (x2 half, x3+ full)
 	synth.set_lead(clampf((tw.tier() - 1) / 2.0, 0.0, 1.0) if state in ["run", "recovery", "rescue", "junction"] else 0.0)
 	# 2026-11-29 rock score: sections follow the state; guitars join with speed / Endless heat
