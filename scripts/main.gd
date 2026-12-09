@@ -3500,12 +3500,15 @@ func _setup_capture() -> void:
 				{"do": "quit"},
 			]
 			return
+		# 0.8.46 (CrazyGames previews): clean gameplay through all four
+		# countries, with no tips, key bar, black bars or captions
+		set_meta("clean_trailer", true)
+		save.data.seen_hints = ["hurdle", "beam", "gap", "wide_gap", "gate", "bell", "bloom", "cart", "flock", "tower"]
 		cap_steps = [
-			{"do": "story", "ch": 0}, {"do": "wait", "s": 3.6},
-			{"do": "story", "ch": 1}, {"do": "wait", "s": 4.2},
-			{"do": "force_rescue"}, {"do": "wait", "s": 3.6},
-			{"do": "story", "ch": 2}, {"do": "wait", "s": 3.2},
-			{"do": "force_finale"}, {"do": "wait", "s": 4.6},
+			{"do": "story", "ch": 0}, {"do": "wait", "s": 4.4},
+			{"do": "story", "ch": 1}, {"do": "wait", "s": 4.4},
+			{"do": "story", "ch": 2}, {"do": "wait", "s": 4.4},
+			{"do": "story", "ch": 3}, {"do": "wait", "s": 5.0},
 			{"do": "quit"},
 		]
 		return
