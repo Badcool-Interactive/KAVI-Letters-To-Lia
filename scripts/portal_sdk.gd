@@ -11,16 +11,23 @@ var _playing := false
 func init() -> void:
 	if not (OS.has_feature("web") and OS.has_feature("portal")):
 		return
+	# 0.8.46: the SDK starts in the page head (export preset head_include), the
+	# moment the page opens, and says "loading"; here Godot is up, so it says
+	# "loaded". Older pages without that script still start it here.
 	JavaScriptBridge.eval("""
-		window.__kaviCG = {ready: false, playing: false};
 		try {
-			if (window.CrazyGames && window.CrazyGames.SDK) {
-				window.CrazyGames.SDK.init().then(function () {
-					try { window.__kaviCG.cloud = window.CrazyGames.SDK.data.getItem("kavi_save"); } catch (e) { window.__kaviCG.cloud = null; }
-					window.__kaviCG.ready = true;
-					if (window.__kaviCG.playing) { try { window.CrazyGames.SDK.game.gameplayStart(); } catch (e) {} }
-				}).catch(function () {});
+			if (!window.__kaviCG) {
+				window.__kaviCG = {ready: false, playing: false, loaded: false, cloud: null};
+				if (window.CrazyGames && window.CrazyGames.SDK) {
+					window.CrazyGames.SDK.init().then(function () {
+						try { window.__kaviCG.cloud = window.CrazyGames.SDK.data.getItem("kavi_save"); } catch (e) { window.__kaviCG.cloud = null; }
+						window.__kaviCG.ready = true;
+						if (window.__kaviCG.playing) { try { window.CrazyGames.SDK.game.gameplayStart(); } catch (e) {} }
+					}).catch(function () {});
+				}
 			}
+			window.__kaviCG.loaded = true;
+			if (window.__kaviCG.ready) { try { window.CrazyGames.SDK.game.loadingStop(); } catch (e) {} }
 		} catch (e) {}
 	""", true)
 	_on = true
