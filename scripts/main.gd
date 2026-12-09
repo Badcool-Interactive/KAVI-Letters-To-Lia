@@ -2390,7 +2390,11 @@ func _draw_hud(ci: Node2D) -> void:
 		_warm_glyphs(ci, (2500 if _video_started else 9000) if loading else 1500)
 	var sz = get_viewport_rect().size
 	if has_meta("keyart"):
-		_draw_logo(ci, Vector2(sz.x * 0.74, sz.y * 0.44), 10.0, 1.1)
+		if has_meta("cover"):
+			# store covers (0.8.46, CrazyGames): the logo centred at the top
+			_draw_logo(ci, Vector2(sz.x * 0.5, sz.y * float(get_meta("cover_y", 0.2))), 10.0, float(get_meta("cover_k", 1.0)))
+		else:
+			_draw_logo(ci, Vector2(sz.x * 0.74, sz.y * 0.44), 10.0, 1.1)
 		return
 	# letterbox
 	if lb > 0.001:
@@ -3458,6 +3462,13 @@ func _setup_capture() -> void:
 			cap_steps.append_array([{"do": "wait", "s": 2.0}, {"shot": "tr-%02d" % k}])
 		cap_steps.append({"do": "quit"})
 		return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--cover="):
+			# store cover: the reunion with only the logo (no captions)
+			set_meta("cover", true)
+			var k := a.substr(8)
+			set_meta("cover_k", {"wide": 1.15, "square": 0.95, "tall": 0.8}.get(k, 1.0))
+			set_meta("cover_y", {"wide": 0.2, "square": 0.2, "tall": 0.22}.get(k, 0.2))
 	if "--keyart" in OS.get_cmdline_user_args():
 		# Key art for the loading screen / store banner: the reunion + logo.
 		save.data.tutorial_done = true
