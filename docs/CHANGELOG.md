@@ -6,6 +6,7 @@
 - **The ending, as a graphic novel:** three pages after the last chapter: the last snowy hill to Lia's house, the door, and goodnight together while the towers light up across Europe. It closes on a "The End" screen with the number of letters found.
 - **Story Lab (dev build):** "THE ENDING · Graphic novel", "Letters album", "Find all letters (dev)" and "Reset letters (dev)".
 - Tests: letter pickup and album save, an old-save fixture, and the ending pages and events.
+- **The story looks like the game:** outdoor panels now show the real game world of each country (its sky, hills, temples, forests, the Danube bridge, the snowy Romanian mountains with their aurora), rendered at game resolution behind the story. The towers and relays are the game's own pearl pylons with teal light seams and halo rings. Room windows look out on that world (Greece from Kavi's room, the mountains from Lia's). Lia's house is a log cabin with a painted folk door frame, a lantern and folk shutters.
 ## 0.8.46 (2026-12-08) · Foundation: languages, a living world, faster, fairer
 
 Reliability and upkeep. No new gameplay.
