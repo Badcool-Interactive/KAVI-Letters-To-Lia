@@ -27,7 +27,7 @@ static func ev(name: String, wait := 0.0, extra := {}) -> Dictionary:
 	return d
 
 static func sequences() -> Dictionary:
-	return {"opening": opening(), "towers": towers()}
+	return {"opening": opening(), "towers": towers(), "ending": ending()}
 
 ## Panel titles for the Story Lab (dev preview).
 static func titles(seq: String) -> Array:
@@ -156,5 +156,56 @@ static func towers() -> Array:
 			step("narr", "STORY_TW4_5", "And for the first time since the silence, they said goodnight properly."),
 			step("kholo", "STORY_TW4_6", "Goodnight, my princess. Sweet dreams! ♡", {"kavi": {"face": "heart"}}),
 			step("lholo", "STORY_TW4_7", "Goodnight, Kavi. Come home soon ♡", {"event": "hearts_meet"}),
+		]},
+	]
+
+# ------------------------------------------------------------------ the letters
+## Letters & Memories (0.8.46, story milestone 3; PROVISIONAL lines): eight
+## letters from Lia, two hidden on the road in each country (Story mode). Each
+## found one goes into the album. country: 0 Greece, 1 Bulgaria, 2 the Danube,
+## 3 Romania. Short, warm, fictional.
+const LETTERS := [
+	{"id": "l1", "country": 0, "title": "The first goodnight",
+		"text": "Do you remember your first goodnight? You sent it to everyone. I kept it anyway, as if it was only for me."},
+	{"id": "l2", "country": 0, "title": "Sea glass",
+		"text": "I found a piece of blue sea glass on the beach today. It is the exact colour of your screen when you laugh."},
+	{"id": "l3", "country": 1, "title": "Lost stars",
+		"text": "Grandma says the lanterns in the forest are stars that got lost. I think they are waiting for someone. Like me."},
+	{"id": "l4", "country": 1, "title": "Your schedule",
+		"text": "I still have the work schedule you sent me. I know it is silly. I check it to guess when you might be free."},
+	{"id": "l5", "country": 2, "title": "The storks",
+		"text": "The storks came back to the river today. They always find their way home. I know you will too."},
+	{"id": "l6", "country": 2, "title": "What the river says",
+		"text": "The river writes the same word over and over, all day long. I listened very carefully. The word is: soon."},
+	{"id": "l7", "country": 3, "title": "Frost drawing",
+		"text": "It snowed tonight. I drew a little robot in the frost on my window. He is waving. He looks a lot like you."},
+	{"id": "l8", "country": 3, "title": "The light in the window",
+		"text": "I leave the light on in my window every night now. So that when you come over the last hill, you can find me."},
+]
+
+# ------------------------------------------------------------------ the ending
+## The ending (story milestone 3; PROVISIONAL): after the finale's meeting
+## ("You came all this way..." / "I promised I'd come."), three pages in the
+## graphic novel, then THE END with the letters found.
+static func ending() -> Array:
+	return [
+		{"id": "en1", "title": "The last hill", "steps": [
+			step("narr", "STORY_EN1_1", "One more hill. One more snowy road."),
+			step("narr", "STORY_EN1_2", "And there, at the very end of it, a little window with the light on.", {"kavi": {"face": "wow"}}),
+			step("kavi", "STORY_EN1_3", "She left the light on...", {"kavi": {"face": "heart"}}),
+		]},
+		{"id": "en2", "title": "The door", "steps": [
+			step("narr", "STORY_EN2_1", "Kavi knocked. Three small knocks, like a letter arriving."),
+			step("lia", "STORY_EN2_2", "Kavi?", {"lia": {"mood": "happy"}}),
+			step("kavi", "STORY_EN2_3", "Special delivery. One letter, delivered in person.", {"kavi": {"face": "happy"}, "event": "schedule_to_lia"}),
+			step("lia", "STORY_EN2_4", "You silly little robot. You walked all the way here?", {"lia": {"mood": "heart"}}),
+			step("kavi", "STORY_EN2_5", "Some letters are too important for the network.", {"kavi": {"face": "heart"}, "event": "hearts_meet"}),
+		]},
+		{"id": "en3", "title": "Goodnight, in person", "steps": [
+			step("narr", "STORY_EN3_1", "Behind them, one by one, the towers lit up all the way across Europe.", {"event": "sparkles"}),
+			step("narr", "STORY_EN3_2", "The great network was whole again. But tonight, they did not need it."),
+			step("lia", "STORY_EN3_3", "Goodnight, Kavi.", {"lia": {"mood": "heart"}}),
+			step("kavi", "STORY_EN3_4", "Goodnight, my princess. Sweet dreams. ♡", {"kavi": {"face": "heart"}}),
+			ev("the_end"),
 		]},
 	]

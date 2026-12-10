@@ -1,0 +1,12 @@
+{
+	"save_version": 2,
+	"best_story": 5200,
+	"stamps": 80,
+	"sparks": 20,
+	"tutorial_done": true,
+	"seen_version": "0.8.46",
+	"story_chapter": 1,
+	"runs": 12,
+	"story": {"seen": {"opening": true}},
+	"settings": {"music": 0.5, "sfx": 0.8}
+}

@@ -1603,10 +1603,37 @@ func _draw_add(ci: Node2D) -> void:
 		var p = Vector2(m.x, m.y + bob)
 		Art.glow(ci, p, 26.0, Color(pal.mote, 0.5), 4)
 		ci.draw_circle(p, 5.0, Art.hdr(pal.mote, 2.2))
+	# Letters & Memories: a cream envelope with a red heart seal, gently bobbing
+	for l in track.letters:
+		if l.x > view_r + 50.0:
+			break
+		if l.taken or l.x < view_l - 50.0:
+			continue
+		_envelope(ci, Vector2(l.x, l.y + sin(t * 2.4 + l.x * 0.01) * 6.0))
 	if sim != null:
 		for p in sim.planes:
 			var pv = Vector2(p.vx, p.vy).normalized()
 			ci.draw_line(Vector2(p.x, p.y), Vector2(p.x, p.y) - pv * 70.0, Color(1, 1, 1, 0.25), 3.0)
+
+## The pickup envelope (no per-frame arrays: rects, lines and circles only).
+func _envelope(ci: Node2D, p: Vector2) -> void:
+	var cream := Color(1.0, 0.96, 0.86)
+	Art.glow(ci, p, 34.0, Color(1.0, 0.9, 0.7, 0.45 + 0.1 * sin(t * 3.0)), 4)
+	var r := Rect2(p + Vector2(-24, -16), Vector2(48, 32))
+	ci.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.18))
+	ci.draw_rect(r, cream)
+	ci.draw_rect(r, Color(0.78, 0.62, 0.45), false, 1.6)
+	var tip := p + Vector2(0, 3)
+	ci.draw_line(r.position, tip, Color(0.80, 0.66, 0.5), 2.0, true)
+	ci.draw_line(r.position + Vector2(r.size.x, 0), tip, Color(0.80, 0.66, 0.5), 2.0, true)
+	# the heart seal over the flap tip
+	var h := tip + Vector2(0, 1)
+	var red := Color(0.86, 0.17, 0.27)
+	ci.draw_circle(h + Vector2(-3.3, -2.6), 4.0, red)
+	ci.draw_circle(h + Vector2(3.3, -2.6), 4.0, red)
+	ci.draw_line(h + Vector2(-6.2, -0.8), h + Vector2(0, 6.2), red, 4.4, true)
+	ci.draw_line(h + Vector2(6.2, -0.8), h + Vector2(0, 6.2), red, 4.4, true)
+	ci.draw_circle(h + Vector2(-3.8, -3.6), 1.2, Color(1, 0.8, 0.82, 0.8))
 
 func _chevron(ci: Node2D, p: Vector2, dir: float, c: Color) -> void:
 	var pts = PackedVector2Array([p + Vector2(-14, 8 * -dir * -1.0), p + Vector2(0, -8 * -dir), p + Vector2(14, 8 * dir * -1.0 * -1.0)])

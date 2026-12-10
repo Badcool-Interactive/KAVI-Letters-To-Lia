@@ -1,4 +1,11 @@
 # Changelog
+## Unreleased · Story: Lia's letters and the ending (the story is still off for players)
+
+- **Lia's letters:** 8 hidden envelopes, two per country, picked up on the road in Story mode. Found letters are kept in the save (`story.letters`); older saves load with an empty album.
+- **The Letters album:** a 4 × 2 grid, one column per country. A found letter opens on cream paper, signed by Lia; a missing one is sealed and says which country it hides in. It opens from the title menu (when the story is on) and from the Story Lab.
+- **The ending, as a graphic novel:** three pages after the last chapter: the last snowy hill to Lia's house, the door, and goodnight together while the towers light up across Europe. It closes on a "The End" screen with the number of letters found.
+- **Story Lab (dev build):** "THE ENDING · Graphic novel", "Letters album", "Find all letters (dev)" and "Reset letters (dev)".
+- Tests: letter pickup and album save, an old-save fixture, and the ending pages and events.
 ## 0.8.46 (2026-12-08) · Foundation: languages, a living world, faster, fairer
 
 Reliability and upkeep. No new gameplay.

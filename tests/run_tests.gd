@@ -15,6 +15,7 @@ const ScoreData = preload("res://scripts/score_data.gd")
 const Bindings = preload("res://scripts/bindings.gd")
 const Access = preload("res://scripts/access.gd")
 const Share = preload("res://scripts/share.gd")
+const Letters = preload("res://scripts/letters.gd")
 
 var failures := 0
 var checks := 0
@@ -58,6 +59,7 @@ func _initialize() -> void:
 	test_score_data()
 	test_missions()
 	test_story_data()
+	test_letters()
 	test_score_logic()
 	test_key_bindings()
 	test_save_code()
@@ -829,7 +831,7 @@ func test_story_data() -> void:
 	const WHO := ["", "narr", "kavi", "lia", "kholo", "lholo", "sys"]
 	const EVENTS := ["title_card", "reveal_world", "relays_dark", "night_passes", "static_big", "spot_kavi", "spot_lia",
 		"msg_out", "heart_to_kavi", "thanks_to_lia", "schedule_to_lia", "letters_many", "sparkles", "laugh", "hmph",
-		"hearts_burst", "hearts_meet", "static", "stand_up"]
+		"hearts_burst", "hearts_meet", "static", "stand_up", "the_end"]
 	var keys := {}
 	var ids := {}
 	var seqs: Dictionary = StoryData.sequences()
@@ -946,3 +948,60 @@ func test_share_picture() -> void:
 	var path := Share.save_png(dir, "t.png", img.save_png_to_buffer())
 	check(path != "" and FileAccess.file_exists(path), "share: the PNG is written to the folder it is given")
 	check(Share.save_png("", "t.png", img.save_png_to_buffer()) == "", "share: no folder, no file")
+
+## Letters & Memories: the data, the save field, the album counts and where an
+## envelope may lie (never in an obstacle, never a letter already found).
+func test_letters() -> void:
+	var L: Array = StoryData.LETTERS
+	check(L.size() == 8, "letters: 8 letters")
+	var ids := {}
+	var per := [0, 0, 0, 0]
+	for l in L:
+		check(not ids.has(l.id) and str(l.title) != "" and str(l.text) != "", "letters: %s has a unique id, a title and a text" % l.id)
+		ids[l.id] = true
+		per[int(l.country)] += 1
+	check(per == [2, 2, 2, 2], "letters: two per country")
+	# old saves (no story.letters) still load
+	_wipe_saves()
+	for fx in ["v1-0.8.44.2.json", "v2-story-before-letters.json"]:
+		_put(Save.PATH, FileAccess.get_file_as_string("res://tests/fixtures/saves/" + fx))
+		var sv = Save.new()
+		sv.load_data()
+		check(sv.data.story is Dictionary and sv.data.story.letters is Array and sv.data.story.letters.is_empty(), "letters: old save %s loads with no letters" % fx)
+		check(Letters.count_found(sv.data) == 0, "letters: old save %s has an empty album" % fx)
+	var keep = Save.new()
+	check(keep.data.story.letters is Array and keep.data.story.letters.is_empty(), "letters: new saves start with none")
+	_wipe_saves()
+	# album count logic
+	var d := {"story": {"seen": {}, "letters": ["l1", "l1", "zz", 7, "l4"]}}
+	check(Letters.found_ids(d) == ["l1", "l4"], "letters: found list ignores duplicates and unknown ids")
+	check(Letters.count_found(d) == 2, "letters: count of found")
+	check(Letters.add_found(d, "l2") and not Letters.add_found(d, "l2") and not Letters.add_found(d, "nope"), "letters: a letter is added once")
+	check(Letters.count_found(d) == 3 and Letters.count_found({}) == 0 and Letters.count_found({"story": {"letters": 5}}) == 0, "letters: count after adding, and for damaged saves")
+	check(Letters.missing_for(0, d).is_empty() and Letters.missing_for(1, d).size() == 1 and Letters.missing_for(3, d).size() == 2, "letters: missing per country")
+	# placement: never inside an obstacle, over several seeds and chapters
+	var spots_total := 0
+	for ch in 4:
+		for seed_v in 24:
+			var tr_ := Track.new()
+			var sp: float = [550.0, 610.0, 670.0, 730.0][ch]
+			var x0 := 1000.0 + seed_v * 37.0
+			var end := tr_.gen_segment(x0, 62.0, sp, [0.26, 0.5, 0.64, 0.78][ch], all_types(), seed_v * 7919 + ch, false, ch >= 1)
+			var xs: Array = Letters.spots(tr_.obs, x0, end, sp, 2)
+			spots_total += xs.size()
+			for x in xs:
+				check(x > x0 and x < end, "letters: seed %d ch %d spot is inside the stretch" % [seed_v, ch])
+				for o in tr_.obs:
+					if x > o.x - 120.0 and x < o.x + Track.obstacle_extent(o) + 120.0:
+						check(false, "letters: seed %d ch %d spot %.0f is near an obstacle at %.0f" % [seed_v, ch, x, o.x])
+	check(spots_total >= 4 * 24, "letters: most stretches have room for both envelopes (%d)" % spots_total)
+	# a found letter is never placed again
+	var have := {"story": {"letters": ["l1", "l3"]}}
+	for c in 4:
+		for l in Letters.missing_for(c, have):
+			check(l.id != "l1" and l.id != "l3", "letters: found %s is not placed again" % l.id)
+	check(Letters.missing_for(0, have).size() == 1 and Letters.missing_for(0, have)[0].id == "l2", "letters: only the unfound letter of a country remains")
+	var all := {"story": {"letters": []}}
+	for l in L:
+		Letters.add_found(all, l.id)
+	check(Letters.count_found(all) == 8 and Letters.missing_for(2, all).is_empty() and Letters.spots([], 0.0, 5000.0, 600.0, 0).is_empty(), "letters: nothing to place when all are found")

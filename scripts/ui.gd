@@ -15,6 +15,7 @@ const Looks = preload("res://scripts/looks.gd")
 const Bindings = preload("res://scripts/bindings.gd")
 const Access = preload("res://scripts/access.gd")
 const SaveData = preload("res://scripts/save.gd")
+const Letters = preload("res://scripts/letters.gd")
 const CREAM := Color(1, 0.97, 0.92)
 const INK := Color(0.13, 0.07, 0.12)
 
@@ -694,6 +695,8 @@ func show_title() -> void:
 	if main.missions != null:
 		mtxt = "Missions  ·  %d / %d stamps" % [main.missions.stamps_total(), Missions.PAGE * Missions.PAGES]
 	rows.append(_item(v, mtxt, show_missions, 40))
+	if main.STORY_ON:
+		rows.append(_item(v, "Letters  ·  %d / %d" % [Letters.count_found(main.save.data), Letters.LETTER_LIST.size()], show_letters.bind(show_title), 40))
 	# rows only as wide as their words, so the sky and sea behind stay clickable
 	for r in rows:
 		r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -1298,8 +1301,19 @@ func _page_story(animate := true) -> void:
 	for i in 4:
 		_row(v, ["Tower I · The first light", "Tower II · A painted sunrise", "Tower III · The storks came back", "Tower IV · Goodnight, properly"][i],
 			func(): main.novel.play(main, back_here, "towers", i), 28)
+	_row(v, "THE ENDING · Graphic novel", func(): main.novel.play(main, back_here, "ending"), 30)
 	# 0.8.46 (owner locked in the graphic novel): the older art experiments and
 	# the per-panel list left the Lab, so Back fits on every screen
+	_row(v, "Letters album", show_letters.bind(func(): main.go_title(); show_settings(); _open_page("story")), 28)
+	_row(v, "Find all letters (dev)", func():
+		for l in Letters.LETTER_LIST:
+			Letters.add_found(main.save.data, l.id)
+		main.save.save()
+		main._toast("All letters found", get_viewport().get_visible_rect().size * Vector2(0.5, 0.2), Color(1, 1, 1), 34), 26)
+	_row(v, "Reset letters (dev)", func():
+		main.save.data.story.letters = []
+		main.save.save()
+		main._toast("Letters reset", get_viewport().get_visible_rect().size * Vector2(0.5, 0.2), Color(1, 1, 1), 34), 26)
 	_row(v, "Reset: show the opening again", func():
 		main.save.data.story.seen = {}
 		main.save.save()
@@ -2364,3 +2378,168 @@ func _count_up(l: Label, target: int, best: bool) -> void:
 				tw.tween_property(l, "scale", Vector2.ONE, 0.4)
 			return
 		await get_tree().process_frame
+
+# ------------------------------------------------------------------ Letters & Memories
+var _letter_sel := 0
+
+## The album: 8 envelopes in a 4 x 2 grid, one column per country. A found
+## letter shows its title (press to read it); a missing one is sealed and says
+## where it hides. `back` is where Back returns to.
+func show_letters(back: Callable) -> void:
+	main.garage_open = false
+	main.menu_dim = true
+	var v := _center(1240)
+	_heading(v, "Letters  ·  %d / %d" % [Letters.count_found(main.save.data), Letters.LETTER_LIST.size()], 56)
+	_small(v, "Lia's letters and memories, hidden along the road in Story mode.", 24, Color(1, 1, 1, 0.65))
+	_gap(v, 6)
+	var names := HBoxContainer.new()
+	names.add_theme_constant_override("separation", 14)
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(names)
+	for c in 4:
+		var l := _small(names, Letters.COUNTRIES[c], 30, Color(1.0, 0.9, 0.7))
+		l.custom_minimum_size.x = 290
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var have: Array = Letters.found_ids(main.save.data)
+	var btns: Array = []
+	for r in 2:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(row)
+		for c in 4:
+			var lt: Dictionary = Letters.of_country(c)[r]
+			var idx := Letters.index_of(lt.id)
+			var b := EnvButton.new()
+			b.found = have.has(lt.id)
+			b.title = lt.title
+			b.hint = tr(["Hidden somewhere in Greece", "Hidden somewhere in Bulgaria", "Hidden somewhere along the Danube", "Hidden somewhere in Romania"][c])
+			b.font_body = font_body
+			b.fs = _readable(24)
+			b.custom_minimum_size = Vector2(290, 188)
+			b.pressed.connect(func():
+				main.synth.play("ui")
+				if b.found:
+					_letter_sel = idx
+					show_letter(idx, back)
+				else:
+					main.synth.play("ui", 0.7, -8.0))
+			b.focus_entered.connect(func():
+				if Time.get_ticks_msec() - _opened_ms > 300:
+					main.synth.play("ui", 1.9, -16.0))
+			row.add_child(b)
+			btns.append(b)
+	_gap(v, 8)
+	var bk := _item(v, "Back", back, 36)
+	bk.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # centred under the grid, clear of Kavi
+	var pick: Control = btns[clampi(_letter_sel, 0, 7)] if (_letter_sel >= 0 and _letter_sel < Letters.LETTER_LIST.size() and have.has(Letters.LETTER_LIST[_letter_sel].id)) else bk
+	if have.is_empty():
+		pick = bk
+	pick.grab_focus.call_deferred()
+
+## One letter, on cream paper. Back returns to the album.
+func show_letter(idx: int, back: Callable) -> void:
+	var lt: Dictionary = Letters.LETTER_LIST[idx]
+	var v := _center(1000)
+	var p := LetterPaper.new()
+	p.title = lt.title
+	p.body = lt.text
+	p.sign = tr("— Lia")
+	p.font_title = font
+	p.font_body = font_body
+	p.fs = _ts(32)
+	p.custom_minimum_size = Vector2(960, 440)
+	v.add_child(p)
+	_gap(v, 8)
+	var bk := _item(v, "Back", show_letters.bind(back), 36)
+	bk.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bk.grab_focus.call_deferred()
+
+## An envelope in the album: cream with a red heart seal when found, a sealed
+## grey one with a "?" when not.
+class EnvButton extends Button:
+	var found := false
+	var title := ""
+	var hint := ""
+	var font_body: Font
+	var fs := 24
+	var hot := 0.0
+	func _ready() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		var e := StyleBoxEmpty.new()
+		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			add_theme_stylebox_override(st, e)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(grab_focus)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+	func _process(dt: float) -> void:
+		var target := 1.0 if has_focus() else 0.0
+		if absf(hot - target) > 0.001:
+			hot = move_toward(hot, target, dt * 7.0)
+			queue_redraw()
+	func _draw() -> void:
+		var f: Font = font_body if font_body != null else get_theme_default_font()
+		var c := Vector2(size.x * 0.5, 72.0 - 4.0 * hot)
+		var w := 150.0 + 10.0 * hot
+		var h := 96.0 + 6.0 * hot
+		var r := Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h))
+		if hot > 0.01:
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-2.0), Color(1.0, 0.88, 0.6, 0.10 * hot))
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-2.0), Color(1.0, 0.82, 0.5, 0.75 * hot), false, 2.5)
+		draw_rect(Rect2(r.position + Vector2(3, 6), r.size), Color(0, 0, 0, 0.25))
+		var paper := Color(1.0, 0.96, 0.86) if found else Color(0.50, 0.53, 0.60)
+		var edge := Color(0.78, 0.62, 0.45) if found else Color(0.34, 0.36, 0.43)
+		draw_rect(r, paper)
+		draw_rect(r, edge, false, 2.0)
+		var tip := c + Vector2(0, 6)
+		draw_line(r.position, tip, edge, 2.5, true)
+		draw_line(r.position + Vector2(r.size.x, 0), tip, edge, 2.5, true)
+		draw_line(r.position + Vector2(0, r.size.y), c + Vector2(-w * 0.12, 6), Color(edge, 0.5), 2.0, true)
+		draw_line(r.end, c + Vector2(w * 0.12, 6), Color(edge, 0.5), 2.0, true)
+		var seal := tip + Vector2(0, 2)
+		if found:
+			Letters.draw_heart(self, seal, 13.0 + hot, Color(0.86, 0.17, 0.27))
+			draw_multiline_string_outline(f, Vector2(8, 130.0 + fs * 0.9), title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, fs, 2, 6, Color(0.02, 0.04, 0.10, 0.6))
+			draw_multiline_string(f, Vector2(8, 130.0 + fs * 0.9), title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, fs, 2, Color(1.0, 0.96, 0.88))
+		else:
+			draw_circle(seal, 15.0, Color(0.36, 0.38, 0.46))
+			draw_circle(seal, 15.0, Color(0.7, 0.72, 0.78, 0.5), false, 1.5)
+			draw_string(f, seal + Vector2(-20, fs * 0.38), "?", HORIZONTAL_ALIGNMENT_CENTER, 40.0, int(fs * 1.15), Color(0.92, 0.93, 0.97))
+			var hs := int(fs * 0.82)
+			draw_multiline_string_outline(f, Vector2(8, 130.0 + hs * 0.9), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, hs, 2, 6, Color(0.02, 0.04, 0.10, 0.6))
+			draw_multiline_string(f, Vector2(8, 130.0 + hs * 0.9), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16.0, hs, 2, Color(0.82, 0.85, 0.92, 0.85))
+
+## A letter on cream paper: title, the text in the body font, a heart, "— Lia".
+class LetterPaper extends Control:
+	var title := ""
+	var body := ""
+	var sign := ""
+	var font_title: Font
+	var font_body: Font
+	var fs := 32
+	func _draw() -> void:
+		var ft: Font = font_title if font_title != null else get_theme_default_font()
+		var fb: Font = font_body if font_body != null else ft
+		var r := Rect2(Vector2(10, 4), size - Vector2(20, 18))
+		draw_rect(Rect2(r.position + Vector2(5, 9), r.size), Color(0, 0, 0, 0.3))
+		draw_rect(r, Color(1.0, 0.965, 0.87))
+		draw_rect(r.grow(-10.0), Color(0.80, 0.62, 0.45, 0.45), false, 1.5)
+		var ink := Color(0.28, 0.17, 0.15)
+		var pad := 64.0
+		var w := r.size.x - pad * 2.0
+		var y := r.position.y + 78.0
+		draw_string(ft, Vector2(r.position.x + pad, y), title, HORIZONTAL_ALIGNMENT_CENTER, w, int(fs * 1.35), Color(0.62, 0.13, 0.22))
+		draw_line(Vector2(r.position.x + size.x * 0.38, y + 18), Vector2(r.end.x - size.x * 0.38, y + 18), Color(0.80, 0.62, 0.45, 0.8), 2.0, true)
+		var lh := fb.get_height(fs) + 8.0
+		var by := y + 70.0
+		var lines := int(ceil(fb.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y / maxf(fb.get_height(fs), 1.0)))
+		for k in lines:
+			var ly := by + k * lh + 12.0
+			draw_line(Vector2(r.position.x + pad, ly), Vector2(r.end.x - pad, ly), Color(0.80, 0.62, 0.45, 0.25), 1.0)
+		draw_multiline_string(fb, Vector2(r.position.x + pad, by), body, HORIZONTAL_ALIGNMENT_LEFT, w, fs, -1, ink)
+		var fy := r.end.y - 44.0
+		var sw := fb.get_string_size(sign, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * 1.1)).x
+		draw_string(fb, Vector2(r.end.x - pad - sw, fy), sign, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * 1.1), ink)
+		Letters.draw_heart(self, Vector2(r.end.x - pad - sw - 28.0, fy - fs * 0.3), 13.0, Color(0.86, 0.17, 0.27))

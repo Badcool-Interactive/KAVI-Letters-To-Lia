@@ -102,6 +102,24 @@ const PAGES := {
 		{"r": [0, 0.46, 0.5, 1], "set": "lia_room", "p": {}, "lia": {"x": 0.45, "y": 0.95, "h": 0.62, "mood": "normal"}},
 		{"r": [0.5, 0.46, 1, 1], "set": "mast", "p": {"close": true, "snow": true}, "kavi": {"x": 0.35, "y": 1.28, "h": 1.0, "face": "calm"}},
 	], "steps": [0, 1, 2, 1, 2, 2, 1]},
+	# the ending (story milestone 3)
+	"en1": {"frames": [
+		{"r": [0, 0, 1, 0.55], "set": "lia_house", "p": {"far": true}, "kavi": {"x": 0.2, "y": 0.93, "h": 0.22, "face": "focus", "pose": "walk"}},
+		{"r": [0, 0.55, 0.5, 1], "set": "lia_house", "p": {"window": true}},
+		{"r": [0.5, 0.55, 1, 1], "set": "lia_house", "p": {"near": true}, "kavi": {"x": 0.42, "y": 1.28, "h": 1.0, "face": "focus"}},
+	], "steps": [0, 1, 2]},
+	"en2": {"frames": [
+		{"r": [0, 0, 0.55, 1], "set": "doorway", "p": {}, "kavi": {"x": 0.24, "y": 0.95, "h": 0.42, "face": "calm"},
+			"lia": {"x": 0.66, "y": 0.86, "h": 0.36, "mood": "normal", "facing": -1.0}},
+		{"r": [0.55, 0, 1, 0.5], "set": "doorway", "p": {"close": true}, "kavi": {"x": 0.4, "y": 1.3, "h": 1.0, "face": "happy"}},
+		{"r": [0.55, 0.5, 1, 1], "set": "doorway", "p": {"close": true, "inside": true}, "lia": {"x": 0.55, "y": 1.15, "h": 0.95, "mood": "happy", "facing": -1.0}},
+	], "steps": [0, 0, 1, 2, 1]},
+	"en3": {"frames": [
+		{"r": [0, 0, 1, 0.55], "set": "together", "p": {}, "kavi": {"x": 0.45, "y": 0.92, "h": 0.32, "face": "heart"},
+			"lia": {"x": 0.55, "y": 0.9, "h": 0.28, "mood": "heart", "facing": -1.0}},
+		{"r": [0, 0.55, 0.5, 1], "set": "together", "p": {"close": true}, "lia": {"x": 0.55, "y": 1.12, "h": 0.95, "mood": "heart", "facing": -1.0}},
+		{"r": [0.5, 0.55, 1, 1], "set": "together", "p": {"close": true}, "kavi": {"x": 0.45, "y": 1.3, "h": 1.0, "face": "heart"}},
+	], "steps": [0, 0, 1, 2, 2]},
 	"op09": {"frames": [
 		{"r": [0, 0, 0.55, 1], "set": "road", "p": {"door": true}, "kavi": {"x": 0.6, "y": 0.92, "h": 0.42, "face": "happy"}},
 		{"r": [0.55, 0, 1, 1], "set": "road", "p": {"far": true}, "kavi": {"x": 0.5, "y": 0.86, "h": 0.2, "face": "focus", "pose": "walk"}},
@@ -121,6 +139,7 @@ var bubbles: Array = []         # {label, kind, frame, rect, tail, born, len}
 var fxs: Array = []             # screen-space effects above the page
 var turning := -1.0             # >= 0: fading the page out
 var title_t := -1.0
+var end_mode := false           # the ending: THE END instead of the title
 var auto_step := 0.0            # captures: go on by itself after this many seconds
 var shots := false              # captures: one picture per finished page
 var _ready_t := -1.0
@@ -182,6 +201,7 @@ func play(m, done: Callable, seq := "opening", only := -1) -> void:
 	page_i = -1
 	turning = -1.0
 	title_t = -1.0
+	end_mode = false
 	active = true
 	visible = true
 	if main != null:
@@ -546,6 +566,11 @@ func _event(name: String, fi: int) -> void:
 			frames[fi].p["dark_t"] = t
 		"night_passes":
 			frames[fi].p["moon_to"] = 0.95
+		"the_end":
+			end_mode = true
+			title_t = t + 0.9
+			if shots and main != null:
+				main._take_shot("nv%02d-%s" % [page_i + 1, page_id])
 		"title_card":
 			title_t = t + 0.9
 			if shots and main != null:
@@ -656,6 +681,9 @@ func _draw_set(ci: Node2D, fi: int) -> void:
 		"hills": _set_hills(ci, r, p)
 		"road": _set_road(ci, r, p)
 		"mast": _set_mast(ci, r, p)
+		"lia_house": _set_lia_house(ci, r, p)
+		"doorway": _set_doorway(ci, r, p)
+		"together": _set_together(ci, r, p)
 
 func _grad(ci: Node2D, r: Rect2, top: Color, bottom: Color) -> void:
 	ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
@@ -1342,6 +1370,9 @@ func _draw_title(ci: Node2D) -> void:
 	# a soft shade at the top so the logo reads over any sky
 	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(vs.x, 0), Vector2(vs.x, vs.y * 0.55), Vector2(0, vs.y * 0.55)]),
 		PackedColorArray([Color(0.02, 0.03, 0.08, 0.45 * a), Color(0.02, 0.03, 0.08, 0.45 * a), Color(0.02, 0.03, 0.08, 0.0), Color(0.02, 0.03, 0.08, 0.0)]))
+	if end_mode:
+		_draw_the_end(ci, vs, s, a)
+		return
 	var k := clampf((t - title_t - 0.4) / 0.9, 0.0, 1.0)
 	if main != null and k > 0.0:
 		main._draw_logo(ci, Vector2(vs.x * 0.5, vs.y * 0.27), t - title_t - 0.4, s * 1.05)
@@ -1352,3 +1383,186 @@ func _draw_title(ci: Node2D) -> void:
 		var line: String = tr("The adventure begins.")
 		ci.draw_string_outline(fb, Vector2(0, vs.y * 0.45), line, HORIZONTAL_ALIGNMENT_CENTER, vs.x, fs, int(8 * s), Color(0.02, 0.04, 0.1, 0.6 * k3))
 		ci.draw_string(fb, Vector2(0, vs.y * 0.45), line, HORIZONTAL_ALIGNMENT_CENTER, vs.x, fs, Color(1, 0.97, 0.9, k3))
+
+## THE END: over the live finale (Kavi and Lia together in the game world),
+## with how many of Lia's letters were found.
+func _draw_the_end(ci: Node2D, vs: Vector2, s: float, a: float) -> void:
+	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(vs.x, 0), Vector2(vs.x, vs.y * 0.6), Vector2(0, vs.y * 0.6)]),
+		PackedColorArray([Color(0.02, 0.03, 0.08, 0.55 * a), Color(0.02, 0.03, 0.08, 0.55 * a), Color(0.02, 0.03, 0.08, 0.0), Color(0.02, 0.03, 0.08, 0.0)]))
+	var f: Font = main.font if main != null else ThemeDB.fallback_font
+	var fb: Font = main.font_body if main != null else ThemeDB.fallback_font
+	var k := clampf((t - title_t - 0.3) / 1.0, 0.0, 1.0)
+	var y := vs.y * 0.3 + (1.0 - k) * 18.0 * s
+	var big := maxi(int(120 * s), 32)
+	ci.draw_string_outline(f, Vector2(0, y), tr("The End"), HORIZONTAL_ALIGNMENT_CENTER, vs.x, big, int(14 * s), Color(0.1, 0.06, 0.16, 0.7 * k))
+	ci.draw_string(f, Vector2(0, y), tr("The End"), HORIZONTAL_ALIGNMENT_CENTER, vs.x, big, Color(1.0, 0.95, 0.88, k))
+	KiteView._heart(ci, Vector2(vs.x * 0.5, y + 50.0 * s), 18.0 * s, Color(1.0, 0.6, 0.8, k))
+	var k2 := clampf((t - title_t - 1.3) / 0.9, 0.0, 1.0)
+	var found := 0
+	if main != null:
+		found = (main.save.data.story.get("letters", []) as Array).size()
+	var lines := [tr("Thank you for playing KAVI: Letters to Lia."), tr("Letters found: %d of 8") % found]
+	for i in lines.size():
+		var fs := maxi(int((32 if i == 0 else 26) * s), 13)
+		var ly := y + (110.0 + i * 46.0) * s
+		ci.draw_string_outline(fb, Vector2(0, ly), lines[i], HORIZONTAL_ALIGNMENT_CENTER, vs.x, fs, int(8 * s), Color(0.02, 0.04, 0.1, 0.6 * k2))
+		ci.draw_string(fb, Vector2(0, ly), lines[i], HORIZONTAL_ALIGNMENT_CENTER, vs.x, fs, Color(1, 0.97, 0.9, k2 if i == 0 else 0.85 * k2))
+
+## A snowy night in Romania: a cosy wooden house with a steep snowy roof and
+## a warm window. far: the house small on a hill at the end of the road;
+## window: the window close up, with a little robot drawn in the frost;
+## near: the house's warm light on the snow right in front of Kavi.
+func _set_lia_house(ci: Node2D, r: Rect2, p: Dictionary) -> void:
+	var W := r.size.x
+	var H := r.size.y
+	var u := minf(W, H)
+	_grad(ci, r, Color(0.05, 0.06, 0.16), Color(0.16, 0.18, 0.34))
+	_stars(ci, Rect2(0, 0, W, H * 0.6), 50, 151, 1.0)
+	for i in 30:
+		var sx := fmod(Art.hash01(i, 161) * W + sin(t * 0.6 + i) * u * 0.02, W)
+		var sy := fmod(Art.hash01(i, 162) * H + t * (18.0 + Art.hash01(i, 163) * 18.0), H)
+		ci.draw_circle(Vector2(sx, sy), maxf(1.0, u * 0.005), Color(1, 1, 1, 0.75))
+	var warm := Color(1.0, 0.8, 0.48)
+	if p.get("window", false):
+		# the window close up: frame, warm light, curtains, a frost robot waving
+		_grad(ci, r, Color(0.32, 0.22, 0.18), Color(0.24, 0.16, 0.14))
+		var w := Rect2(W * 0.18, H * 0.12, W * 0.64, H * 0.72)
+		Art.glow(ci, w.get_center(), u * 0.8, Color(warm, 0.35))
+		ci.draw_rect(w.grow(u * 0.03), Color(0.5, 0.32, 0.24))
+		ci.draw_rect(w, warm)
+		ci.draw_colored_polygon(PackedVector2Array([w.position, w.position + Vector2(w.size.x * 0.22, 0), w.position + Vector2(w.size.x * 0.12, w.size.y), Vector2(w.position.x, w.end.y)]), Color(0.85, 0.35, 0.4))
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(w.end.x, w.position.y), w.end - Vector2(0, w.size.y) - Vector2(w.size.x * 0.22, 0), Vector2(w.end.x - w.size.x * 0.12, w.end.y), w.end]), Color(0.85, 0.35, 0.4))
+		var fc := w.get_center() + Vector2(0, w.size.y * 0.05)
+		var fk := Color(1, 1, 1, 0.75)
+		var hs := u * 0.07
+		ci.draw_rect(Rect2(fc - Vector2(hs, hs * 1.6), Vector2(hs * 2, hs * 1.4)), fk, false, 2.0)
+		ci.draw_circle(fc - Vector2(hs * 0.4, hs * 0.9), hs * 0.12, fk)
+		ci.draw_circle(fc - Vector2(-hs * 0.4, hs * 0.9), hs * 0.12, fk)
+		ci.draw_arc(fc - Vector2(0, hs * 0.6), hs * 0.35, 0.2, PI - 0.2, 8, fk, 2.0)
+		ci.draw_line(fc - Vector2(0, hs * 1.6), fc - Vector2(0, hs * 2.2), fk, 2.0)
+		ci.draw_rect(Rect2(fc - Vector2(hs * 0.8, hs * 0.2), Vector2(hs * 1.6, hs * 1.6)), fk, false, 2.0)
+		ci.draw_line(fc + Vector2(hs * 0.8, hs * 0.2), fc + Vector2(hs * 1.6, -hs * 0.6 + sin(t * 3.0) * hs * 0.2), fk, 2.0)
+		KiteView._heart(ci, fc + Vector2(hs * 1.9, -hs * 1.2), hs * 0.25, Color(1, 1, 1, 0.6))
+		ci.draw_rect(Rect2(w.position.x - u * 0.03, w.end.y, w.size.x + u * 0.06, u * 0.04), Color(0.95, 0.96, 1.0))
+		return
+	var gy := H * (0.72 if p.get("far", false) else 0.82)
+	var hill := PackedVector2Array()
+	for i in 41:
+		var x := W * i / 40.0
+		hill.append(Vector2(x, gy - sin(x / W * PI) * H * (0.08 if p.get("far", false) else 0.02)))
+	hill.append(Vector2(W, H))
+	hill.append(Vector2(0, H))
+	ci.draw_colored_polygon(hill, Color(0.86, 0.9, 0.98))
+	for i in 7:
+		var tx := W * (0.05 + i * 0.15)
+		var th := u * (0.12 + Art.hash01(i, 171) * 0.06)
+		var ty := gy - sin(tx / W * PI) * H * 0.05
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(tx - th * 0.3, ty), Vector2(tx, ty - th), Vector2(tx + th * 0.3, ty)]), Color(0.1, 0.16, 0.2))
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(tx - th * 0.12, ty - th * 0.6), Vector2(tx, ty - th), Vector2(tx + th * 0.12, ty - th * 0.6)]), Color(0.95, 0.97, 1.0))
+	var far: bool = p.get("far", false)
+	var hc := Vector2(W * (0.78 if far else 0.86), gy - (sin(0.78 * PI) * H * 0.08 if far else 0.0))
+	var hw := u * (0.2 if far else 0.5)
+	# the house: walls, a steep snowy roof, a chimney with smoke, the warm window
+	ci.draw_rect(Rect2(hc - Vector2(hw * 0.5, hw * 0.55), Vector2(hw, hw * 0.55)), Color(0.42, 0.28, 0.22))
+	ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-hw * 0.62, -hw * 0.52), hc + Vector2(0, -hw * 1.05), hc + Vector2(hw * 0.62, -hw * 0.52)]), Color(0.3, 0.2, 0.18))
+	ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-hw * 0.62, -hw * 0.52), hc + Vector2(0, -hw * 1.05), hc + Vector2(hw * 0.62, -hw * 0.52), hc + Vector2(hw * 0.5, -hw * 0.6), hc + Vector2(0, -hw * 0.95), hc + Vector2(-hw * 0.5, -hw * 0.6)]), Color(0.95, 0.97, 1.0))
+	ci.draw_rect(Rect2(hc + Vector2(hw * 0.2, -hw * 0.95), Vector2(hw * 0.1, hw * 0.25)), Color(0.35, 0.22, 0.2))
+	for k in 4:
+		var sp := fmod(t * 0.25 + k * 0.25, 1.0)
+		ci.draw_circle(hc + Vector2(hw * 0.25 + sin(sp * 6.0) * hw * 0.05, -hw * (1.0 + sp * 0.6)), hw * (0.04 + sp * 0.06), Color(0.85, 0.88, 0.95, 0.35 * (1.0 - sp)))
+	var win := Rect2(hc + Vector2(-hw * 0.32, -hw * 0.42), Vector2(hw * 0.26, hw * 0.2))
+	Art.glow(ci, win.get_center(), hw * 1.1, Color(warm, 0.45))
+	ci.draw_rect(win, warm)
+	ci.draw_rect(Rect2(hc + Vector2(hw * 0.08, -hw * 0.38), Vector2(hw * 0.2, hw * 0.38)), Color(0.28, 0.18, 0.14))
+	if not far:
+		# the warm light falling on the snow towards Kavi
+		ci.draw_colored_polygon(PackedVector2Array([win.position + Vector2(0, win.size.y), win.end, Vector2(W * 0.3, H), Vector2(W * 0.05, H)]), Color(warm, 0.12))
+	else:
+		# the road of footprints up to the house
+		for i in 12:
+			var fu := i / 12.0
+			var fp := Vector2(lerpf(W * 0.22, hc.x - hw * 0.2, fu), lerpf(H * 0.95, gy, fu))
+			ci.draw_circle(fp + Vector2(0, (i % 2) * u * 0.008), maxf(1.0, u * 0.005 * (1.0 - fu * 0.6)), Color(0.6, 0.66, 0.8, 0.7))
+
+## Lia's open door on a snowy night: warm light spills out over the steps.
+## close: just the warm light behind whoever stands in it; inside: from
+## inside, the warm room around Lia.
+func _set_doorway(ci: Node2D, r: Rect2, p: Dictionary) -> void:
+	var W := r.size.x
+	var H := r.size.y
+	var u := minf(W, H)
+	var warm := Color(1.0, 0.82, 0.52)
+	if p.get("inside", false):
+		_grad(ci, r, Color(0.55, 0.36, 0.42), Color(0.72, 0.46, 0.44))
+		Art.glow(ci, Vector2(W * 0.3, H * 0.4), u * 0.7, Color(warm, 0.35))
+		for i in 6:
+			var q := Vector2(W * (0.1 + i * 0.16), H * 0.08 + sin(i * 1.1) * H * 0.03)
+			Art.glow(ci, q, u * 0.05, Color([Color(1.0, 0.82, 0.45), Color(1.0, 0.6, 0.8), Color(0.55, 0.95, 0.9)][i % 3], 0.4))
+			ci.draw_circle(q, u * 0.012, [Color(1.0, 0.82, 0.45), Color(1.0, 0.6, 0.8), Color(0.55, 0.95, 0.9)][i % 3])
+		return
+	_grad(ci, r, Color(0.05, 0.06, 0.16), Color(0.14, 0.15, 0.3))
+	for i in 30:
+		var sx := fmod(Art.hash01(i, 181) * W + sin(t * 0.6 + i) * u * 0.02, W)
+		var sy := fmod(Art.hash01(i, 182) * H + t * (18.0 + Art.hash01(i, 183) * 18.0), H)
+		ci.draw_circle(Vector2(sx, sy), maxf(1.0, u * 0.005), Color(1, 1, 1, 0.7))
+	if p.get("close", false):
+		Art.glow(ci, Vector2(W * 0.7, H * 0.5), u * 0.9, Color(warm, 0.35))
+		ci.draw_rect(Rect2(W * 0.55, 0, W * 0.4, H), Color(warm, 0.25))
+		return
+	# the house front and the open door
+	ci.draw_rect(Rect2(W * 0.42, 0, W * 0.58, H * 0.9), Color(0.42, 0.28, 0.22))
+	for i in 10:
+		ci.draw_line(Vector2(W * 0.42, H * (0.08 + i * 0.09)), Vector2(W, H * (0.08 + i * 0.09)), Color(0.32, 0.2, 0.16), 2.0)
+	var d := Rect2(W * 0.52, H * 0.3, W * 0.28, H * 0.6)
+	Art.glow(ci, d.get_center(), u * 0.7, Color(warm, 0.4))
+	ci.draw_rect(d, warm)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(d.end.x, d.position.y), Vector2(d.end.x + W * 0.08, d.position.y + H * 0.03), Vector2(d.end.x + W * 0.08, d.end.y - H * 0.02), d.end]), Color(0.55, 0.3, 0.26))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(d.position.x, d.end.y), d.end, Vector2(d.end.x + W * 0.1, H), Vector2(d.position.x - W * 0.25, H)]), Color(warm, 0.2))
+	ci.draw_rect(Rect2(0, H * 0.9, W, H * 0.1), Color(0.88, 0.92, 0.99))
+	ci.draw_rect(Rect2(W * 0.42, H * 0.86, W * 0.58, H * 0.04), Color(0.95, 0.97, 1.0))
+
+## Together on a snowy hilltop under the northern lights; far away, the
+## towers light up one by one across Europe. close: the sky behind one of them.
+func _set_together(ci: Node2D, r: Rect2, p: Dictionary) -> void:
+	var W := r.size.x
+	var H := r.size.y
+	var u := minf(W, H)
+	_grad(ci, r, Color(0.04, 0.06, 0.16), Color(0.14, 0.14, 0.32))
+	_stars(ci, Rect2(0, 0, W, H * 0.7), 70, 191, 1.0)
+	# northern lights: soft drifting bands
+	for b in 3:
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		for i in 25:
+			var x := W * i / 24.0
+			var y := H * (0.18 + b * 0.06) + sin(x / W * 4.0 + t * 0.4 + b) * H * 0.05
+			pts.append(Vector2(x, y))
+			cols.append(Color(0.35, 1.0, 0.75, 0.0))
+		for i in range(24, -1, -1):
+			var x2 := W * i / 24.0
+			var y2 := H * (0.18 + b * 0.06) + sin(x2 / W * 4.0 + t * 0.4 + b) * H * 0.05 + H * 0.12
+			pts.append(Vector2(x2, y2))
+			cols.append(Color(0.35, 1.0, 0.75, 0.16 - b * 0.04))
+		ci.draw_polygon(pts, cols)
+	_moon(ci, Vector2(W * 0.82, H * 0.2), u * (0.07 if not p.get("close", false) else 0.1), 0.95)
+	if p.get("close", false):
+		ci.draw_rect(Rect2(0, H * 0.86, W, H * 0.14), Color(0.88, 0.92, 0.99))
+		return
+	# far hills with the towers lighting up one by one
+	var far := PackedVector2Array()
+	for i in 41:
+		var x := W * i / 40.0
+		far.append(Vector2(x, H * 0.66 + sin(x / W * 7.0 + 0.8) * H * 0.03))
+	far.append(Vector2(W, H))
+	far.append(Vector2(0, H))
+	ci.draw_colored_polygon(far, Color(0.14, 0.15, 0.32))
+	for i in 9:
+		var mx := W * (0.06 + i * 0.11)
+		var my := H * 0.66 + sin(mx / W * 7.0 + 0.8) * H * 0.03
+		ci.draw_line(Vector2(mx, my), Vector2(mx, my - H * 0.07), Color(0.3, 0.3, 0.5), maxf(1.5, u * 0.005))
+		var on := clampf((t - 1.0 - i * 0.35) / 0.4, 0.0, 1.0)
+		if on > 0.0:
+			Art.glow(ci, Vector2(mx, my - H * 0.07), u * 0.05, Color(0.45, 1.0, 0.9, 0.5 * on))
+		ci.draw_circle(Vector2(mx, my - H * 0.07), maxf(2.0, u * 0.007), Color(0.5, 1.0, 0.9, 0.2 + 0.8 * on))
+	# the snowy hilltop they stand on
+	ci.draw_colored_polygon(Art.ellipse(Vector2(W * 0.5, H * 1.12), Vector2(W * 0.42, H * 0.24), 40), Color(0.9, 0.93, 1.0))

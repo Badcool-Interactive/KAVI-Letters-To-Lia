@@ -20,6 +20,8 @@ const UI = preload("res://scripts/ui.gd")
 const Looks = preload("res://scripts/looks.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const Missions = preload("res://scripts/missions.gd")
+const Letters = preload("res://scripts/letters.gd")
+const Dev = preload("res://scripts/dev.gd")
 const Novel = preload("res://scripts/story/novel.gd")
 const Maint = preload("res://scripts/maint.gd")
 const Bindings = preload("res://scripts/bindings.gd")
@@ -826,6 +828,33 @@ func _begin_story_segment() -> void:
 	_stop_planned = maint.plan_segment(x0, seg_end)
 	if with_rescue:
 		rescue_planned = {}
+	if stage == "route":
+		_place_letters(x0)
+
+## Letters & Memories: the chapter's unfound letters lie on the route stretch,
+## each at a calm spot clear of every obstacle (letters.gd). Story switch or
+## developer build only.
+func letters_on() -> bool:
+	return STORY_ON or Dev.on()
+
+func _place_letters(x0: float) -> void:
+	if not letters_on():
+		return
+	var miss: Array = Letters.missing_for(chapter, save.data)
+	var xs: Array = Letters.spots(track.obs, x0, seg_end, sim.v, miss.size())
+	for i in xs.size():
+		track.letters.append({"x": xs[i], "y": Letters.ENV_Y, "id": miss[i].id, "taken": false})
+
+func _take_letter(l: Dictionary) -> void:
+	l.taken = true
+	var idx := Letters.index_of(l.id)
+	if idx < 0 or not Letters.add_found(save.data, l.id):
+		return
+	save.save()
+	synth.play("letter", 1.0, -3.0)
+	fx.burst(Vector2(l.x, l.y), Color(1.0, 0.93, 0.78), 14, 260, 0.6, 4)
+	fx.burst(Vector2(l.x, l.y), Color(1.0, 0.45, 0.5), 6, 160, 0.5, 4)
+	_toast("Letter found: %s" % Letters.LETTER_LIST[idx].title, get_viewport_rect().size * Vector2(0.5, 0.3), Color(1.0, 0.93, 0.8), 36)
 
 func start_endless(daily := false) -> void:
 	mode = "daily" if daily else "endless"
@@ -1369,7 +1398,11 @@ func _update_finale(dt: float) -> void:
 		save.save()
 		_bank_run(2)
 		save.save()
-		ui.show_finale_end()
+		# story milestone 3: once the story is on, the ending plays first
+		if STORY_ON and novel != null and capture_dir == "":
+			novel.play(self, func(): ui.show_finale_end(), "ending")
+		else:
+			ui.show_finale_end()
 
 const SAFE_SECONDS := 4.0
 var fail_puffed := false
@@ -1401,6 +1434,7 @@ func _clear_ahead() -> void:
 		story_done_px += maxf(seg_end - sim.x, 0.0)
 	track.obs = track.obs.filter(func(o): return o.x + Track.obstacle_extent(o) < sim.x - 10.0 or (o.t == RESCUE and o.passed))
 	track.motes = track.motes.filter(func(m): return m.x < sim.x)
+	track.letters = track.letters.filter(func(l): return l.x < sim.x)
 	if mode in ["story", "endless", "daily"]:
 		maint.stations = maint.stations.filter(func(st): return st.x < sim.x or st.state != "offline")
 	seg_end = minf(seg_end, sim.x)
@@ -1802,6 +1836,11 @@ func _physics_process(dt: float) -> void:
 			fx.burst(Vector2(m.x, m.y), pal.mote, 8, 220, 0.4, 4)
 			if _stamp_fly.size() < 24:
 				_stamp_fly.append({"p": _world_to_screen(Vector2(m.x, m.y)), "t": 0.0})
+	for l in track.letters:
+		if l.x > sim.x + 60.0:
+			break
+		if not l.taken and absf(l.x - kc.x) < 56.0 and absf(l.y - kc.y) < 64.0:
+			_take_letter(l)
 	score += sim.cur_speed() * dt / PX_PER_M * (1.5 if route == "wild" and mode != "story" else 1.0) * signal_mult
 	_run_moments()
 	if sim.x > seg_end:
@@ -3297,6 +3336,18 @@ func _setup_capture() -> void:
 			{"until": "maint_end", "max": 30.0}, {"do": "wait", "s": 3.0}, {"shot": "s-1-after"}, {"do": "maint_report"},
 			{"until_state": "recovery", "max": 90.0}, {"do": "maint_report"}, {"do": "quit"}]
 		return
+	if "--lettercap" in OS.get_cmdline_user_args():
+		# Letters & Memories: 5 of 8 letters found (isolated save), the album, one letter
+		save.data.tutorial_done = true
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "letters_give", "ix": [0, 1, 2, 4, 7]}, {"do": "letters_page"}, {"do": "wait", "s": 1.2}, {"shot": "lt1-album"},
+			{"do": "letter_open", "i": 2}, {"do": "wait", "s": 1.2}, {"shot": "lt2-letter"}, {"do": "quit"}]
+		return
+	if "--endingcap" in OS.get_cmdline_user_args():
+		# story milestone 3: the ending pages and THE END (5 letters found)
+		save.data.tutorial_done = true
+		save.data.story["letters"] = ["l1", "l2", "l3", "l5", "l8"]
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "novel_play", "seq": "ending"}, {"until": "novel_done", "max": 300.0}, {"do": "quit"}]
+		return
 	if "--towercap" in OS.get_cmdline_user_args():
 		# 0.8.46 story milestone 2: the four tower conversations, a picture of each page
 		save.data.tutorial_done = true
@@ -3782,6 +3833,14 @@ func _capture_tick(dt: float) -> void:
 			start_quick_benchmark()
 		"missions_page":
 			ui.show_missions()
+		"letters_give":
+			# capture only (isolated save)
+			for i in st.ix:
+				Letters.add_found(save.data, Letters.LETTER_LIST[i].id)
+		"letters_page":
+			ui.show_letters(ui.show_title)
+		"letter_open":
+			ui.show_letter(st.i, ui.show_title)
 		"stamp_demo":
 			# capture only (isolated save): a few stamps so the book shows its pages
 			for j in [0, 1, 2, 6, 7, 12, 18, 19, 20, 21, 22, 23]:

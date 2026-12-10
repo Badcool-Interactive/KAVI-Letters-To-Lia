@@ -10,6 +10,7 @@ const NAMES := ["hurdle", "beam", "gap", "wide_gap", "gate", "bell", "bloom", "r
 
 var obs: Array = []      # Dictionaries sorted by x
 var motes: Array = []    # {x, y, taken}
+var letters: Array = []  # Story only: {x, y, id, taken} (letters.gd)
 var end_x := 0.0
 var validation_fixes := 0
 var validation_drops := 0
@@ -48,6 +49,7 @@ func clone() -> RefCounted:
 	var t = get_script().new()
 	t.obs = obs.duplicate(true)
 	t.motes = motes.duplicate(true)
+	t.letters = letters.duplicate(true)
 	t.end_x = end_x
 	return t
 
@@ -57,6 +59,8 @@ func trim_before(px: float) -> void:
 		obs.pop_front()
 	while motes.size() > 0 and motes[0].x < px:
 		motes.pop_front()
+	while letters.size() > 0 and letters[0].x < px:
+		letters.pop_front()
 
 # ---------------------------------------------------------------- building
 static func make(t: int, x: float, sp: float, rng: RandomNumberGenerator) -> Dictionary:
