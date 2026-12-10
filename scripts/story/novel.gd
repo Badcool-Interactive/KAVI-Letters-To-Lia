@@ -153,6 +153,9 @@ var text_root: Node2D
 var post: ColorRect
 
 func _ready() -> void:
+	_aud = Node.new()
+	_aud.name = "StoryMusic"
+	add_child(_aud)
 	layer = 23
 	visible = false
 
@@ -168,7 +171,9 @@ func play(m, done: Callable, seq := "opening", only := -1) -> void:
 	main = m
 	on_done = done
 	for c in get_children():
-		c.queue_free()
+		if c != _aud:
+			c.queue_free()
+	cue = ""
 	frames.clear()
 	bubbles.clear()
 	fxs.clear()
@@ -217,7 +222,11 @@ func _finish() -> void:
 	active = false
 	visible = false
 	for c in get_children():
-		c.queue_free()
+		if c != _aud:
+			c.queue_free()
+	cue = ""
+	for mm in _mus:
+		mm.to = 0.0
 	frames.clear()
 	bubbles.clear()
 	if main != null:
@@ -314,6 +323,7 @@ func _open_page(i: int) -> void:
 	page_i = i
 	step_i = -1
 	page_id = str(scenes[i].id)
+	_set_cue(str(CUES.get(page_id, cue)))
 	_shot_done = false
 	var lay: Dictionary = PAGES.get(page_id, {})
 	_vs_last = _vs()
@@ -395,6 +405,17 @@ func _add_world(f: Dictionary, w: Dictionary) -> void:
 	for key in ["stars", "aurora"]:
 		if w.has(key):
 			pal[key] = float(w[key])
+	if w.has("stars"):
+		# night: the world's sun becomes a pale moon, high in a cooler sky,
+		# drawn by the world itself, so it sits behind hills and mountains
+		pal.sun = Color(0.96, 0.95, 0.86)
+		pal.sun_r = 66.0
+		var sk: Array = (pal.sky as Array).duplicate()
+		sk[2] = (sk[2] as Color).lerp(Color(0.36, 0.34, 0.60), 0.75)
+		sk[1] = (sk[1] as Color).lerp(Color(0.20, 0.20, 0.42), 0.5)
+		pal.sky = sk
+		pal.rim = (pal.rim as Color).lerp(Color(0.78, 0.84, 1.0), 0.7)
+		pal["night"] = true
 	wv.pal = pal
 	wv.cam_x = float(w.get("x", 0.0))
 	wv.cam_y = float(w.get("y", 0.0))
@@ -411,7 +432,21 @@ func _add_world(f: Dictionary, w: Dictionary) -> void:
 	f.p["wtex"] = vp.get_texture()
 	f.p["wtint"] = w.get("tint", [1.0, 1.0, 1.0])
 	f.p["wy0"] = float(w.get("y0", 0.3))
+	_place_moon(f)
 	_size_world(f)
+
+## Where the world's moon sits: it follows the story's "moon" (0..1 across
+## the sky, as time passes); windows keep it inside their view.
+func _place_moon(f: Dictionary) -> void:
+	var pal: Dictionary = f.wv.pal
+	if not pal.get("night", false):
+		return
+	var mu := float(f.p.get("moon", f.wdef.get("moon", 0.62)))
+	if f.wdef.get("window", false):
+		var y0 := float(f.wdef.get("y0", 0.3))
+		pal.sun_pos = Vector2(lerpf(0.40, 0.60, mu), y0 + 0.14)
+	else:
+		pal.sun_pos = Vector2(lerpf(0.15, 0.85, mu), 0.22 - sin(mu * PI) * 0.06)
 
 func _size_world(f: Dictionary) -> void:
 	var w: Dictionary = f.wdef
@@ -712,6 +747,7 @@ func _event(name: String, fi: int) -> void:
 		"night_passes":
 			frames[fi].p["moon_to"] = 0.95
 		"the_end":
+			_set_cue("end")
 			end_mode = true
 			title_t = t + 0.9
 			if shots and main != null:
@@ -737,6 +773,7 @@ func _find_head(who: String, prefer: int, not_fi := -1) -> Vector2:
 
 # ------------------------------------------------------------------ tick
 func _process(dt: float) -> void:
+	_music_tick(dt)
 	if not active:
 		return
 	t += dt
@@ -768,6 +805,7 @@ func _process(dt: float) -> void:
 			if f.p.has(k + "_to"):
 				f.p[k] = lerpf(float(f.p.get(k, 0.0)), float(f.p[k + "_to"]), 1.0 - exp(-dt * 1.4))
 		if f.has("wv"):
+			_place_moon(f)
 			f.wv.t = t + float(f.wdef.get("t", 20.0))
 			f.wv.hero_x = -9999.0
 			f.wv.refresh()
@@ -812,6 +850,65 @@ func _process(dt: float) -> void:
 		_advance()
 
 var _fired_title := false
+
+# ------------------------------------------------------------------ the story's own score
+## Mood loops from one "goodnight" theme (tools/music/story_suite.py). Pages
+## advance at the reader's pace, so each page names a mood and the loops
+## crossfade; "The End" gets its own final cadence. The game's music fades
+## out under the story and comes back after it.
+const CUES := {
+	"op01": "tender", "op02": "tender", "op03": "playful", "op04": "tender", "op05": "playful",
+	"op06": "tender", "op07": "silent", "op08": "silent", "op09": "courage",
+	"tw1": "tower", "tw2": "tower", "tw3": "tower", "tw4": "tower",
+	"en1": "courage", "en2": "ending", "en3": "ending",
+}
+const CUE_GAIN := {"silent": 0.85}
+const XFADE := 1.8
+var _aud: Node
+var _mus: Array = []        # {"p": AudioStreamPlayer, "cue": String, "v": float, "to": float}
+var cue := ""                # the mood now playing (tests and captures read it)
+var _duck := 1.0
+
+func _music_stream(name: String) -> AudioStream:
+	var path := "res://assets/music/story/st_%s.ogg" % name
+	if not ResourceLoader.exists(path):
+		return null
+	var s: AudioStream = load(path)
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = name != "end"
+	return s
+
+func _set_cue(name: String) -> void:
+	if name == cue:
+		return
+	cue = name
+	for m in _mus:
+		m.to = 0.0
+	var s := _music_stream(name)
+	if s == null:
+		return
+	var p := AudioStreamPlayer.new()
+	p.bus = &"Game"
+	p.stream = s
+	p.volume_db = -80.0
+	_aud.add_child(p)
+	p.play()
+	_mus.append({"p": p, "cue": name, "v": 0.0, "to": 1.0})
+
+func _music_tick(dt: float) -> void:
+	var want := 0.0 if (active and not _mus.is_empty()) else 1.0
+	_duck = move_toward(_duck, want, dt / 1.2)
+	if main != null and main.synth != null:
+		main.synth.story_duck = _duck
+	var vol: float = 0.8 if main == null else float(main.synth.music_vol)
+	for m in _mus.duplicate():
+		m.v = move_toward(m.v, m.to, dt / XFADE)
+		var p: AudioStreamPlayer = m.p
+		p.volume_db = linear_to_db(maxf(vol * m.v * float(CUE_GAIN.get(m.cue, 1.0)), 0.00001))
+		if (m.to <= 0.0 and m.v <= 0.0) or not p.playing:
+			p.stop()
+			p.queue_free()
+			_mus.erase(m)
 
 # ------------------------------------------------------------------ sets
 func _draw_set(ci: Node2D, fi: int) -> void:
@@ -914,7 +1011,8 @@ func _set_kavi_room(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 		ci.draw_colored_polygon(Art.rrect(win, ww * 0.5, 8), Color(1.0, 0.62, 0.45, 0.35 * float(p.get("dawn", 0.0))))
 	var mu: float = float(p.get("moon", 0.35))
 	var mp := win.position + Vector2(ww * lerpf(0.25, 0.78, mu), wh * (0.42 - sin(mu * PI) * 0.18))
-	_moon(ci, mp, u * 0.04, 1.0 - float(p.get("dawn", 0.0)) * 0.6)
+	if not p.has("wtex"):
+		_moon(ci, mp, u * 0.04, 1.0 - float(p.get("dawn", 0.0)) * 0.6)
 	ci.draw_line(Vector2(win.position.x + ww * 0.5, win.position.y + ww * 0.1), Vector2(win.position.x + ww * 0.5, win.end.y), frame_col, u * 0.011)
 	ci.draw_line(win.position + Vector2(0, wh * 0.6), win.position + Vector2(ww, wh * 0.6), frame_col, u * 0.011)
 	# moonlight falling onto the floor
@@ -1006,7 +1104,8 @@ func _set_lia_room(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 	if not _world_window(ci, Art.ellipse(wc, Vector2(wr, wr), 48), Rect2(wc - Vector2(wr, wr), Vector2(wr, wr) * 2.0), p):
 		ci.draw_colored_polygon(Art.ellipse(wc, Vector2(wr, wr), 32), Color(0.10, 0.10, 0.26))
 		_stars(ci, Rect2(wc - Vector2(wr, wr) * 0.7, Vector2(wr, wr) * 1.4), 10, 41, 1.0)
-	_moon(ci, wc + Vector2(wr * 0.3, -wr * 0.25), wr * 0.18, 1.0)
+	if not p.has("wtex"):
+		_moon(ci, wc + Vector2(wr * 0.3, -wr * 0.25), wr * 0.18, 1.0)
 	ci.draw_line(wc - Vector2(wr, 0), wc + Vector2(wr, 0), Color(0.95, 0.80, 0.86), u * 0.012)
 	# pink curtains tied back with bows
 	for side in [-1.0, 1.0]:
@@ -1116,11 +1215,12 @@ func _sky_world(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 	var u := minf(W, H)
 	var pal: Dictionary = p.get("wpal", Art.BIOMES[0])
 	var mu: float = float(p.get("moon", 0.5))
-	_moon(ci, Vector2(W * lerpf(0.15, 0.85, mu), H * (0.30 - sin(mu * PI) * 0.14)), u * 0.06, 1.0 - float(p.get("dawn", 0.0)) * 0.7)
+	if not p.has("wtex"):
+		_moon(ci, Vector2(W * lerpf(0.15, 0.85, mu), H * (0.30 - sin(mu * PI) * 0.14)), u * 0.06, 1.0 - float(p.get("dawn", 0.0)) * 0.7)
 	var dark: bool = p.get("lia_dark", false)
 	for i in 4:
 		var x := W * (0.33 + i * 0.11)
-		_game_relay(ci, Vector2(x, H * (0.80 + sin(i * 1.7) * 0.015)), H * 0.2, not dark, 20 + i)
+		_far_relay(ci, Vector2(x, H * (0.80 + sin(i * 1.7) * 0.015)), H * 0.13, not dark, 20 + i, pal)
 	var gcol: Color = pal.ground
 	for side in [0.12, 0.88]:
 		var c := Vector2(W * side, H * 1.08)
@@ -1249,7 +1349,8 @@ func _set_hills(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 	var u := minf(W, H)
 	var d0: float = float(p.get("dark_t", -1.0))
 	if p.get("world", false):
-		_moon(ci, Vector2(W * 0.12, H * 0.22), u * 0.07, 0.9)
+		if not p.has("wtex"):
+			_moon(ci, Vector2(W * 0.12, H * 0.22), u * 0.07, 0.9)
 		_world_ground(ci, r, p, H * 0.86)
 		for i in 5:
 			var off2 := d0 >= 0.0 and t - d0 > 0.5 + i * 0.6
@@ -1309,7 +1410,8 @@ func _set_mast(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 	_grad(ci, r, Color(0.06, 0.08, 0.2), Color(0.18, 0.16, 0.38))
 	_stars(ci, Rect2(0, 0, W, H * 0.6), 50, 131, 1.0)
 	if not close:
-		_moon(ci, Vector2(W * 0.12, H * 0.22), u * 0.07, 0.9)
+		if not p.has("wtex"):
+			_moon(ci, Vector2(W * 0.12, H * 0.22), u * 0.07, 0.9)
 	var hill := PackedVector2Array()
 	for i in 41:
 		var x := W * i / 40.0
@@ -1361,6 +1463,27 @@ func _game_relay(ci: Node2D, foot: Vector2, hgt: float, online: bool, id: int) -
 	ci.draw_set_transform(foot, 0.0, Vector2(sc, sc))
 	main.maint._draw_relay(ci, st)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## A relay far away, as the world draws distant things: a silhouette in the
+## far hills' colour, a faint halo ring, and only its light in colour (teal
+## when the network is up, a slow amber blink when it is down).
+func _far_relay(ci: Node2D, foot: Vector2, hgt: float, online: bool, id: int, pal: Dictionary) -> void:
+	var col: Color = (pal.layers[2] as Color).lerp(pal.ground, 0.4)
+	var w0 := hgt * 0.06
+	var w1 := hgt * 0.02
+	ci.draw_colored_polygon(PackedVector2Array([foot + Vector2(-w0, 0), foot + Vector2(-w1, -hgt), foot + Vector2(w1, -hgt), foot + Vector2(w0, 0)]), col)
+	var rc := foot + Vector2(0, -hgt * 0.8 + sin(t * 1.4 + id) * hgt * 0.02)
+	var ring := Art.ellipse(rc, Vector2(hgt * 0.14, hgt * 0.035), 20)
+	ring.append(ring[0])
+	var lc := Color(0.45, 1.0, 0.9) if online else Color(1.0, 0.66, 0.3)
+	ci.draw_polyline(ring, Color(lc, 0.35 if online else 0.15), maxf(1.0, hgt * 0.012), true)
+	var top := foot + Vector2(0, -hgt - hgt * 0.06)
+	var on := online or fmod(t + id * 0.37, 1.6) < 0.55
+	if on:
+		Art.glow(ci, top, hgt * (0.5 if online else 0.3), Color(lc, 0.45))
+		ci.draw_circle(top, maxf(1.5, hgt * 0.035), lc)
+	else:
+		ci.draw_circle(top, maxf(1.5, hgt * 0.03), col.lightened(0.1))
 
 func _mast_body(ci: Node2D, W: float, H: float, u: float, gy: float, close: bool) -> void:
 	# the mast
@@ -1772,7 +1895,8 @@ func _set_together(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 			pts.append(Vector2(x2, y2))
 			cols.append(Color(0.35, 1.0, 0.75, 0.16 - b * 0.04))
 		ci.draw_polygon(pts, cols)
-	_moon(ci, Vector2(W * 0.82, H * 0.2), u * (0.07 if not p.get("close", false) else 0.1), 0.95)
+	if not p.has("wtex"):
+		_moon(ci, Vector2(W * 0.82, H * 0.2), u * (0.07 if not p.get("close", false) else 0.1), 0.95)
 	if p.get("close", false):
 		if world:
 			_world_ground(ci, r, p, H * 0.86, 0.0)
@@ -1784,7 +1908,7 @@ func _set_together(ci: Node2D, r: Rect2, p: Dictionary) -> void:
 		for i in 9:
 			var mx2 := W * (0.06 + i * 0.11)
 			var on2 := clampf((t - 1.0 - i * 0.35) / 0.4, 0.0, 1.0)
-			_game_relay(ci, Vector2(mx2, H * (0.74 + sin(i * 2.1) * 0.01)), H * 0.12, on2 > 0.5, 50 + i)
+			_far_relay(ci, Vector2(mx2, H * (0.74 + sin(i * 2.1) * 0.01)), H * 0.09, on2 > 0.5, 50 + i, p.get("wpal", Art.BIOMES[3]))
 		_world_ground(ci, r, p, H * 0.9, 0.0)
 		var tn: Array = p.get("wtint", [1.0, 1.0, 1.0])
 		var top_c := Color(0.92, 0.95, 1.0) * Color(tn[0], tn[1], tn[2])

@@ -26,6 +26,7 @@ const ROCK_KEYS := [
 
 var sfx := {}
 var music_vol := 0.8
+var story_duck := 1.0   # 0..1: the story's own score fades the game music out (novel.gd)
 var sfx_vol := 0.9
 var world_vol := Save.DEFAULT_WORLD_VOLUME
 var world_level := 0.6  # target presence in the current scene
@@ -324,9 +325,9 @@ func _process(dt: float) -> void:
 	drive = move_toward(drive, _drive_target, dt * 0.7)
 	lead = move_toward(lead, _lead_target * drive, dt * 0.5)
 	_update_world(dt)
-	var mv := maxf(music_vol, 0.0001)
+	var mv := maxf(music_vol * story_duck, 0.0001)
 	if _rock():
-		score.music_vol = music_vol
+		score.music_vol = music_vol * story_duck
 		score.drive = _drive_target
 		score.lead = _lead_target
 		score.update(dt)

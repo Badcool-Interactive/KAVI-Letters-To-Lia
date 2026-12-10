@@ -836,6 +836,16 @@ func test_story_data() -> void:
 	var ids := {}
 	var seqs: Dictionary = StoryData.sequences()
 	check(seqs.has("opening") and seqs.opening.size() == 9, "story: the opening has 9 panels")
+	# the story's own score: every page names a mood, and every mood has its loop
+	var NovelS = load("res://scripts/story/novel.gd")
+	for seq in seqs:
+		for p in seqs[seq]:
+			check(NovelS.CUES.has(p.id), "story music: page %s has a cue" % p.id)
+	var cue_names := {"end": true}
+	for k in NovelS.CUES:
+		cue_names[NovelS.CUES[k]] = true
+	for c in cue_names:
+		check(ResourceLoader.exists("res://assets/music/story/st_%s.ogg" % c), "story music: st_%s.ogg exists" % c)
 	for seq in seqs:
 		for p in seqs[seq]:
 			check(not ids.has(p.id), "story: panel id %s is unique" % p.id)

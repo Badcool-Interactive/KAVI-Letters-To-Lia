@@ -7,6 +7,8 @@
 - **Story Lab (dev build):** "THE ENDING · Graphic novel", "Letters album", "Find all letters (dev)" and "Reset letters (dev)".
 - Tests: letter pickup and album save, an old-save fixture, and the ending pages and events.
 - **The story looks like the game:** outdoor panels now show the real game world of each country (its sky, hills, temples, forests, the Danube bridge, the snowy Romanian mountains with their aurora), rendered at game resolution behind the story. The towers and relays are the game's own pearl pylons with teal light seams and halo rings. Room windows look out on that world (Greece from Kavi's room, the mountains from Lia's). Lia's house is a log cabin with a painted folk door frame, a lantern and folk shutters.
+- **One moon:** at night the game world's own moon rises behind the hills and mountains (no more sun and moon together, or a moon in front of a mountain). Far-away relays are silhouettes with only their teal lights, like the rest of the distant world.
+- **The story has its own music:** an original score built on one "goodnight" melody, in seven parts: tender, playful, silent (the network fails), courage, tower, the ending (the melody finally resolves) and a closing cadence for "The End". Each page crossfades to its mood, and the game's music fades out under the story and returns after it. Made in code (`tools/music/story_suite.py`), 3.5 MB.
 ## 0.8.46 (2026-12-08) · Foundation: languages, a living world, faster, fairer
 
 Reliability and upkeep. No new gameplay.
