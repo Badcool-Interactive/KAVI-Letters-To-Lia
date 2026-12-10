@@ -1,4 +1,13 @@
 # Changelog
+## Unreleased · A better first minute in the browser (after the CrazyGames review)
+
+- **A real start screen:** the browser build opens on the KAVI key art with a big orange **Play** button, instead of black with grey "Click or tap to start". On a tall phone screen the whole picture fits, with the button under it.
+- **Portals skip the studio logo:** the CrazyGames build goes from Play straight into the game. The logo video is left out of that build, which makes it 0.46 MB smaller. The GitHub Pages build still plays the logo.
+- **Portals open in daylight:** new players in the portal build start with *Time of day: Day*. Existing saves and other builds keep their setting.
+- **Readable in small windows:** the keyboard hint bar grows up to 35% in small browser windows (such as a portal's 907x510 frame).
+- **Tutorial:** the "Welcome, courier" title fades out as soon as the first prompt appears, so the two never overlap on slow devices.
+- The Play button is translated (ΠΑΙΞΕ, ИГРАЙ, JOACĂ).
+
 ## Unreleased · Story: Lia's letters and the ending (the story is still off for players)
 
 - **Lia's letters:** 8 hidden envelopes, two per country, picked up on the road in Story mode. Found letters are kept in the save (`story.letters`); older saves load with an empty album.

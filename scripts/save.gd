@@ -106,7 +106,7 @@ var data := {
 		"gx_glow": true,
 		"gx_rays": true,
 		"gx_lights": false,
-		"time_of_day": "classic",
+		"time_of_day": "day" if OS.has_feature("portal") else "classic",   # 0.8.47: portals open bright
 		"gx_effects": 1,
 		"gx_res": 0,
 		"gx_fps": 60,

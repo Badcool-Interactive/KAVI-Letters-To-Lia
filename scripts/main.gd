@@ -2114,6 +2114,9 @@ func _process_main(delta: float) -> void:
 	hint_t = maxf(hint_t - real_dt, 0.0)
 	if card.size() > 0:
 		card.t += real_dt
+		# 0.8.47: a tutorial prompt takes the stage; the welcome card bows out
+		if mode == "tutorial" and tut != null and tut.waiting != "" and card.t > 0.0:
+			card.life = minf(card.life, card.t + 0.25)
 		if card.t > card.life:
 			card = {}
 	fade = move_toward(fade, fade_target, real_dt * 4.0)
@@ -2689,6 +2692,10 @@ func _key_hints(ci: Node2D, sz: Vector2, ka := 1.0) -> void:
 	var items := [[Bindings.hint(st, "hop", false), "Hop · hold to hover"], [Bindings.hint(st, "scoot", false), "Scoot · dive in air"],
 		[Bindings.hint(st, "gust", false), "Gust"], [Bindings.hint(st, "letter", false), "Letter"], [Bindings.hint(st, "pause", false), "Pause"]]
 	var fs := Access.scaled(24, st)
+	# 0.8.47: small browser windows (a portal's 907x510 frame) get a bigger bar
+	var win_k := float(DisplayServer.window_get_size().y) / maxf(sz.y, 1.0)
+	if win_k > 0.0 and win_k < 0.62:
+		fs = int(fs * clampf(0.62 / win_k, 1.0, 1.35))
 	var fk := fs / 24.0
 	var widths := []
 	var total := 0.0
@@ -3371,6 +3378,12 @@ func _setup_capture() -> void:
 			{"do": "endless"}, {"do": "autopilot", "on": true}, {"do": "wait", "s": 3.5}, {"shot": "l-5-run"},
 			{"do": "focus_out"}, {"do": "wait", "s": 1.0}, {"shot": "l-6-pause"}, {"do": "resume"},
 			{"do": "end_run"}, {"do": "wait", "s": 2.0}, {"shot": "l-7-results"}, {"do": "quit"}]
+		return
+	if "--firstcap" in OS.get_cmdline_user_args():
+		# 0.8.47 portal pass: what a new player (or a portal reviewer) sees first
+		cap_steps = [{"do": "wait", "s": 2.0}, {"do": "tutorial"}, {"do": "wait", "s": 1.6}, {"shot": "fc-0-welcome"},
+			{"until": "tut_prompt", "max": 12.0}, {"do": "wait", "s": 0.4}, {"shot": "fc-1-hop"},
+			{"do": "endless"}, {"do": "autopilot", "on": true}, {"do": "wait", "s": 6.0}, {"shot": "fc-2-run"}, {"do": "quit"}]
 		return
 	if "--focuscap" in OS.get_cmdline_user_args():
 		# 0.8.46: switching away mid-run pauses; the Graphics page has Fullscreen
@@ -4519,7 +4532,9 @@ var _ident_audio: AudioStreamPlayer
 ## Browsers only allow sound after the player clicks or taps once, so the web
 ## build waits on "Click or tap to start" before the boot video.
 var _web_gate := false
-var _web_gate_label: Label
+var _web_gate_label: Control   # 0.8.47: the Play button (GateButton)
+var _gate_art: TextureRect
+var _portal_intro := OS.has_feature("portal")
 var _video_t0 := 0.0
 var _intro_skip := false
 var _hold_t := 0.0           # time spent breathing after the video
@@ -4542,6 +4557,48 @@ func _update_audio_in(dt: float) -> void:
 	_apply_intro_audio_gain()
 
 ## Slim silver-platinum bar with a soft moving sheen.
+## 0.8.47: the web start screen's Play button, drawn over the key art. The
+## whole screen is clickable; the button just says where. Landscape: under the
+## KAVI title (right third of the art); portrait: under the art, which fits the width there.
+class GateButton extends Control:
+	var t := 0.0
+	var text := "PLAY"
+	var font: Font
+	func _draw() -> void:
+		var tall := size.y > size.x
+		var h := clampf(minf(size.y * 0.12, size.x * 0.2), 54.0, 150.0)
+		var w := h * 3.3
+		var c := Vector2(size.x * 0.735, size.y * 0.655)
+		if tall:   # the art is fitted to the width there: the button sits under it
+			c = Vector2(size.x * 0.5, minf(size.y * 0.5 + size.x * 9.0 / 32.0 + h * 0.95, size.y - h * 0.8))
+		var k := 1.0 + 0.035 * sin(t * 3.2)
+		var r := Rect2(c - Vector2(w, h) * 0.5 * k, Vector2(w, h) * k)
+		var rad := r.size.y * 0.5
+		# soft glow and drop shadow
+		for i in 4:
+			var g := r.grow(6.0 + i * 7.0)
+			draw_colored_polygon(Art.rrect(g, rad + 6.0 + i * 7.0), Color(1.0, 0.55, 0.25, 0.07 * (0.75 + 0.25 * sin(t * 3.2))))
+		draw_colored_polygon(Art.rrect(Rect2(r.position + Vector2(0, h * 0.08), r.size), rad), Color(0.25, 0.08, 0.05, 0.55))
+		# the pill: warm orange, lighter on top
+		var pts := Art.rrect(r, rad)
+		var cols := PackedColorArray()
+		for p in pts:
+			var v := clampf((p.y - r.position.y) / r.size.y, 0.0, 1.0)
+			cols.append(Color(1.0, 0.70, 0.42).lerp(Color(0.93, 0.42, 0.20), v))
+		draw_polygon(pts, cols)
+		draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1, 0.95, 0.85, 0.85), maxf(2.0, h * 0.03), true)
+		# a play triangle and the word
+		var fs := int(h * 0.46)
+		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font != null else fs * 2.5
+		var tri := h * 0.30
+		var x0 := c.x - (tri + h * 0.16 + tw) * 0.5
+		var cy := c.y
+		draw_colored_polygon(PackedVector2Array([Vector2(x0, cy - tri * 0.55), Vector2(x0 + tri, cy), Vector2(x0, cy + tri * 0.55)]), Color(1, 0.99, 0.95))
+		if font != null:
+			var asc := font.get_ascent(fs) - font.get_descent(fs)
+			draw_string_outline(font, Vector2(x0 + tri + h * 0.16, cy + asc * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(h * 0.04)), Color(0.55, 0.18, 0.08, 0.6))
+			draw_string(font, Vector2(x0 + tri + h * 0.16, cy + asc * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.99, 0.95))
+
 class SilverBar extends Control:
 	var k := 0.0
 	var alpha := 0.0
@@ -4617,7 +4674,9 @@ func _start_loading() -> void:
 	_load_root.add_child(_intro_glow)
 	_intro_fit(_intro_glow)
 	# the video itself, letterboxed to 16:9
-	var stream: VideoStream = load(INTRO_VIDEO) if ResourceLoader.exists(INTRO_VIDEO) else null
+	# 0.8.47: portals skip the studio ident (they show their own preroll); the
+	# key art with a Play button is the first and only screen before the game
+	var stream: VideoStream = load(INTRO_VIDEO) if ResourceLoader.exists(INTRO_VIDEO) and not _portal_intro else null
 	if stream != null:
 		_intro_video = VideoStreamPlayer.new()
 		_intro_video.stream = stream
@@ -4635,14 +4694,18 @@ func _start_loading() -> void:
 	if OS.has_feature("web") and capture_dir == "":
 		_web_gate = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		_web_gate_label = Label.new()
-		_web_gate_label.text = "Click or tap to start"
-		_web_gate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_web_gate_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_web_gate_label.add_theme_font_size_override("font_size", 40)
-		_web_gate_label.add_theme_color_override("font_color", Color(0.86, 0.88, 0.91))
-		if font != null:
-			_web_gate_label.add_theme_font_override("font", font)
+		# 0.8.47: the key art (the same picture as the browser's loading screen)
+		# with a big Play button, instead of black with grey text
+		_gate_art = TextureRect.new()
+		_gate_art.texture = load("res://assets/splash.png")
+		_gate_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gate_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_gate_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_load_root.add_child(_gate_art)
+		_gate_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_web_gate_label = GateButton.new()
+		_web_gate_label.font = font
+		_web_gate_label.text = tr("PLAY")
 		_web_gate_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_load_root.add_child(_web_gate_label)
 		_web_gate_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -4736,7 +4799,16 @@ func _update_loading(dt: float) -> void:
 			add_child(_ident_audio)
 			_ident_audio.play()
 	if _web_gate and is_instance_valid(_web_gate_label):
-		_web_gate_label.modulate.a = 0.55 + 0.45 * sin(_load_t * 3.0)
+		(_web_gate_label as GateButton).t = _load_t
+		_web_gate_label.queue_redraw()
+	if is_instance_valid(_gate_art):
+		# wide screens: the art fills them; tall ones: the whole art (with the
+		# KAVI title) fits the width instead of being cropped
+		var gs := _gate_art.size
+		_gate_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if gs.y > gs.x else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# the key art stays up in portals (no ident); elsewhere the ident replaces it
+	if is_instance_valid(_gate_art) and not _web_gate and not _portal_intro:
+		_gate_art.visible = false
 	if _load_i < _load_steps.size():
 		var ts := Time.get_ticks_usec()
 		_load_steps[_load_i].call()
@@ -4755,17 +4827,18 @@ func _update_loading(dt: float) -> void:
 	_load_progress = step_k * 0.45 + glyph_k * 0.35 + (0.2 if synth.preload_done() else 0.0)
 	if _slow_load > 0.0:
 		_load_progress = minf(_load_progress, _load_t / _slow_load)
-	if not _intro_done:
+	if not _intro_done or _web_gate:
 		return
 	if _load_ready():
 		_finish_intro()
 		return
 	# still loading after the video: the logo breathes above the silver bar
+	# (portals keep the key art up instead)
 	_hold_t += dt
 	if is_instance_valid(_intro_video):
 		_intro_video.visible = false
-	_intro_hold.visible = true
-	_intro_glow.visible = true
+	_intro_hold.visible = not _portal_intro
+	_intro_glow.visible = not _portal_intro
 	var breath := 0.5 - 0.5 * cos(_hold_t * TAU / 2.6)
 	_intro_hold.modulate = Color(1, 1, 1).lerp(Color(0.78, 0.78, 0.80), 1.0 - breath)
 	_intro_glow.modulate.a = 0.15 + 0.45 * breath
@@ -4781,9 +4854,9 @@ func _finish_intro() -> void:
 	if is_instance_valid(_intro_video):
 		_intro_video.stop()
 		_intro_video.visible = false
-	_intro_hold.visible = true
+	_intro_hold.visible = not _portal_intro
 	_intro_hold.modulate = Color(1, 1, 1)
-	_intro_glow.visible = true
+	_intro_glow.visible = not _portal_intro
 	_intro_glow.modulate.a = 0.0
 	_world_hidden(false)
 	(_load_bar as SilverBar).alpha = 0.0
