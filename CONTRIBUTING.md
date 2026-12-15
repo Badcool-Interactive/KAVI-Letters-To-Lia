@@ -3,13 +3,13 @@
 Thank you for wanting to help KAVI reach Lia! KAVI is a small studio project. Its source is visible but it is **not open source** (see [LICENSE](LICENSE)), so here is how you can help.
 
 ## The most helpful things you can do
-1. **Play and report bugs.** Use the [bug report form](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new/choose). Your platform, the game version (Settings → About KAVI) and steps to make it happen again are gold.
-2. **Share ideas and feelings** in [Discussions](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/discussions): what made you smile, what felt unfair, what you wish Kavi could do.
+1. **Play and report bugs.** Use the [bug report form](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new?template=bug_report.yml). Your platform, the game version (Settings → About KAVI) and steps to make it happen again are gold.
+2. **[Share an idea](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new?template=feature_request.yml).** Which moment made you smile? What felt unfair? Tell us what you would change.
 3. **Test pre-releases** (beta and release-candidate builds on the Releases page) and say how they run on your device.
 4. **Accessibility reports** are especially welcome: see [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Code, art and music
-- Pull requests are welcome for **bug fixes, performance, accessibility and documentation**. For anything bigger (gameplay, art, music, story), please open a discussion first, so nobody spends days on something that doesn't fit the game's direction.
+- Pull requests are welcome for **bug fixes, performance, accessibility and documentation**. For anything bigger (gameplay, art, music, story), please [send a proposal](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new?template=feature_request.yml) first, so nobody spends days on something that doesn't fit the game's direction.
 - By submitting a contribution you agree it may be used in KAVI under the terms in [LICENSE](LICENSE), and you confirm it is your own work.
 - **No AI-generated, stock or copied art, music or text** without a source and licence; every asset must be recordable in `docs/LEDGER.csv`. Never submit anything from another game.
 - Keep KAVI family-friendly: no violence beyond playful bumps, no unkind language, nothing that tracks players.

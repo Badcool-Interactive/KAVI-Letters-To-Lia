@@ -25,10 +25,12 @@ A **cozy 2D runner** that's quick to pick up and hard to put down. Everything yo
 
 ## 📥 Download
 
+Get the file for your device and `SHA256SUMS.txt` from the [same release](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/releases/latest). Compare its SHA-256 with the listed value. If they differ, stop. If a security warning appears, leave protections on and [play in the browser](https://badcool-interactive.github.io/KAVI-Letters-To-Lia/) instead.
+
 | Platform | File (from [the latest release](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/releases/latest)) | How to run |
 |---|---|---|
-| **Windows 10/11** | `KAVI-windows.exe` | Double-click it. It isn't code-signed yet, so SmartScreen may warn: choose *More info → Run anyway*. |
-| **Android** | `KAVI-android.apk` | Open it on the phone and allow "install unknown apps". If Play Protect warns, choose *Install anyway* (preview build). |
+| **Windows 10/11** | `KAVI-windows.exe` | Check with `Get-FileHash .\KAVI-windows.exe` in PowerShell. This build is unsigned. |
+| **Android** | `KAVI-android.apk` | Open the verified APK on your phone. The browser version also supports touch. |
 | **Linux** | `KAVI-linux.x86_64` | `chmod +x KAVI-linux.x86_64 && ./KAVI-linux.x86_64` |
 | **Browser** | [Play here](https://badcool-interactive.github.io/KAVI-Letters-To-Lia/) | Nothing to install. Works on PC and phone. |
 
@@ -140,7 +142,7 @@ Four moves, one thumb each: **Hop** (hold to hover), **Scoot** (dive in the air)
 ## 💜 Our promises
 - **Privacy:** no tracking, no accounts, no ads, no purchases. Your progress stays on your device ([privacy](PRIVACY.md)).
 - **Kind by design:** see [ACCESSIBILITY.md](ACCESSIBILITY.md) for everything KAVI offers.
-- **Bugs and ideas:** [report a bug](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new/choose) (the version is in *Settings › About KAVI*), or share your journey in [Discussions](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/discussions).
+- **Feedback.** [Report a bug](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new?template=bug_report.yml) or [suggest an idea](https://github.com/Badcool-Interactive/KAVI-Letters-To-Lia/issues/new?template=feature_request.yml). Your version appears in *Settings › About KAVI*.
 
 <details>
 <summary><b>🛠️ For developers</b></summary>
