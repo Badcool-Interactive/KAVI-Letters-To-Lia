@@ -1,5 +1,5 @@
 name: Idea or wish
-description: Suggest something for KAVI (for open-ended ideas, Discussions may fit better).
+description: Tell us what you would change about KAVI and why.
 labels: ["player feedback"]
 body:
   - type: textarea
