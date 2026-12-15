@@ -14,8 +14,8 @@ Play the **normal (release) build** on each device. Note anything odd with the d
 - [ ] Sound plays: music, effects and world sounds.
 - [ ] Quit, start again: the best scores, Stamps and Garage items are still there.
 
-## Windows PC (`Kavi.exe`)
-- [ ] Windows SmartScreen may say "Windows protected your PC" (the game isn't code-signed yet). Click **More info → Run anyway** and note that you had to.
+## Windows PC (`KAVI-windows.exe`)
+- [ ] Compare the SHA-256 with the release checksum. If SmartScreen warns, record the message and stop the test on that device.
 - [ ] Fullscreen: Settings › Graphics › Fullscreen, F11, and Alt+Enter. The choice is remembered after a restart.
 - [ ] A controller (Xbox or PlayStation): the menus and a run.
 
